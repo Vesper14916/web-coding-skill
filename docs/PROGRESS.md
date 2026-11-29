@@ -11,7 +11,7 @@ Scheduled resume tasks read this file first.
 | M1 Core + data-app | Done 2026-11-29 |
 | M2 Breadth | Done 2026-11-29 |
 | M3 Prove it | Routing evals done; real site deferred to M5 |
-| M4a Minimum to dogfood | Not started (see `PLAN.md` §11) |
+| M4a Minimum to dogfood | In progress (steps 1–2 done) |
 | M5 Dogfood | The owner's next real project |
 | M4b Finish with evidence | After M5 |
 
@@ -34,6 +34,13 @@ Scheduled resume tasks read this file first.
 - [x] Registry verified: 13 of 14 qualified names with evidence (`web-design-guidelines` has no plugin manifest)
 - [x] Module `wc-e2e-headless` (22 pitfalls `WCM-E2E`, Playwright templates type-checked and exercised in a scratch project)
 - [x] Integration: 312 pitfall entries lint clean; all plugins and the marketplace validate; `pitfalls.mjs query --phase any`
+
+## M4a checklist
+
+- [x] 1. Verify account-level marketplace and the `verify` skill ([findings](m4a-findings.md)); owner still to test the account path on another repository
+- [x] 2. One plugin: modules merged into core (`references/json-in-git/`, `references/e2e/`), module machinery removed, `SKILL.md` rewritten for v0.3.1
+- [ ] 3. Machine checks: check kinds, query budget, `wc-check`, template CI, guard hook, `main` detection job, `verify` skill template
+- [ ] 4. Phases P0, P1a, P1b, P2–P4 with the DAL seam; gate verifiers CI / reviewer / owner; reviewer agent; owner-language `SPEC.md`
 
 ## M3 plan
 
