@@ -21,9 +21,8 @@ project's `.web-coding/`.
 Run this before anything else, every session and after every context compaction:
 
 1. Detect the execution profile: `CLAUDE_CODE_REMOTE=true` → cloud, otherwise local.
-   Read [`references/profiles/cloud.md`](references/profiles/cloud.md) in cloud sessions.
-   (A local profile arrives later; until then use the cloud rules, with `localhost` allowed
-   before the preview.)
+   Read [`references/profiles/cloud.md`](references/profiles/cloud.md) in cloud sessions and
+   [`references/profiles/local.md`](references/profiles/local.md) in local ones.
 2. Look for `.web-coding/state.md` in the repository root.
    - **Found** → run `node <this-skill>/scripts/check-state.mjs` from the repository root.
      It prints the category, phase and open gate items as JSON. Fix any problem it reports
@@ -188,7 +187,8 @@ At the end of every phase, and after any bug fix that took more than one attempt
 
 ## 7. Reviews
 
-For a full-stack review (before launch, or when asked), copy the audit ledger template
+For a full-stack review (before launch, or when asked), follow
+[`references/review-kit.md`](references/review-kit.md). Copy the audit ledger template
 `assets/templates/audit-ledger.md` to `.web-coding/audit-ledger.md`: every finding gets an ID, severity P0–P3, location,
 batch and commit. Fix in batches by severity, one PR per batch, and record errata when a
 finding turns out wrong. Use the full pitfall base as the review checklist:
@@ -198,7 +198,8 @@ finding turns out wrong. Use the full pitfall base as the review checklist:
 
 | Situation | Read |
 |---|---|
-| Every session start | `.web-coding/state.md`, then `references/profiles/cloud.md` in cloud |
+| Every session start | `.web-coding/state.md`, then `references/profiles/cloud.md` or `local.md` |
+| Full-stack review or pre-launch check | `references/review-kit.md` |
 | Routing a new project | `references/categories/README.md`, then the category file |
 | Entering a phase | `references/phases/<phase>.md` and the pitfall query output |
 | Choosing or swapping a module | `references/modules.md`, `registry/known-modules.json` |

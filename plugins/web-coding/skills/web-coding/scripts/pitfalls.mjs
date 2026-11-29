@@ -63,7 +63,8 @@ query
                      or data-app+community. Entries for "any" always match; an
                      entry for data-app/personal-system matches data-app; an
                      entry with a modifier matches only queries with it.
-  --phase <P>        P0..P4, comma-separated for several. "any" entries match.
+  --phase <P>        P0..P4, comma-separated for several, or "any" for all phases (the default).
+                     Entries whose phase is "any" always match.
   --stack <a,b>      Slot names without "stack:". "any" entries always match;
                      others match when they share at least one stack.
   --severity <list>  e.g. P0,P1. Default: all.
@@ -379,7 +380,7 @@ function cmdQuery(opts) {
     if (v.errs.length || opts.category.includes(",") || opts.category === "any")
       throw new Error(`invalid --category "${opts.category}"`);
   }
-  const phases = opts.phase ? splitList(opts.phase) : null;
+  const phases = opts.phase && opts.phase !== "any" ? splitList(opts.phase) : null;
   if (phases && phases.some((p) => !PHASES.includes(p))) throw new Error(`invalid --phase "${opts.phase}"`);
   const stacks = opts.stack ? splitList(opts.stack) : null;
   const sevs = opts.severity ? splitList(opts.severity) : null;
