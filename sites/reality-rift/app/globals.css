@@ -6,9 +6,9 @@
   --paper-deep: #e9e1d2;
   --ink: #2a241d;
   --ink-soft: #5d5246;
-  --ink-faint: #8a7d6d;
+  --ink-faint: #6b5f51; /* 5.4:1 on --paper */
   --rule: rgba(42, 36, 29, 0.14);
-  --terracotta: #b4532a;
+  --terracotta: #9c4422; /* 5.6:1 on --paper */
 
   --night: #05060a;
   --night-2: #0b0d16;
