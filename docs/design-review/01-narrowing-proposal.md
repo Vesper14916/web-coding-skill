@@ -151,3 +151,39 @@ the retro loop; the routing evals.
 
 Each step is one PR-sized commit with CI green. Steps 1–2 are mechanical; 3–4 need the most
 care.
+
+## 7. Revisions after the external review
+
+See [02-external-review-triage.md](02-external-review-triage.md). Added to this proposal:
+
+- **Branch protection fallback** for GitHub Free private repositories (PreToolUse hook blocking
+  pushes to `main` and force pushes).
+- **Agent-neutral core** (standard Agent Skills, `AGENTS.md`, Node scripts) with a thin Claude
+  Code shell; `profile:` recorded in `state.md`. Scope to be decided by the user.
+- **Distribution**: verify the account-level marketplace (claude.ai/customize/plugins) before
+  keeping the session-start hook as the main path.
+- **Query budget**: at most ~15 judgement entries per phase query.
+- **State from evidence**: `check-state` infers progress from the code; `state.md` changes only
+  at gate sign-off.
+- **User-language project documents**: `SPEC.md`, gate checklists and UI copy in the user's
+  language.
+- **Entry modes**: new project, continue phase, feature slice, UI redesign, bugfix, audit pass,
+  tier upgrade.
+- **Eval dimensions**: triggering, gate discipline, pitfall adherence, resume accuracy.
+- **Retro admission rule** for new pitfall entries.
+
+## 8. Creativity, second pass
+
+Three further ideas for keeping the work creative:
+
+1. **Gates scale with irreversibility, not with phase.** One-way doors (schema with real data,
+   auth, URL structure, domain, payments) get strict gates. Two-way doors (visuals, copy,
+   features on a preview) get none beyond the strict-zone basics.
+2. **A taste file next to the pitfall file.** The pitfall base records what fails; a
+   cross-project taste profile records what the user likes and dislikes (Atlas: light
+   backgrounds, an Anthropic-like palette, less information per screen). Explorations start
+   from it and must also try one direction outside it.
+3. **Templates carry no visual opinion.** Templates hold invisible infrastructure only (CI,
+   contract, layering, checks). No default UI kit, so sites do not all look alike.
+   Explorations must differ along stated axes (layout, typography, colour, density), so the user
+   chooses between real alternatives.
