@@ -47,6 +47,10 @@ Scheduled resume tasks read this file first.
 
 - How to run the M3 end-to-end check: a small new site, or a replay against the Atlas repository.
 
+## Design review
+
+- `design-review/01-narrowing-proposal.md`: narrow to one stack, drop module machinery, traits, CI checks, creativity zones. Proposal; waits for the user and the external review.
+
 ## Open design notes
 
 - Profile-specific gate items live inside existing gate IDs (decided by the phases agent); module
