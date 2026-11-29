@@ -11,8 +11,8 @@ Scheduled resume tasks read this file first.
 | M1 Core + data-app | Done 2026-11-29 |
 | M2 Breadth | Done 2026-11-29 |
 | M3 Prove it | Routing evals done; real site deferred to M5 |
-| M4a Minimum to dogfood | In progress (steps 1–2 done) |
-| M5 Dogfood | The owner's next real project |
+| M4a Minimum to dogfood | Done 2026-11-29 |
+| M5 Dogfood | In progress: Reality Rift in `sites/reality-rift/` ([log](m5-dogfood-log.md), [handoff](HANDOFF.md)) |
 | M4b Finish with evidence | After M5 |
 
 ## M1 checklist
@@ -39,8 +39,9 @@ Scheduled resume tasks read this file first.
 
 - [x] 1. Verify account-level marketplace and the `verify` skill ([findings](m4a-findings.md)); owner still to test the account path on another repository
 - [x] 2. One plugin: modules merged into core (`references/json-in-git/`, `references/e2e/`), module machinery removed, `SKILL.md` rewritten for v0.3.1
-- [ ] 3. Machine checks: check kinds, query budget, `wc-check`, template CI, guard hook, `main` detection job, `verify` skill template
-- [ ] 4. Phases P0, P1a, P1b, P2–P4 with the DAL seam; gate verifiers CI / reviewer / owner; reviewer agent; owner-language `SPEC.md`
+- [x] 3. Machine checks: check kinds (11 P0 entries machine-checked), query budget (`--limit` 15, omitted line), `wc-check` (22 checks), template CI, guard hook (60 tests), `main` detection job, `verify` skill template. Not verified live: the guard hook inside a real Claude Code session; `main-guard` against real GitHub
+- [x] 4. Phases P0, P1a, P1b, P2–P4 with the DAL seam; gate verifiers CI / reviewer / owner; reviewer agent (+ copy for other agents, CI keeps them in sync); owner-language `SPEC.md`
+- Open after M4a: gate items that assume project checks the templates do not ship yet (env-module tests, security-header assertions, scheduled backups); `wc-check` runs as a CI step beside `npm run check`; WC-REM-004 still describes rulesets
 
 ## M3 plan
 

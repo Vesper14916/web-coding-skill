@@ -60,13 +60,17 @@ Field rules (enforced by `scripts/pitfalls.mjs lint`):
   `json-in-git.md` and `e2e-headless.md` keep their earlier IDs `WCM-JIG-<NNN>` and
   `WCM-E2E-<NNN>` (former modules; IDs are never renumbered). Project-local entries use
   `WCL-<NNN>`.
-- **applies**: `any`, or a comma-separated list of `showcase`, `content`, `utility`, `data-app`,
-  `ai-app`, optionally with modifiers `+commerce`, `+community`, or the profile
-  `data-app/personal-system`.
+- **applies**: `any`, or a comma-separated list of the category presets `showcase`, `content`,
+  `utility`, `data-app`, `ai-app`, or the profile `data-app/personal-system`. Rules attach to
+  traits (`auth`, `multi-user`, `user-data`, `ai`, `payments`, `user-content`, `public-seo`);
+  until the M4b rewrite of `applies` to traits, the traits `payments` and `user-content` are
+  written in their old form `+commerce` and `+community` (e.g. `data-app+community`), which
+  `pitfalls.mjs lint` still expects.
 - **phase**: comma-separated from `P0`, `P1a`, `P1b`, `P2`, `P3`, `P4`, `P5`, or `any`. `P1`
   (the name before the split) is still accepted and matches both `P1a` and `P1b`.
-- **stack**: `any`, or comma-separated slot names without the `stack:` prefix
-  (`nextjs`, `astro`, `vite-react`, `supabase`, `json-in-git`, `sqlite`, `d1`, `vercel`, …).
+- **stack**: `any`, or comma-separated stack names without a `stack:` prefix. The golden path
+  uses `nextjs`, `json-in-git`, `supabase`, `vercel`, `github-actions`; names of unsupported
+  stacks (`astro`, `vite-react`, `sqlite`, `d1`, …) stay valid on older entries.
 - **severity**: `P0` (security, data loss, or site down) · `P1` (wrong behaviour users will hit)
   · `P2` (quality, maintainability) · `P3` (polish).
 - **check**: something a person, CI or the agent can actually run or look at. Prefer a command,

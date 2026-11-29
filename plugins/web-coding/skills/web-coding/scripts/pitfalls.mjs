@@ -103,12 +103,14 @@ query
                      optional profile and modifiers, e.g. data-app/personal-system
                      or data-app+community. Entries for "any" always match; an
                      entry for data-app/personal-system matches data-app; an
-                     entry with a modifier matches only queries with it.
+                     entry with a modifier (+commerce = trait payments,
+                     +community = trait user-content) matches only
+                     queries with it.
   --phase <P>        P0, P1a, P1b, P2, P3, P4, P5 (P1 = P1a and P1b), comma-
                      separated for several, or "any" for all phases (the default).
                      Entries whose phase is "any" always match; entries for P1
                      match P1a and P1b.
-  --stack <a,b>      Slot names without "stack:". "any" entries always match;
+  --stack <a,b>      Stack names, e.g. nextjs,supabase,vercel. "any" entries always match;
                      others match when they share at least one stack.
   --severity <list>  e.g. P0,P1. Default: all.
   --format <f>       list (default): one line per entry; full: entry text;

@@ -83,7 +83,7 @@ personal data.
 Pitfall entries use phase `P1` for both P1a and P1b:
 
 ```
-node .agents/skills/web-coding/scripts/pitfalls.mjs query --category <c> --phase P1 --stack <s1,s2> .web-coding
+node .agents/skills/web-coding/scripts/pitfalls.mjs query --category <c> --phase P1a --stack <s1,s2> .web-coding
 ```
 
 In P1a only the entries about secrets, real data and screenshots apply; leave the rest for

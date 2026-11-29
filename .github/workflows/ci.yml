@@ -109,3 +109,9 @@ jobs:
           if node "$P" query --phase P2 --all | grep -q 'omitted; run with --all'; then echo "::error::--all still omits"; exit 1; fi
           node "$P" query --phase P1 --limit 1 >/dev/null
           node "$P" query --phase P1b --limit 1 >/dev/null
+
+      - name: Reviewer prompt in sync (plugin agent vs skill copy)
+        run: |
+          agent=plugins/web-coding/agents/reviewer.md
+          copy=plugins/web-coding/skills/web-coding/references/reviewer.md
+          diff <(awk 'f; /^---$/ && ++n==2 {f=1}' "$agent" | sed '/./,$!d') <(tail -n +2 "$copy" | sed '/./,$!d')

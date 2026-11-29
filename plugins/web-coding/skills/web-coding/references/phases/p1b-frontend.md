@@ -79,7 +79,7 @@ not: P1b ends by freezing it at v1, and P2 replaces only the DAL implementation 
 Pitfall entries use phase `P1` for both P1a and P1b:
 
 ```
-node .agents/skills/web-coding/scripts/pitfalls.mjs query --category <c> --phase P1 --stack <s1,s2> .web-coding
+node .agents/skills/web-coding/scripts/pitfalls.mjs query --category <c> --phase P1b --stack <s1,s2> .web-coding
 ```
 
 Add `--files <changed paths>` before each PR. Topics:
