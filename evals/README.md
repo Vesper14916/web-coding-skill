@@ -57,3 +57,14 @@ compare the decision with `expected`.
 
 Add a case whenever routing went wrong in a real project, with the user's words as the
 prompt. Keep the mix of languages and include the boundary that caused the mistake.
+
+## Results
+
+| Date | Claude Code | Cases | With plugin | Without plugin | Mean Δ | Cost |
+|---|---|---|---|---|---|---|
+| 2026-11-29 | 2.1.332 | 20 (1 run each, 3 judge votes) | 20/20 | 2/20 (R-04, R-09) | 0.9 | ≈ $2.1 |
+
+Command: `node evals/build-plugin-evals.mjs && claude plugin eval plugins/web-coding --runs 1 -j 4 --no-publish`.
+Caveat: the baseline arm does not know this skill's category names, so part of the delta is
+vocabulary. The with-plugin pass rate is the meaningful number. Next: add a `tool_used: Skill`
+grader to measure triggering separately, and harder ambiguous cases.
