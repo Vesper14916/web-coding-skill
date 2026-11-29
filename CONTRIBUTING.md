@@ -85,7 +85,7 @@ Field rules (enforced by `scripts/pitfalls.mjs lint`):
   does not exist. Use `ci`, `test` or `grep` only when the template or `wc-check` really
   implements the check: phase queries leave these entries out, because CI enforces them.
 - **source**: where the lesson came from. `Atlas <commit|audit id|patch>`, `user guide <id>`,
-  `research <report>`, `WCS-0N <section>`, or a public URL. Several sources joined by ` · `.
+  `research <report>`, `project <site> <id>` (a lesson from a site built with this skill, e.g. `project reality-rift D-11`), `WCS-0N <section>`, or a public URL. Several sources joined by ` · `.
 
 The heading line may be followed by at most one short paragraph of context after the six
 fields. No other structure inside an entry.

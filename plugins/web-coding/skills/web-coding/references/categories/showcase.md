@@ -97,6 +97,26 @@ reference sites in the brief.
    Graph image, sitemap, `robots.txt` that does not block CSS or JS, a real 404 page.
 5. **Budgets in CI**: a Lighthouse-style audit and an automated accessibility scan against
    the built site or the preview URL, failing on the budgets from P0.
+6. **Creative effects (WebGL, canvas, layered reveals)**, learned on the first site built
+   with this skill:
+   - Progressive enhancement: the page is complete and usable as DOM alone; the effect
+     only adds light on top (a canvas with `pointer-events: none`). A query flag such as
+     `?nowebgl` forces the fallback, and an e2e test covers both paths.
+   - Text stays real DOM: never render copy into the canvas. Selection, find-in-page,
+     screen readers and translation keep working.
+   - Layers revealed by a moving clip share one geometry: render every face in every cell
+     of every layer, stacked in one grid area, and hide the other face with
+     `visibility: hidden`. Otherwise different text lengths push the layers apart.
+   - Per-frame work stays out of React: keep animation state in refs, write CSS variables
+     and `clip-path` directly, cap the canvas device pixel ratio.
+   - Text effects keep line width stable (same-case random letters for a decode effect).
+   - Reduced motion freezes time but keeps the interaction; the controls work by keyboard
+     (a slider role with arrow keys) and have a stable accessible name.
+   - Headless tests need software WebGL (see [../e2e/environments.md](../e2e/environments.md)),
+     or the shader path is never tested.
+7. **Screenshot critique loop**: at least three rounds before the gate. Each round:
+   screenshots at 375 px and 1440 px, including mid-interaction states; a written list of
+   what is wrong or weak; fixes; a commit per round. Then the reviewer.
 
 ### P2 and P3
 

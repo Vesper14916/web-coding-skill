@@ -54,7 +54,7 @@ const FILE_TOPICS = [
 const GENERIC_STEMS = new Set(["index", "page", "layout", "utils", "util", "types", "readme", "main", "app", "test", "spec", "lib"]);
 const SEVERITIES = ["P0", "P1", "P2", "P3"];
 const FIELDS = ["symptom", "cause", "rule", "check", "source"];
-const SOURCE_KINDS = /^(Atlas |user guide |research |WCS-0\d |https?:\/\/)/;
+const SOURCE_KINDS = /^(Atlas |user guide |research |project |WCS-0\d |https?:\/\/)/;
 const ID_RE = /^(WC-([A-Z]+)-(\d{3})|WCM-([A-Z0-9]+)-(\d{3})|WCL-(\d{3}))$/;
 const SEP = " · ";
 
@@ -338,7 +338,7 @@ function parseFile(file) {
     if (entry.fields.source && entry.id && entry.id.startsWith("WC-")) {
       for (const part of entry.fields.source.split(SEP)) {
         if (!SOURCE_KINDS.test(part.trim()))
-          err(headLine + 6, `source "${part.trim()}" must start with Atlas, user guide, research, WCS-0N or a URL`);
+          err(headLine + 6, `source "${part.trim()}" must start with Atlas, user guide, research, project, WCS-0N or a URL`);
       }
     }
 

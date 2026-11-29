@@ -117,8 +117,18 @@ Then copy from `assets/templates/` and fill in the decision:
 | `session-start.sh.tmpl` | `.claude/hooks/web-coding-session-start.sh` (optional, Claude Code only; executable) |
 
 Further templates (guard hook, `main` detection job, `verify` skill, `wc-check`) are listed in
-[`references/phases/p0-define.md`](references/phases/p0-define.md). Replace every `{{…}}`
-placeholder (`grep -rn '{{' .` must print nothing before the first commit). Record the
+[`references/phases/p0-define.md`](references/phases/p0-define.md). **Merge, never
+overwrite**: a scaffold may already have written `AGENTS.md` (Next.js 16 writes a block that
+`next dev` re-adds), `.gitignore` or a CI file; keep their content and add ours. Replace
+every `{{…}}` placeholder in every copied file (`wc-check` fails on leftovers), and delete
+the example entry in `pitfalls.local.md`.
+
+No repository of its own (the session cannot create one): build in a subdirectory of an
+existing repository (`sites/<name>/`) with a path-filtered CI workflow, record it under
+`## Decisions`, and tell the owner it can be extracted later with
+`git subtree split --prefix sites/<name>`. No hosting connected yet: headless screenshots
+and the browser tests against the built site stand in for the preview until the owner
+connects one; the preview gate items stay `[-]` with that reason. Record the
 routing decision in `state.md`, set `phase: P0` and `plugin-version` (the
 `web-coding-version` value in this file's frontmatter).
 
@@ -139,7 +149,14 @@ gets a ruleset; a private repository on GitHub Free relies on the guard hook, th
   `middleware.ts`, migrations, the contract, `.github/workflows/`). Other PRs need CI only.
 - **Owner** verifies product items only: does it do what I want, does it look and feel right
   on a phone and a desktop, on the preview URL. Ask in plain words, in the owner's language.
-- Mark an item `[x]` only with the verifier's result, noting who verified it. An item that
+- **Owner-delegated mode.** If the owner says in writing that you decide and verify
+  everything ("don't stop to ask"), record it under `## Decisions` with the date and their
+  words. Owner items are then checked by you on screenshots at 375 px and 1440 px
+  (including mid-interaction states) and marked `— owner (delegated)` with the evidence;
+  keep a re-check list for the owner under `## Open questions`. Reviewer and CI items are
+  never delegated to the builder.
+- Mark an item `[x]` only with the verifier's result, noting who verified it. CI evidence
+  names a commit SHA whose run **completed** (a newer push can cancel a run). An item that
   does not apply, or that the owner waives, is `- [-]` with a dated reason under
   `## Decisions`. `state.md` changes only at gate sign-off.
 
@@ -166,6 +183,8 @@ For the current phase:
    `--files <changed paths>`. If the output says entries were omitted and the change is in
    the strict zone, run it again with `--all`.
 3. **Work in slices.** One branch = one PR = one job; PR title starts with the phase (`P1b: …`).
+   Without PRs (one session branch only): one commit series per phase, titled `P1b: …`,
+   and the reviewer reads the diff of the phase's commit range.
    Each PR description lists commands run with results, the preview URL, the pitfall IDs
    checked and the gate items addressed (`assets/templates/pull_request_template.md`).
 4. **Self-check** against the loaded pitfalls before each PR; `npm run check` green locally.

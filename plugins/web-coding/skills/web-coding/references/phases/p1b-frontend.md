@@ -119,12 +119,12 @@ Add `--files <changed paths>` before each PR. Topics:
 ## Gate
 
 - [ ] **G-P1B-01** (CI, reviewer) Every page in the `SPEC.md` pages table is in the smoke spec and is reached from the navigation in e2e.
-- [ ] **G-P1B-02** (CI) Every data view shows distinct loading, empty and error states (and stale where data syncs): e2e switches fixtures and asserts each.
+- [ ] **G-P1B-02** (CI) Data views only (pages that load data at runtime): every data view shows distinct loading, empty and error states (and stale where data syncs): e2e switches fixtures and asserts each. A page whose content is fully prerendered at build has none; mark `[-]` by this rule.
 - [ ] **G-P1B-03** (owner, preview) You clicked through the preview on your phone and on a computer: each page does what you asked for in `SPEC.md`, and it looks and feels right.
 - [ ] **G-P1B-04** (CI) The smoke e2e passes at phone and desktop widths against the built site.
 - [ ] **G-P1B-05** (CI) The layer rule holds: a lint test on a sample `ui/` file that imports `server/` or `data/` expects the error.
-- [ ] **G-P1B-06** (CI) An unknown URL shows the not-found page with status 404, and a forced error shows the error page (e2e).
-- [ ] **G-P1B-07** (CI, reviewer) The automated accessibility scan passes on every page; the reviewer confirms visible focus styles, a label on every input, reduced-motion handling and AA contrast for every token pair.
+- [ ] **G-P1B-06** (CI) An unknown URL shows the not-found page with status 404, and, where a runtime data path exists, a forced error shows the error page (e2e).
+- [ ] **G-P1B-07** (CI, reviewer) The automated accessibility scan passes on every page; the reviewer confirms visible focus styles, a stable accessible name on every control, reduced-motion handling, and a computed contrast table for every text token on its background (AA: 4.5:1, large text 3:1), including text made lighter with `opacity`. Scanners skip text over gradients and images, so the table is required even when the scan is green.
 - [ ] **G-P1B-08** (CI, one-way) The client bundle scan finds no secrets and no server-only env var names.
 - [ ] **G-P1B-09** (reviewer) The contract is frozen: `CONTRACT_VERSION = 1`, `contract-version: "1"` in `state.md`, changelog entry written, fixtures and tests unchanged in meaning.
 - [ ] **G-P1B-10** (CI) `npm run check` passes on every P1b PR.

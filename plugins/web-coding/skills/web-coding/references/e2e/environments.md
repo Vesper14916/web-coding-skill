@@ -125,3 +125,12 @@ Screenshots support the user's review; they do not replace it.
 Pixel-comparison assertions (`toHaveScreenshot`) only make sense when the baselines are made
 in the same image that compares them, usually CI. Fonts and GPU differ between the container
 and CI, so do not generate baselines in the container.
+
+## WebGL in headless browsers
+
+Headless Chromium has no GPU and may disable WebGL, so a page with a WebGL effect silently
+runs its fallback in tests. Launch with software rendering, for example in
+`playwright.config.ts`: `launchOptions: { args: ["--use-angle=swiftshader",
+"--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }`, and assert in one test that the
+WebGL path is active (and in another that the fallback works). Check current Chromium docs
+for the flags.
