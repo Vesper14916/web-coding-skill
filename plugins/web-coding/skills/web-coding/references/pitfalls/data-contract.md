@@ -156,7 +156,7 @@ storage. Entry format: see `CONTRIBUTING.md`.
 - source: Atlas audit CF-02 · Atlas ecf372d
 
 ### WC-DATA-020 · State changes leave records contradicting each other
-- applies: data-app/personal-system, data-app · phase: P3 · stack: any · severity: P2
+- applies: data-app · phase: P3 · stack: any · severity: P2
 - symptom: after switching the current unit of work, three places still describe the old one; a new note is attached to an outdated source
 - cause: no list of fields that must change together; a source attached just to have one
 - rule: For each state transition, write a checklist of every field to update in the same commit, and leave the source list empty (`[]`) when new information has no source.

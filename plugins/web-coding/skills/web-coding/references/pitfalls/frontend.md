@@ -364,7 +364,7 @@ Query: `node scripts/pitfalls.mjs query --category <c> --phase P1`.
 - source: WCS-01 §3.1
 
 ### WC-FE-046 · Private or personal sites indexable
-- applies: data-app/personal-system, data-app, ai-app · phase: P1, P4 · stack: any · severity: P1
+- applies: data-app, ai-app · phase: P1, P4 · stack: any · severity: P1
 - symptom: a personal dashboard or app shell appears in search results
 - cause: no site-wide `noindex` and no `robots.txt` disallow for a site that should never be public
 - rule: For private sites set `noindex` site-wide and disallow all in `robots.txt`; for apps with a public landing page, mark every app route `noindex`.

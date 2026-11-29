@@ -52,7 +52,7 @@ Entry format: see `CONTRIBUTING.md`.
 - source: Atlas audit BE-03 · user guide a5
 
 ### WC-SEC-007 · Guess counting skipped or in the wrong order
-- applies: data-app/personal-system, data-app, ai-app · phase: P2 · stack: any · severity: P1
+- applies: data-app, ai-app · phase: P2 · stack: any · severity: P1
 - symptom: an attacker can brute-force an access code because failed guesses are not counted, or cross-site requests consume the victim's limit
 - cause: checks run as compare → rate limit, or the limiter only counts successes
 - rule: Order login checks as same-origin → rate limit → compare, and count every attempt, including wrong guesses.
@@ -228,7 +228,7 @@ Entry format: see `CONTRIBUTING.md`.
 - source: WCS-01 §3.3 · WCS-03 §A.2 · research 02 C7#2
 
 ### WC-SEC-029 · Private content inlined in server-rendered HTML
-- applies: data-app/personal-system, data-app, ai-app · phase: P1, P2 · stack: any · severity: P1
+- applies: data-app, ai-app · phase: P1, P2 · stack: any · severity: P1
 - symptom: private notes or prompt text are present in the page source of a page served before login, or cached in HTML
 - cause: sensitive data rendered into the initial HTML for convenience
 - rule: Fetch sensitive content and prompts on demand from a protected API instead of inlining them in server-rendered HTML.
