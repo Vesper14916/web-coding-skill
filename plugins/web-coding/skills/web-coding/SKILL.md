@@ -4,7 +4,7 @@ description: Plans and drives a website or web app built by an AI coding agent, 
 license: MIT
 metadata:
   web-coding-core: "1"
-  web-coding-version: "0.2.0"
+  web-coding-version: "0.3.0"
 ---
 
 # Web Coding

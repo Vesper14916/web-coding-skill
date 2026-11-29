@@ -1,6 +1,6 @@
 {
   "name": "web-coding",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Core for building websites with AI coding agents: routing, gated phases, pitfall base, modules.",
   "author": {
     "name": "Vesper14916"
