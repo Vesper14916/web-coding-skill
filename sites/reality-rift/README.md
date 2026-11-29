@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The Reality Rift
 
-## Getting Started
+A personal site with two faces. The Editorial Research Desk (warm paper, fine grid,
+magazine type) and the Cinematic Observer (black, neon, rain) share one screen; a luminous
+tear lets the visitor drag one world over the other, and every piece of content changes into
+its other side at the same place.
 
-First, run the development server:
+Built with the [web-coding skill](../../plugins/web-coding/skills/web-coding/SKILL.md) as its
+first real project. Process state: [`.web-coding/state.md`](.web-coding/state.md). Spec (in
+Chinese): [`SPEC.md`](SPEC.md).
+
+## How it works
+
+- **Content** lives in [`data/content.json`](data/content.json), validated by the zod
+  contract in [`core/contract/schema.ts`](core/contract/schema.ts) before every build. Every
+  block has a `paper` and a `night` face.
+- **Two DOM layers** render the same page; each cell holds both faces stacked, with the
+  other layer's face hidden, so both layers share one geometry. The night layer is clipped
+  by a CSS `polygon()` that follows the seam (`core/rift/seam.ts`). All text stays real,
+  selectable DOM.
+- **WebGL2** (`ui/rift/shader.ts`) draws only light over the DOM: the seam with chromatic
+  fringes, the gravity lens near the cursor, sparks, rain, bokeh, grain. Without WebGL the
+  seam falls back to a CSS line (`/?nowebgl` forces it).
+- **Accessible**: the rift is a keyboard slider (arrows, Home/End, Enter toggles), the
+  layer that covers less of the screen is hidden from screen readers, reduced motion stops
+  every animation, and phones get a horizontal rift and a toggle button.
+
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+npm run dev        # http://localhost:3000
+npm run check      # validate → typecheck → lint → unit tests → build
+npm run e2e        # browser tests for every acceptance criterion (Playwright, headless)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+In a cloud container whose preinstalled Chromium does not match Playwright, run
+`E2E_BROWSER_PATH=<path to chrome> npm run e2e`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy (owner)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Optional: move the site into its own repository:
+   `git subtree split --prefix sites/reality-rift -b reality-rift`, then push that branch to
+   a new empty repository as `main`.
+2. Import the repository in Vercel (framework preset Next.js; root directory
+   `sites/reality-rift` if it stays in this repository). No environment variables needed.
+3. Before turning on search indexing, do the privacy review below, then remove the
+   `X-Robots-Tag` header in `next.config.ts` and the `robots` metadata in `app/layout.tsx`.
 
-## Learn More
+## Privacy review before launch (owner)
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Read every line of `data/content.json`: nothing that identifies you, your places, dates
+  or people you know; the interests together are acceptable to show.
+- No links, contact details or social embeds were added without your decision.
+- No analytics or third-party requests (the e2e test `AC-10` checks this).
+- Rollback: Vercel's instant rollback restores the previous deployment; there is no
+  database, so nothing else needs rolling back.
