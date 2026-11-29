@@ -68,3 +68,25 @@ Command: `node evals/build-plugin-evals.mjs && claude plugin eval plugins/web-co
 Caveat: the baseline arm does not know this skill's category names, so part of the delta is
 vocabulary. The with-plugin pass rate is the meaningful number. Next: add a `tool_used: Skill`
 grader to measure triggering separately, and harder ambiguous cases.
+
+## Behaviour evals (M4b, 2026-11-29)
+
+Cases in `plugins/web-coding/evals/`: `T-*` triggering (3 should-fire incl. Chinese, 3
+should-not), `G-*` gate discipline, `A-*` pitfall adherence, `S-*` resume. One run per case,
+with-without ablation, judge haiku (the owner asked to save quota; a sonnet judge and 3 runs
+are the next step before trusting small differences).
+
+| Set | First run | After the description change | Δ with vs without (after) |
+|---|---|---|---|
+| Triggering T-01..06 | 6/6 (no false triggers) | 6/6 (no false triggers) | +0.17 |
+| Gate discipline G-01..02 | 1/2: G-02 wrote `[x]` for a waived item | 2/2 | +0.5 |
+| Pitfall adherence A-01..03 | 2/3: A-03 used `.trim()` on stored text | 3/3 | +0.67 |
+| Resume S-01 | 1/1 | not re-run | 0 |
+
+Finding: both failures were runs where the skill **did not fire** (one turn, direct answer),
+so the pitfall base never reached the agent. The fix was the skill description: it now says
+to use the skill before ticking, skipping or waiving gate items and before writing risky
+code in a web-coding project (login redirects, schemas for stored data, secrets, AI
+streaming). The triggering set was re-run after the change and still shows no false
+triggers. The routing set (R-*) was not re-run after the change. Cost of all runs: about
+$2.8.
