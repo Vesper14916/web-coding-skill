@@ -5,7 +5,7 @@
  *
  *   package.json:
  *     "e2e":         "playwright test --trace off"
- *     "e2e:preview": "playwright test --trace off --grep-invert @local-only"   (E2E_BASE_URL set)
+ *     "e2e:preview": "playwright test --trace off"   (run with E2E_BASE_URL set)
  *
  * Target:
  *   E2E_BASE_URL unset  -> Playwright builds nothing; it starts START_COMMAND (the built app)
@@ -63,6 +63,8 @@ export default defineConfig({
     trace,
     screenshot: "only-on-failure",
     video: "off",
+    // Requests from a service worker bypass page.route; block workers so mocks and guards see everything.
+    serviceWorkers: "block",
     launchOptions: executablePath ? { executablePath } : {},
     // Same clock and language everywhere, so CI and the container render alike.
     locale: "en-US",

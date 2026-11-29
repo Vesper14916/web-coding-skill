@@ -1,0 +1,142 @@
+/**
+ * Shared e2e fixture: every test fails on console errors, uncaught page exceptions,
+ * HTTP responses >= 400 from the app, failed app requests, and unexpected external requests.
+ * Template from the wc-e2e-headless module. Copy to e2e/fixtures.ts and edit the CONFIG
+ * section only. Specs import { test, expect } from "./fixtures" instead of "@playwright/test".
+ *
+ *   E2E_BYPASS_HEADER / E2E_BYPASS_VALUE  optional: header for a protected preview. Sent only
+ *                                          to the app's own origin, never to third parties.
+ */
+import { test as base, expect, type Request, type Route } from "@playwright/test";
+
+// ---------------------------------------------------------------- CONFIG (edit) ----
+
+/** Hosts the browser may reach for real (for example a font CDN). Everything else is mocked or blocked. */
+const ALLOWED_HOSTS: string[] = [];
+
+type Mock = { url: RegExp; status?: number; json?: unknown; body?: string; contentType?: string };
+
+/**
+ * Browser-side mocks for external APIs the page calls directly. The model and server-side
+ * APIs are mocked in the app's own mock mode instead (see the module's references/mocking.md).
+ */
+const MOCKS: Mock[] = [
+  // { url: /^https:\/\/api\.example\.com\/v1\/weather\b/, json: { tempC: 21 } },
+];
+
+/** Console errors that are not the app's fault. Every entry needs a reason; keep this list short. */
+const IGNORED_CONSOLE: { pattern: RegExp; reason: string }[] = [
+  // { pattern: /Download the React DevTools/, reason: "dev-only notice" },
+];
+
+// ------------------------------------------------------------------ end CONFIG ----
+
+export type Problems = {
+  console: string[];
+  pageErrors: string[];
+  http: string[];
+  failed: string[];
+  external: string[];
+  /** Declare a status this test expects (for example 404 on a missing page), so it is not reported. */
+  expectStatus: (pathOrPattern: string | RegExp, status: number) => void;
+};
+
+const bypassHeader = process.env.E2E_BYPASS_HEADER?.trim().toLowerCase();
+const bypassValue = process.env.E2E_BYPASS_VALUE;
+
+export const test = base.extend<{ problems: Problems }>({
+  problems: [
+    async ({ page, baseURL }, use) => {
+      if (!baseURL) throw new Error("baseURL is not set: check playwright.config.ts");
+      const appOrigin = new URL(baseURL).origin;
+      const mocked = new Set<Request>();
+      const blocked = new Set<Request>();
+      const expected: { match: string | RegExp; status: number }[] = [];
+
+      const problems: Problems = {
+        console: [],
+        pageErrors: [],
+        http: [],
+        failed: [],
+        external: [],
+        expectStatus: (match, status) => void expected.push({ match, status }),
+      };
+
+      const isExpected = (url: string, status: number) => {
+        const { pathname } = new URL(url);
+        return expected.some(
+          (e) => e.status === status && (typeof e.match === "string" ? e.match === pathname : e.match.test(url)),
+        );
+      };
+      const watched = (url: string) => {
+        const u = new URL(url);
+        return u.origin === appOrigin || ALLOWED_HOSTS.includes(u.hostname);
+      };
+
+      await page.route("**/*", async (route: Route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        const mock = MOCKS.find((m) => m.url.test(request.url()));
+        if (mock) {
+          mocked.add(request);
+          return route.fulfill({
+            status: mock.status ?? 200,
+            contentType: mock.contentType ?? (mock.json !== undefined ? "application/json" : "text/plain"),
+            body: mock.json !== undefined ? JSON.stringify(mock.json) : (mock.body ?? ""),
+          });
+        }
+        if (url.origin === appOrigin) {
+          if (bypassHeader && bypassValue) {
+            return route.continue({ headers: { ...request.headers(), [bypassHeader]: bypassValue } });
+          }
+          return route.continue();
+        }
+        if (ALLOWED_HOSTS.includes(url.hostname)) return route.continue();
+        blocked.add(request);
+        problems.external.push(`${request.method()} ${url.origin}${url.pathname}`);
+        return route.abort("blockedbyclient");
+      });
+
+      page.on("console", (msg) => {
+        if (msg.type() !== "error") return;
+        const text = msg.text();
+        // Resource load failures are reported once, with the URL, by the listeners below.
+        if (/^Failed to load resource\b/.test(text)) return;
+        if (IGNORED_CONSOLE.some((i) => i.pattern.test(text))) return;
+        problems.console.push(text);
+      });
+      page.on("pageerror", (err) => problems.pageErrors.push(err.stack ?? String(err)));
+      page.on("response", (res) => {
+        const status = res.status();
+        if (status < 400 || mocked.has(res.request()) || !watched(res.url())) return;
+        if (isExpected(res.url(), status)) return;
+        problems.http.push(`${status} ${res.request().method()} ${res.url()}`);
+      });
+      page.on("requestfailed", (req) => {
+        if (blocked.has(req) || !watched(req.url())) return;
+        const reason = req.failure()?.errorText ?? "unknown";
+        // A navigation that replaces an in-flight request aborts it; that is not a bug.
+        if (reason === "net::ERR_ABORTED") return;
+        problems.failed.push(`${reason} ${req.method()} ${req.url()}`);
+      });
+
+      await use(problems);
+
+      const report = [
+        ["console errors", problems.console],
+        ["uncaught exceptions", problems.pageErrors],
+        ["HTTP >= 400", problems.http],
+        ["failed requests", problems.failed],
+        ["unexpected external requests (mock them or add the host to ALLOWED_HOSTS)", problems.external],
+      ] as const;
+      const found = report.filter(([, list]) => list.length > 0);
+      expect(
+        found.length,
+        found.map(([label, list]) => `${label}:\n  ${list.join("\n  ")}`).join("\n"),
+      ).toBe(0);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };

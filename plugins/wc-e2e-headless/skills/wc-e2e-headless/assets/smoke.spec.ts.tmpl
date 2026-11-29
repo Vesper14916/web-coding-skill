@@ -1,0 +1,72 @@
+/**
+ * Smoke e2e: open every route at phone and desktop width (the two projects in
+ * playwright.config.ts) and fail on console errors, uncaught exceptions, HTTP >= 400,
+ * failed app requests and unexpected external requests (all enforced by ./fixtures),
+ * a wrong status, a missing ready element, or horizontal page scroll.
+ * Template from the wc-e2e-headless module. Copy to e2e/smoke.spec.ts and edit the CONFIG
+ * section only.
+ *
+ *   E2E_SCREENSHOTS=1        also save a full-page screenshot per route and project
+ *   E2E_SCREENSHOT_DIR=dir   where to save them (default test-results/screenshots)
+ */
+import { test, expect } from "./fixtures";
+
+// ---------------------------------------------------------------- CONFIG (edit) ----
+
+type SmokeRoute = {
+  /** Path relative to baseURL, with query string if needed. */
+  path: string;
+  /** Expected final status after redirects (default 200). */
+  status?: number;
+  /** Element that must be visible once the page is usable (default READY). */
+  ready?: string;
+  /** Skip this route when testing a deployed URL (for example a page that calls the real model). */
+  localOnly?: boolean;
+};
+
+/** Every route in SPEC.md. Keep it in sync when pages are added; one entry per page. */
+const ROUTES: SmokeRoute[] = [
+  { path: "/" },
+  // { path: "/about" },
+  // { path: "/items/fixture-id" },
+  { path: "/__e2e-missing-page", status: 404, ready: "body" },
+];
+
+/** Default ready element. Prefer a landmark every page has. */
+const READY = "main";
+
+// ------------------------------------------------------------------ end CONFIG ----
+
+const screenshots = process.env.E2E_SCREENSHOTS === "1";
+const screenshotDir = process.env.E2E_SCREENSHOT_DIR ?? "test-results/screenshots";
+const deployed = !!process.env.E2E_BASE_URL;
+
+const slug = (path: string) =>
+  path.replace(/^\/+|\/+$/g, "").replace(/[^a-zA-Z0-9-]+/g, "_") || "home";
+
+for (const route of ROUTES) {
+  test(`smoke ${route.path}`, async ({ page, problems }, testInfo) => {
+    test.skip(deployed && !!route.localOnly, "local-only route");
+    const status = route.status ?? 200;
+    if (status >= 400) problems.expectStatus(new URL(route.path, "http://x").pathname, status);
+
+    const response = await page.goto(route.path, { waitUntil: "load" });
+    expect(response, `no response for ${route.path}`).not.toBeNull();
+    expect(response!.status(), `status of ${route.path}`).toBe(status);
+
+    // Web-first wait for a visible landmark, not networkidle and not a fixed timeout.
+    await expect(page.locator(route.ready ?? READY).first()).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `horizontal scroll of ${overflow}px on ${route.path}`).toBeLessThanOrEqual(0);
+
+    if (screenshots) {
+      await page.evaluate(() => document.fonts.ready);
+      const file = `${screenshotDir}/${testInfo.project.name}/${slug(route.path)}.png`;
+      await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
+      await testInfo.attach(`${testInfo.project.name} ${route.path}`, { path: file, contentType: "image/png" });
+    }
+  });
+}
