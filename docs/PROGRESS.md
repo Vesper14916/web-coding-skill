@@ -11,8 +11,9 @@ Scheduled resume tasks read this file first.
 | M1 Core + data-app | Done 2026-11-29 |
 | M2 Breadth | Done 2026-11-29 |
 | M3 Prove it | Routing evals done; real site deferred to M5 |
-| M4 Restructure to plan v0.3 | Not started (see `PLAN.md` §11) |
+| M4a Minimum to dogfood | Not started (see `PLAN.md` §11) |
 | M5 Dogfood | The owner's next real project |
+| M4b Finish with evidence | After M5 |
 
 ## M1 checklist
 
@@ -55,6 +56,7 @@ Scheduled resume tasks read this file first.
 - `design-review/01-narrowing-proposal.md`: narrow to one stack, drop module machinery, traits, CI checks, creativity zones. Merged into plan v0.3.
 
 - `design-review/02-external-review-triage.md`: external review sorted against the repo; merged into plan v0.3.
+- `design-review/03-external-review-2.md`: second external review; merged into plan v0.3.1.
 
 ## Open design notes
 
