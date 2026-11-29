@@ -4,6 +4,7 @@ description: Plans and drives a website or web app built by an AI coding agent, 
 license: MIT
 metadata:
   web-coding-core: "1"
+  web-coding-version: "0.2.0"
 ---
 
 # Web Coding
@@ -97,7 +98,11 @@ for confirmation.
 
 ### 3.3 Initialise the project
 
-Copy from `assets/templates/` and fill in the decision:
+First copy this whole skill directory into the project at `.agents/skills/web-coding/`
+(skip the copy if this skill is already running from there). Every agent then finds it through
+`AGENTS.md`; later commands use `node .agents/skills/web-coding/scripts/…`.
+
+Then copy from `assets/templates/` and fill in the decision:
 
 | Template | Destination |
 |---|---|
@@ -108,13 +113,14 @@ Copy from `assets/templates/` and fill in the decision:
 | `ci.yml.tmpl` | `.github/workflows/ci.yml` |
 | `pull_request_template.md` | `.github/pull_request_template.md` |
 | `.nvmrc`, `.env.example` | repository root |
-| `claude-settings.json.tmpl` | `.claude/settings.json` (merge if it exists) |
-| `session-start.sh.tmpl` | `.claude/hooks/web-coding-session-start.sh` (executable) |
+| `claude-settings.json.tmpl` | `.claude/settings.json` (Claude Code only; merge if it exists) |
+| `session-start.sh.tmpl` | `.claude/hooks/web-coding-session-start.sh` (optional, Claude Code only; executable) |
 
 Further templates (guard hook, `main` detection job, `verify` skill, `wc-check`) are listed in
 [`references/phases/p0-define.md`](references/phases/p0-define.md). Replace every `{{…}}`
 placeholder (`grep -rn '{{' .` must print nothing before the first commit). Record the
-routing decision in `state.md`, set `phase: P0` and the plugin version.
+routing decision in `state.md`, set `phase: P0` and `plugin-version` (the
+`web-coding-version` value in this file's frontmatter).
 
 The owner's GitHub plan decides how `main` is protected: a public repository (or GitHub Pro)
 gets a ruleset; a private repository on GitHub Free relies on the guard hook, the rule in

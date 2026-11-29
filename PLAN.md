@@ -57,15 +57,20 @@ CI; day-2 modes and an operate phase; creativity protected by design.
 One plugin, `web-coding`. The former modules `wc-data-json-in-git` and `wc-e2e-headless` are
 merged into it as references and templates; their pitfall IDs (`WCM-JIG`, `WCM-E2E`) stay.
 
-### 3.2 Distribution in Claude Code
+### 3.2 Distribution: a copy inside each project (decided 2026-11-29)
 
-- **Verify first:** the account-level marketplace at claude.ai/customize/plugins (private repo
-  through the Claude GitHub App, synced as `@synced`). If it works in cloud sessions, it is the
-  main path and no second repository is needed.
-- Fallback: the session-start hook (M0 result), with this repository added as a second
-  repository of the cloud session while it is private.
-- The plugin is versioned (semver). Each project records the plugin version in `state.md`.
-  Gate and pitfall IDs only grow; a format change ships with a migration note.
+- **Main path, every agent:** the init step copies the whole skill directory into the project
+  at `.agents/skills/web-coding/`, and `AGENTS.md` tells any agent to read
+  `.agents/skills/web-coding/SKILL.md` first. No install, no marketplace, no access to this
+  repository needed; works with Claude Code, Antigravity, Codex, Cursor and others.
+- The copied version is recorded in `state.md` (`plugin-version`). Keeping copies in sync with
+  this repository (an upgrade script) is deferred.
+- **Optional, Claude Code only:** the marketplace, account-level plugin sync
+  (claude.ai/customize/plugins; reads the default branch, so it works only once this repository's
+  `main` holds the marketplace) and the session-start hook stay available. The guard hook,
+  `verify` skill and reviewer agent are Claude Code extras; the `main` detection job in CI
+  protects every agent.
+- Gate and pitfall IDs only grow; a format change ships with a migration note.
 
 ### 3.3 Visibility
 
