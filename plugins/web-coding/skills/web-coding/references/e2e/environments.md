@@ -133,4 +133,6 @@ runs its fallback in tests. Launch with software rendering, for example in
 `playwright.config.ts`: `launchOptions: { args: ["--use-angle=swiftshader",
 "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }`, and assert in one test that the
 WebGL path is active (and in another that the fallback works). Check current Chromium docs
-for the flags.
+for the flags. Give these flags only to a dedicated project for the WebGL test: they route
+all compositing through software GL, so a whole suite with them can stall a CI runner
+(seen on the first real site: 20 minutes and timeouts vs 3 minutes without them).

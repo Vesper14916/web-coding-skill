@@ -112,8 +112,9 @@ reference sites in the brief.
    - Adaptive quality is required: measure frame time and step the render scale and the
      effect level down after sustained slow frames. Machines without a GPU (and CI runners)
      render WebGL in software and otherwise freeze. In CI run the behaviour e2e on the fallback
-     (a flag such as `E2E_WEBGL=0` adding `?nowebgl`) and keep one dedicated WebGL test with a
-     long timeout; run everything on WebGL locally.
+     (a flag such as `E2E_WEBGL=0` adding `?nowebgl`) **without** SwiftShader launch flags (they
+     push all compositing through software GL and stall weak runners), and run the one WebGL
+     test in a separate Playwright project that has the flags.
    - Text effects keep line width stable (same-case random letters for a decode effect).
    - Reduced motion freezes time but keeps the interaction; the controls work by keyboard
      (a slider role with arrow keys) and have a stable accessible name.
