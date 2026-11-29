@@ -1,6 +1,6 @@
 # Handoff (read this first in every resumed session)
 
-Updated: 2026-11-29T21:20Z. Owner instructions (Drive file "personal website plan md(claude look at here).md",
+Updated: 2026-11-29T21:50Z. Owner instructions (Drive file "personal website plan md(claude look at here).md",
 2026-11-29): build "The Reality Rift" personal site as the first project of this skill; the owner
 delegates **every decision and gate** to the agent ("do not stop to ask for approval"); subagents
 only with model `haiku`, main work serial; on usage limits schedule a follow-up; near the limit
@@ -18,12 +18,15 @@ items below are done.
 - [ ] M4b:
   - [x] Batch 1: dogfood lessons into the skill (5763c7f).
   - [x] Batch 2: P5 operate, upgrades, adapter card, taste profile, lessons inbox (e46866f).
-  - [ ] Traits: rewrite `applies` of every pitfall to traits (judgement per entry), query
-        `--traits`; then slim the base to ~80–120 high-signal entries (merge same-cause
-        entries, archive unsupported stacks; IDs never reused).
-  - [ ] Evals 2–5 (triggering incl. Chinese, gate discipline, pitfall adherence, resume).
+  - [x] Traits: `applies` accepts traits, query `--traits`, 71 entries tagged additively (b954b4b).
+  - [-] Slimming to ~80–120: deferred. Only one entry was unsupported-stack-only (archived);
+        the query budget already caps output at 15, and D-23 showed the real gap is that the
+        query was not run, now enforced by `## Pitfalls checked` + check-state (0c4c916).
+  - [x] Evals 2–5: 12 cases; two failures fixed by the description; 12/12, no false triggers.
   - [ ] Agent-neutral check on a second agent (needs the owner's Antigravity).
-  - [ ] Bump `web-coding-version` and re-copy the skill into `sites/reality-rift/.agents/`.
+  - [x] web-coding 0.3.0 (d87e205); re-copy into the site waits for a green site CI run.
+  - [ ] Site CI: browser tests run far slower on GitHub runners than locally (software WebGL);
+        see the latest `site-reality-rift.yml` run before changing evidence in the site state.
 
 ## Decisions taken for the owner
 
