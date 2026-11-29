@@ -1,6 +1,6 @@
 # Web Coding Skill — Plan v0.2
 
-Status: approved direction, not yet built. Drafted 2026-11-29 in the session that also maintains
+Status: M0 done, M1 in progress. Drafted 2026-11-29 in the session that also maintains
 [Personal-scientific-research-Atlas](https://github.com/Vesper14916/Personal-scientific-research-Atlas)
 ("Atlas"). Building continues in a new session whose primary repository is this one.
 
@@ -301,14 +301,22 @@ web-coding-skill/
 Unverified (blocked by the research session's network): Kiro docs, official Claude Code on the
 web docs pages, Vercel's own pages.
 
-## 11. Open decisions (defaults in bold, confirm in the build session)
+## 11. Decisions (confirmed with the user 2026-11-29)
 
-1. Personal system as its own category, or **a profile inside data-app**?
-2. External skills: **reference by name with a built-in fallback**, or vendor copies?
-3. Module manifest: **frontmatter `metadata` + project `modules.json`**, or a separate
-   `module.json` file per module?
-4. Pitfall base format: **Markdown with fixed fields**, or YAML/JSON with generated Markdown?
-5. A separate errata list for the user's Drive guide: **only on request**.
+1. Personal system is **a profile inside data-app**, not its own category.
+2. External skills are **referenced by fully qualified name with a built-in fallback**; no vendored copies.
+3. Module manifest: **frontmatter `metadata` (string values) + project `.web-coding/modules.json`**.
+   No per-module sidecar file for now.
+4. Pitfall base: **Markdown with fixed fields**, checked by `scripts/lint-pitfalls`.
+5. A separate errata list for the user's Drive guide is written **only on request**.
+6. Repository visibility: **private through M2, public before M3**. Until then the project
+   template documents adding this repo as a second repository on the cloud session.
+7. M1 is built by **parallel agents** (pitfall base · phases and categories · templates, scripts
+   and the first module), merged and reviewed by the lead session.
+
+Extra source material: the user's Gemini research documents WCS-01 to WCS-05 in Google Drive
+(negative and pre-launch checklists; Next.js/Vercel/Supabase gaps; agent failure modes and cloud
+workflow; pluggable skill architecture; data apps and personal systems). Read-only.
 
 ## 12. Notes for the build session
 
