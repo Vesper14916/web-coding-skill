@@ -1,6 +1,6 @@
 ---
 web-coding-state: "1"
-plugin-version: "0.2.0"
+plugin-version: "0.3.0"
 category: showcase
 profile: ""
 traits: ""

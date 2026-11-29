@@ -135,8 +135,10 @@ function makeContext(root) {
   let tracked = new Set();
   let files;
   try {
+    // Inside any git work tree (also a subdirectory such as sites/<name>/): git ls-files
+    // run from the project root lists that subtree with paths relative to it.
     const top = git(root, ["rev-parse", "--show-toplevel"]).trim();
-    isGit = path.resolve(top) === path.resolve(root) || fs.realpathSync(top) === fs.realpathSync(root);
+    isGit = top.length > 0;
   } catch {
     isGit = false;
   }
@@ -625,6 +627,30 @@ const CHECKS = [
       if (!wired) findings.push({ file: ".claude/settings.json", line: 0, message: 'no hooks.PreToolUse entry with matcher "Bash" running .claude/hooks/guard-push.sh' });
       if (!ctx.exists(".claude/hooks/guard-push.sh")) findings.push({ file: ".claude/hooks/guard-push.sh", line: 0, message: "missing (copy assets/templates/guard-push.sh.tmpl)" });
       return findings;
+    },
+  },
+  {
+    id: "env-example-ignored",
+    description: ".env.example is not ignored by .gitignore (scaffolds often ignore .env*)",
+    run(ctx) {
+      if (!ctx.exists(".env.example")) return skip("no .env.example");
+      if (!ctx.isGit) return skip("not a git repository");
+      if (ctx.tracked.has(".env.example")) return [];
+      try {
+        git(ctx.root, ["check-ignore", "-q", ".env.example"]);
+        return [{ file: ".gitignore", line: 0, message: ".env.example is ignored; add a line !.env.example after the .env* pattern" }];
+      } catch {
+        return [];
+      }
+    },
+  },
+  {
+    id: "template-placeholders",
+    description: "No unfilled {{…}} template placeholders in docs, config and state files",
+    run(ctx) {
+      const files = ctx.files.filter((f) => /\.(md|ya?ml|json|sh|toml|example)$/.test(f) || f === ".nvmrc");
+      return scanLines(ctx, "template-placeholders", files, (line) =>
+        /(?<!\$)\{\{\s*[a-z][a-z0-9 _-]*(?:[,:][^}]*)?\}\}/i.test(line) ? "unfilled template placeholder; replace it with the project's value" : null);
     },
   },
   {

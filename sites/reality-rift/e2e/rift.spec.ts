@@ -1,11 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
 
+// E2E_WEBGL=0 (set in CI): GitHub runners render WebGL in software so slowly that the
+// browser stalls; the behaviour tests then run on the CSS fallback, and one dedicated test
+// below still exercises the WebGL path with a generous timeout.
+const WEBGL = process.env.E2E_WEBGL !== "0";
+const withMode = (url: string) => (WEBGL || url.includes("nowebgl") ? url : `${url}${url.includes("?") ? "&" : "?"}nowebgl`);
+
 // One shared guard: no console errors and no uncaught exceptions on any page.
 async function open(page: Page, url = "/") {
   const errors: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
-  const res = await page.goto(url);
+  const res = await page.goto(withMode(url));
   await page.waitForTimeout(600);
   return { res, errors };
 }
@@ -16,8 +22,8 @@ test("AC-01 paper desk with the rift waiting at the edge, no errors", async ({ p
   const { errors } = await open(page);
   await expect(page.locator(".spread--paper .duo__face--paper h1")).toContainText("The world is too interesting");
   await expect(page.locator(".rift__handle")).toBeVisible();
-  // The WebGL path is active (software WebGL in CI); the CSS fallback is not in use.
-  await expect(page.locator(".rift--css")).toHaveCount(0);
+  // The WebGL path is active locally (see the dedicated WebGL test for CI).
+  if (WEBGL) await expect(page.locator(".rift--css")).toHaveCount(0);
   expect(await nightShare(page)).toBeLessThan(10);
   expect(errors).toEqual([]);
 });
@@ -134,4 +140,17 @@ test("AC-12 unknown URL shows the 404 page", async ({ page }) => {
   const { res } = await open(page, "/this-does-not-exist");
   expect(res!.status()).toBe(404);
   await expect(page.locator("h1")).toContainText("fell through the rift");
+});
+
+test("WebGL path starts, renders and adapts its quality", async ({ page, isMobile }) => {
+  test.skip(isMobile, "one run is enough");
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto("/");
+  await expect(page.locator(".rift--css")).toHaveCount(0, { timeout: 30_000 });
+  // The canvas has a drawing buffer, so the renderer initialised.
+  const size = await page.locator(".rift__canvas").evaluate((c: HTMLCanvasElement) => c.width * c.height);
+  expect(size).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
 });

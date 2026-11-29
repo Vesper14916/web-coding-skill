@@ -54,6 +54,9 @@ jobs:
 
       - name: Browser tests (acceptance criteria)
         run: npm run e2e
+        env:
+          # Software WebGL on runners is too slow for the whole suite; see e2e/rift.spec.ts.
+          E2E_WEBGL: "0"
 
       - name: Upload the Playwright report
         if: failure()

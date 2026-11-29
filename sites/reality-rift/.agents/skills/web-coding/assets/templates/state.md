@@ -68,6 +68,12 @@ Dated log, newest last. Superseded entries stay; mark them `(superseded YYYY-MM-
 |---|---|---|
 | YYYY-MM-DD | Project initialised with web-coding. | active |
 
+## Pitfalls checked
+
+One line per phase, written when you run the pitfall query at phase entry and updated before
+each commit range or PR: `- P1b 2026-12-01: WC-FE-031, WC-SEC-001, …` (the IDs you checked).
+The reviewer verifies it at gate sign-off; `check-state` warns when the current phase has none.
+
 ## Open questions
 
 - None yet.

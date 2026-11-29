@@ -124,7 +124,7 @@ storage. Entry format: see `CONTRIBUTING.md`.
 - source: Atlas audit CF-10
 
 ### WC-DATA-016 · Deterministic comparison done with `JSON.stringify`
-- applies: data-app, ai-app · phase: P2, P3 · stack: any · severity: P1
+- applies: data-app, ai-app, public-seo · phase: P2, P3 · stack: any · severity: P1
 - symptom: signatures, digests or idempotency checks fail randomly for equal data
 - cause: `JSON.stringify` output depends on key order and number formatting
 - rule: Use a canonical serialisation (for example RFC 8785 JCS) for hashing, signing and equality checks.
@@ -188,7 +188,7 @@ storage. Entry format: see `CONTRIBUTING.md`.
 - source: user guide d1 · user guide rule 6
 
 ### WC-DATA-024 · Whole rows returned to clients
-- applies: data-app, ai-app · phase: P2 · stack: any · severity: P0
+- applies: data-app, ai-app, auth · phase: P2 · stack: any · severity: P0
 - symptom: password hashes, internal flags or other users' fields appear in API responses or client component props
 - cause: returning the database row (`Response.json(user)`) or passing it to a client component
 - rule: Map every response and every server-to-client prop through a DTO or explicit field selection.
@@ -196,7 +196,7 @@ storage. Entry format: see `CONTRIBUTING.md`.
 - source: user guide d2 · user guide rule 6 · WCS-01 §3.1
 
 ### WC-DATA-025 · Tables exposed without row-level security
-- applies: data-app, ai-app · phase: P3, P4 · stack: supabase · severity: P0
+- applies: data-app, ai-app, multi-user · phase: P3, P4 · stack: supabase · severity: P0
 - symptom: anyone with the public anon key can read or change every row
 - cause: tables created by SQL or an agent without enabling RLS, a policy written but RLS left off, or a `USING (true)` policy on private data
 - rule: Enable RLS in the same migration that creates each exposed table, write least-privilege policies, never use `USING (true)` or `WITH CHECK (true)` on non-public data, and manage grants explicitly (check current provider defaults).
@@ -204,7 +204,7 @@ storage. Entry format: see `CONTRIBUTING.md`.
 - source: research 02 C7#14 · WCS-01 §3.4 · WCS-03 §A.6
 
 ### WC-DATA-026 · Policies never tested as another user
-- applies: data-app, ai-app · phase: P3 · stack: supabase, sqlite, d1 · severity: P1
+- applies: data-app, ai-app, multi-user · phase: P3 · stack: supabase, sqlite, d1 · severity: P1
 - symptom: policies look right in review but let user B read user A's rows
 - cause: tests run only as the owner or as a superuser
 - rule: Test every access policy as anonymous, as the owner and as a second user, in CI.
@@ -220,7 +220,7 @@ storage. Entry format: see `CONTRIBUTING.md`.
 - source: WCS-01 §3.4
 
 ### WC-DATA-028 · Views and functions bypass row-level security
-- applies: data-app, ai-app · phase: P3 · stack: supabase · severity: P0
+- applies: data-app, ai-app, multi-user · phase: P3 · stack: supabase · severity: P0
 - symptom: a view returns rows the caller's policies should hide; a function can be hijacked via `search_path`
 - cause: views run with the owner's rights by default; `SECURITY DEFINER` functions without a fixed `search_path` and with public execute rights
 - rule: Create exposed views with `security_invoker = on`, set `search_path = ''` on functions, and revoke execute on `SECURITY DEFINER` functions from `anon` and `PUBLIC`.
@@ -228,7 +228,7 @@ storage. Entry format: see `CONTRIBUTING.md`.
 - source: WCS-01 §3.4
 
 ### WC-DATA-029 · Row-level policies make every query slow
-- applies: data-app, ai-app · phase: P3 · stack: supabase · severity: P2
+- applies: data-app, ai-app, auth, multi-user · phase: P3 · stack: supabase · severity: P2
 - symptom: simple list queries slow down as the table grows
 - cause: `auth.uid()` evaluated per row; policy and foreign-key columns not indexed
 - rule: Wrap auth functions in a sub-select (`(select auth.uid())`) inside policies, index every column used by policies and foreign keys, and state the target role (`TO authenticated`).
@@ -236,7 +236,7 @@ storage. Entry format: see `CONTRIBUTING.md`.
 - source: WCS-01 §3.4 · WCS-02 topic 1
 
 ### WC-DATA-030 · Storage buckets and realtime channels leak data
-- applies: data-app, ai-app · phase: P3 · stack: supabase · severity: P1
+- applies: data-app, ai-app, multi-user · phase: P3 · stack: supabase · severity: P1
 - symptom: a public bucket can be listed in full; realtime events reveal rows the user cannot select
 - cause: a broad SELECT policy on a public bucket; assuming realtime change events are always filtered by row policies
 - rule: Do not grant listing on public buckets, isolate uploads per user with INSERT policies, and check current provider docs on how realtime events respect policies before streaming sensitive tables.
@@ -249,14 +249,6 @@ storage. Entry format: see `CONTRIBUTING.md`.
 - cause: template literals or concatenation used to build SQL
 - rule: Use parameterised queries (`prepare(...).bind(...)` or the driver's placeholders) for every value, and validate input with a schema first.
 - check: grep: sql-interpolation; no `prepare|query|execute|raw(` or `$queryRawUnsafe(` called with a template literal containing `${`
-- source: WCS-01 §3.4
-
-### WC-DATA-032 · Row-by-row writes hit platform limits
-- applies: data-app, ai-app · phase: P3 · stack: d1, sqlite · severity: P2
-- symptom: bulk imports fail part way with query-count or timeout errors
-- cause: one statement per row inside a loop
-- rule: Batch writes within the platform's per-request statement, parameter and size limits (check current platform docs), and index columns used in frequent filters.
-- check: import test with the largest expected batch on a preview database
 - source: WCS-01 §3.4
 
 ### WC-DATA-033 · Read replicas return stale data after a write

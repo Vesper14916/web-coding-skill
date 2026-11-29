@@ -1,10 +1,10 @@
 ---
 name: web-coding
-description: Plans and drives a website or web app built by an AI coding agent, from idea to launch and after. Routes the project (showcase, content, utility, data-app, ai-app; traits such as auth, user-data, ai, payments), walks it through gated phases on one supported stack (Next.js, zod, JSON-in-git or Supabase, Vercel, GitHub Actions), keeps machine checks in CI, loads a short pitfall checklist before work and before each PR, and has a separate reviewer sign off gates. Use when starting a new site or web app, continuing one that has a .web-coding/ folder, taking over an existing site, adding a feature, redesigning, fixing a bug, auditing a site, or deciding a stack or data storage. Also for Chinese requests such as 做一个网站, 搭个人主页, 博客, 记录数据的私人网页.
+description: Plans and drives a website or web app built by an AI coding agent, from idea to launch and after. Routes the project (showcase, content, utility, data-app, ai-app; traits such as auth, user-data, ai, payments), walks it through gated phases on one supported stack (Next.js, zod, JSON-in-git or Supabase, Vercel, GitHub Actions), keeps machine checks in CI, loads a short pitfall checklist before work and before each PR, and has a separate reviewer sign off gates. Use when starting a new site or web app, continuing one that has a .web-coding/ folder, taking over an existing site, adding a feature, redesigning, fixing a bug, auditing a site, or deciding a stack or data storage. Also use it before ticking, skipping or waiving gate items in .web-coding/state.md, and before writing risky code in such a project (login redirects, schemas for stored data, secrets, AI streaming routes), so the pitfall checklist applies. Chinese requests too: 做一个网站, 搭个人主页, 博客, 记录数据的私人网页.
 license: MIT
 metadata:
   web-coding-core: "1"
-  web-coding-version: "0.2.0"
+  web-coding-version: "0.3.0"
 ---
 
 # Web Coding
@@ -59,6 +59,8 @@ Every session and after every compaction:
 | `redesign` | Visual change only | P1a then P1b rules; `ui/` and design tokens only, contract and DAL untouched |
 | `bugfix` | Something is broken | Reproduce → failing test → minimal fix → retro entry if it took more than one attempt |
 | `audit` | Full-stack review | [`references/review-kit.md`](references/review-kit.md) |
+| `upgrade` | Step up persistence or add a trait | [`references/upgrades.md`](references/upgrades.md) |
+| `operate` | Recurring checks on a launched site | [`references/phases/p5-operate.md`](references/phases/p5-operate.md) |
 
 Never rely on memory of earlier turns for the phase. The state file and the code are the
 source of truth.
@@ -117,8 +119,18 @@ Then copy from `assets/templates/` and fill in the decision:
 | `session-start.sh.tmpl` | `.claude/hooks/web-coding-session-start.sh` (optional, Claude Code only; executable) |
 
 Further templates (guard hook, `main` detection job, `verify` skill, `wc-check`) are listed in
-[`references/phases/p0-define.md`](references/phases/p0-define.md). Replace every `{{…}}`
-placeholder (`grep -rn '{{' .` must print nothing before the first commit). Record the
+[`references/phases/p0-define.md`](references/phases/p0-define.md). **Merge, never
+overwrite**: a scaffold may already have written `AGENTS.md` (Next.js 16 writes a block that
+`next dev` re-adds), `.gitignore` or a CI file; keep their content and add ours. Replace
+every `{{…}}` placeholder in every copied file (`wc-check` fails on leftovers), and delete
+the example entry in `pitfalls.local.md`.
+
+No repository of its own (the session cannot create one): build in a subdirectory of an
+existing repository (`sites/<name>/`) with a path-filtered CI workflow, record it under
+`## Decisions`, and tell the owner it can be extracted later with
+`git subtree split --prefix sites/<name>`. No hosting connected yet: headless screenshots
+and the browser tests against the built site stand in for the preview until the owner
+connects one; the preview gate items stay `[-]` with that reason. Record the
 routing decision in `state.md`, set `phase: P0` and `plugin-version` (the
 `web-coding-version` value in this file's frontmatter).
 
@@ -139,7 +151,14 @@ gets a ruleset; a private repository on GitHub Free relies on the guard hook, th
   `middleware.ts`, migrations, the contract, `.github/workflows/`). Other PRs need CI only.
 - **Owner** verifies product items only: does it do what I want, does it look and feel right
   on a phone and a desktop, on the preview URL. Ask in plain words, in the owner's language.
-- Mark an item `[x]` only with the verifier's result, noting who verified it. An item that
+- **Owner-delegated mode.** If the owner says in writing that you decide and verify
+  everything ("don't stop to ask"), record it under `## Decisions` with the date and their
+  words. Owner items are then checked by you on screenshots at 375 px and 1440 px
+  (including mid-interaction states) and marked `— owner (delegated)` with the evidence;
+  keep a re-check list for the owner under `## Open questions`. Reviewer and CI items are
+  never delegated to the builder.
+- Mark an item `[x]` only with the verifier's result, noting who verified it. CI evidence
+  names a commit SHA whose run **completed** (a newer push can cancel a run). An item that
   does not apply, or that the owner waives, is `- [-]` with a dated reason under
   `## Decisions`. `state.md` changes only at gate sign-off.
 
@@ -152,8 +171,10 @@ gets a ruleset; a private repository on GitHub Free relies on the guard hook, th
 | data-app | P0 → P1a → P1b → P2 → P3 → P4 |
 | ai-app, or trait `ai` | P0 → P2 spike → P1a → P1b → P2 → P3 → P4 |
 
-After launch the site is in P5 (operate): recurring checks, not a one-time gate; new work
-uses the `feature`, `redesign` and `bugfix` modes.
+After launch the site is in P5 (operate, [`references/phases/p5-operate.md`](references/phases/p5-operate.md)):
+recurring checks, not a one-time gate; new work uses the `feature`, `redesign`, `bugfix` and
+`upgrade` modes. P1a always starts from the owner's taste profile,
+[`references/taste.md`](references/taste.md), and adds the pick to its log.
 
 For the current phase:
 
@@ -161,11 +182,16 @@ For the current phase:
    `p1b-frontend.md`, `p2-backend.md`, `p3-database.md`, `p4-launch.md`. Copy its gate items,
    and the category's extra items, into `## Gate progress`.
 2. **Load pitfalls.**
-   `node <this-skill>/scripts/pitfalls.mjs query --category <c> --phase <P> --stack <s1,s2> .web-coding`
-   returns a short checklist (machine-checked entries are left to CI). Before a PR, add
+   `node <this-skill>/scripts/pitfalls.mjs query --category <c> --traits <t1,t2> --phase <P> --stack <s1,s2> .web-coding`
+   (category, traits and stack from `state.md`)
+   returns a short checklist (machine-checked entries are left to CI). Record the IDs you
+   checked under `## Pitfalls checked` in `state.md` (`check-state` warns without it; the
+   reviewer verifies it at the gate). Before a PR, add
    `--files <changed paths>`. If the output says entries were omitted and the change is in
    the strict zone, run it again with `--all`.
 3. **Work in slices.** One branch = one PR = one job; PR title starts with the phase (`P1b: …`).
+   Without PRs (one session branch only): one commit series per phase, titled `P1b: …`,
+   and the reviewer reads the diff of the phase's commit range.
    Each PR description lists commands run with results, the preview URL, the pitfall IDs
    checked and the gate items addressed (`assets/templates/pull_request_template.md`).
 4. **Self-check** against the loaded pitfalls before each PR; `npm run check` green locally.
@@ -184,13 +210,16 @@ At the end of every phase, and after any fix that took more than one attempt:
    write an entry in `.web-coding/pitfalls.local.md` (ID `WCL-NNN`, six fields). Admission: it
    is general beyond this project, has a runnable check, and holds no version-specific facts.
 3. Run `node <this-skill>/scripts/pitfalls.mjs lint .web-coding` and fix any error.
-4. At P4, offer to send general lessons upstream to `web-coding-skill`.
+4. At P4 and in P5, send general lessons upstream to the `lessons/` inbox of
+   `web-coding-skill` (one file per project); they are merged into the base in batches.
 
 ## 7. Optional helpers
 
 Helper skills are optional. Use one only if it is installed and the owner agreed; name it by
 its fully qualified `plugin:skill` name. Without it, follow the built-in guidance and say so
-in one line. The first one: `frontend-design:frontend-design` for P1a visual directions.
+in one line. Each helper has an adapter card in `references/adapters/` (when to call it, what to
+ignore, the fallback, the pinned version): [`frontend-design`](references/adapters/frontend-design.md)
+for P1a visual directions.
 Never install anything without the owner's yes.
 
 ## 8. What to read when

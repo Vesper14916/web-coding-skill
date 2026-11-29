@@ -44,7 +44,7 @@ caching and outbound calls. Entry format: see `CONTRIBUTING.md`.
 - source: Atlas audit BE-16
 
 ### WC-API-006 · Server-only modules importable from client code
-- applies: utility, data-app, ai-app · phase: P2 · stack: nextjs · severity: P1
+- applies: utility, data-app, ai-app, auth · phase: P2 · stack: nextjs · severity: P1
 - symptom: a client component imports a storage or AI module; private env vars become empty strings in the bundle or the build pulls server code into the client
 - cause: no `import "server-only"` at the top of server modules
 - rule: Start every server module (storage, data access, AI, auth, gate) with `import "server-only"`; remember it is a build-time boundary, not authorisation.
@@ -108,7 +108,7 @@ caching and outbound calls. Entry format: see `CONTRIBUTING.md`.
 - source: WCS-02 topic 9
 
 ### WC-API-014 · Webhook signature check fails after parsing
-- applies: data-app, ai-app, +commerce · phase: P2 · stack: any · severity: P1
+- applies: data-app, ai-app, +commerce, payments · phase: P2 · stack: any · severity: P1
 - symptom: every webhook is rejected as having an invalid signature
 - cause: the body was parsed as JSON and re-serialised before the HMAC was computed
 - rule: Read the raw body (`await request.text()`) first, verify the signature over those exact bytes with a constant-time comparison, then parse.
@@ -116,7 +116,7 @@ caching and outbound calls. Entry format: see `CONTRIBUTING.md`.
 - source: WCS-02 topic 9
 
 ### WC-API-015 · Webhook replays and duplicates processed twice
-- applies: data-app, +commerce · phase: P2, P3 · stack: any · severity: P0
+- applies: data-app, +commerce, payments · phase: P2, P3 · stack: any · severity: P0
 - symptom: a retried event creates a second order or charge
 - cause: no timestamp tolerance check and no idempotency record
 - rule: Reject events outside the provider's timestamp tolerance, and record the event ID under a unique constraint in the same transaction as the business write (`ON CONFLICT DO NOTHING`); return 2xx for duplicates.
@@ -124,7 +124,7 @@ caching and outbound calls. Entry format: see `CONTRIBUTING.md`.
 - source: WCS-02 topic 9
 
 ### WC-API-016 · Slow webhook processing times out and triggers retries
-- applies: data-app, +commerce · phase: P2 · stack: any · severity: P2
+- applies: data-app, +commerce, payments · phase: P2 · stack: any · severity: P2
 - symptom: the provider retries because the handler takes too long, causing more load
 - cause: heavy work done before the response
 - rule: Verify and record the event, return 2xx quickly, and run slow work after the response or in a queue (check current framework docs for post-response hooks).
@@ -132,7 +132,7 @@ caching and outbound calls. Entry format: see `CONTRIBUTING.md`.
 - source: WCS-02 topic 9
 
 ### WC-API-017 · Auth and quota checks fail open on errors
-- applies: utility, data-app, ai-app · phase: P2 · stack: any · severity: P0
+- applies: utility, data-app, ai-app, auth · phase: P2 · stack: any · severity: P0
 - symptom: when the rate-limit store or permission lookup throws, the request is allowed
 - cause: `try { check() } catch { /* continue */ }` around a guard
 - rule: Make authentication, authorisation, rate-limit and quota checks fail closed, and catch exceptions on hot paths so the process does not crash.
@@ -148,7 +148,7 @@ caching and outbound calls. Entry format: see `CONTRIBUTING.md`.
 - source: WCS-01 §3.2
 
 ### WC-API-019 · Private data stored in a shared cache
-- applies: utility, data-app, ai-app · phase: P1, P2 · stack: nextjs · severity: P0
+- applies: utility, data-app, ai-app, auth, multi-user · phase: P1, P2 · stack: nextjs · severity: P0
 - symptom: user B sees user A's data, or caching code fails with request-API-in-cache errors and is "fixed" by removing cookies
 - cause: a shared cache scope wraps code that reads cookies or headers, or a session-aware client is created inside the cache
 - rule: Keep shared caches for public data; for private data authenticate outside the cache and pass only an opaque user ID (never tokens or PII, since cache keys may be stored in plain text), or use a per-user cache scope (check current framework docs).
@@ -156,7 +156,7 @@ caching and outbound calls. Entry format: see `CONTRIBUTING.md`.
 - source: WCS-02 topic 4
 
 ### WC-API-020 · Cache keys omit tenant or locale
-- applies: data-app, ai-app, +community · phase: P2 · stack: nextjs · severity: P0
+- applies: data-app, ai-app, +community, user-content, multi-user · phase: P2 · stack: nextjs · severity: P0
 - symptom: data from one tenant or locale appears for another, often only after a cold start
 - cause: two caching mechanisms mixed for the same data, or a cached function that reads tenant or locale implicitly
 - rule: Use one caching mechanism per data set and pass every value the result depends on (tenant, user scope, locale) as an explicit argument; check current advisories for your framework's cache APIs.
@@ -164,7 +164,7 @@ caching and outbound calls. Entry format: see `CONTRIBUTING.md`.
 - source: WCS-01 §3.2 · WCS-02 topic 4
 
 ### WC-API-021 · Personalised or authenticated responses cacheable by a CDN
-- applies: utility, data-app, ai-app · phase: P2, P4 · stack: any · severity: P0
+- applies: utility, data-app, ai-app, auth · phase: P2, P4 · stack: any · severity: P0
 - symptom: a CDN serves one user's response to another, or auth responses are reused after logout
 - cause: `s-maxage` on private endpoints, no `private`/`no-store`, or reliance on `Vary: Cookie`
 - rule: Send `Cache-Control: no-store` on auth and API responses with private data (`private, max-age=0` at minimum), and never rely on `Vary: Cookie` for isolation.

@@ -24,6 +24,17 @@ const TOPIC_PREFIX = {
 const CATEGORIES = ["showcase", "content", "utility", "data-app", "ai-app"];
 const MODIFIERS = ["commerce", "community"];
 const PROFILES = { "data-app": ["personal-system"] };
+// Traits switch rules on independently of the category (PLAN §4). Categories are presets
+// that switch some on by default; the old modifiers map to traits.
+const TRAITS = ["auth", "multi-user", "user-data", "ai", "payments", "user-content", "public-seo"];
+const DEFAULT_TRAITS = {
+  showcase: ["public-seo"],
+  content: ["public-seo"],
+  utility: ["public-seo"],
+  "data-app": ["user-data"],
+  "ai-app": ["ai"],
+};
+const MOD_TRAITS = { commerce: ["payments"], community: ["user-content", "multi-user", "auth"] };
 const PHASES = ["P0", "P1", "P1a", "P1b", "P2", "P3", "P4", "P5"];
 // A query for P1 also matches P1a and P1b; a query for P1a or P1b also matches P1 (the old
 // name, used by entries written before the split).
@@ -54,7 +65,7 @@ const FILE_TOPICS = [
 const GENERIC_STEMS = new Set(["index", "page", "layout", "utils", "util", "types", "readme", "main", "app", "test", "spec", "lib"]);
 const SEVERITIES = ["P0", "P1", "P2", "P3"];
 const FIELDS = ["symptom", "cause", "rule", "check", "source"];
-const SOURCE_KINDS = /^(Atlas |user guide |research |WCS-0\d |https?:\/\/)/;
+const SOURCE_KINDS = /^(Atlas |user guide |research |project |WCS-0\d |https?:\/\/)/;
 const ID_RE = /^(WC-([A-Z]+)-(\d{3})|WCM-([A-Z0-9]+)-(\d{3})|WCL-(\d{3}))$/;
 const SEP = " · ";
 
@@ -106,6 +117,9 @@ query
                      entry with a modifier (+commerce = trait payments,
                      +community = trait user-content) matches only
                      queries with it.
+  --traits <t,...>   Traits switched on in the project (auth, multi-user, user-data, ai,
+                     payments, user-content, public-seo). The category adds its default
+                     traits. Entries whose applies names a trait match when it is on.
   --phase <P>        P0, P1a, P1b, P2, P3, P4, P5 (P1 = P1a and P1b), comma-
                      separated for several, or "any" for all phases (the default).
                      Entries whose phase is "any" always match; entries for P1
@@ -200,6 +214,7 @@ function validateApplies(value) {
     return { errs, items: ["any"] };
   }
   for (const item of items) {
+    if (TRAITS.includes(item)) continue;
     const c = parseCategoryItem(item);
     if (!c || (!c.base && !c.mods.length) || (!c.base && c.profile)) {
       errs.push(`applies: invalid value "${item}"`);
@@ -338,7 +353,7 @@ function parseFile(file) {
     if (entry.fields.source && entry.id && entry.id.startsWith("WC-")) {
       for (const part of entry.fields.source.split(SEP)) {
         if (!SOURCE_KINDS.test(part.trim()))
-          err(headLine + 6, `source "${part.trim()}" must start with Atlas, user guide, research, WCS-0N or a URL`);
+          err(headLine + 6, `source "${part.trim()}" must start with Atlas, user guide, research, project, WCS-0N or a URL`);
       }
     }
 
@@ -400,11 +415,24 @@ function rel(f) {
 
 // ---------- matching ----------
 
-function categoryMatches(entryItems, query) {
-  if (!query) return true;
+function effectiveTraits(query, traits) {
+  const out = new Set(traits || []);
+  if (query) {
+    const q = parseCategoryItem(query);
+    for (const t of DEFAULT_TRAITS[q.base] || []) out.add(t);
+    for (const m of q.mods) for (const t of MOD_TRAITS[m] || []) out.add(t);
+  }
+  return out;
+}
+
+function categoryMatches(entryItems, query, traits) {
+  if (!query && !(traits && traits.length)) return true;
   if (entryItems.includes("any")) return true;
-  const q = parseCategoryItem(query);
+  const eff = effectiveTraits(query, traits);
+  const q = query ? parseCategoryItem(query) : { base: "", profile: "", mods: [] };
   return entryItems.some((item) => {
+    if (TRAITS.includes(item)) return eff.has(item);
+    if (!query) return false;
     const c = parseCategoryItem(item);
     if (!c) return false;
     if (c.base && c.base !== q.base) return false;
@@ -423,7 +451,7 @@ function listMatches(entryItems, queryItems) {
 
 function parseArgs(argv) {
   const opts = { positional: [] };
-  const withValue = new Set(["--category", "--phase", "--stack", "--severity", "--format", "--limit", "--files"]);
+  const withValue = new Set(["--category", "--traits", "--phase", "--stack", "--severity", "--format", "--limit", "--files"]);
   for (let k = 0; k < argv.length; k++) {
     const a = argv[k];
     if (a === "--help" || a === "-h") opts.help = true;
@@ -588,6 +616,8 @@ function cmdQuery(opts) {
     if (v.errs.length || opts.category.includes(",") || opts.category === "any")
       throw new Error(`invalid --category "${opts.category}"`);
   }
+  const traits = opts.traits ? splitList(opts.traits).filter(Boolean) : [];
+  if (traits.some((t) => !TRAITS.includes(t))) throw new Error(`invalid --traits "${opts.traits}" (use ${TRAITS.join(", ")})`);
   const phaseArg = opts.phase && opts.phase !== "any" ? splitList(opts.phase) : null;
   if (phaseArg && phaseArg.some((p) => !PHASES.includes(p))) throw new Error(`invalid --phase "${opts.phase}"`);
   const phases = phaseArg ? [...new Set(phaseArg.flatMap((p) => PHASE_ALIASES[p] || [p]))] : null;
@@ -609,7 +639,7 @@ function cmdQuery(opts) {
   const order = (e) => SEVERITIES.indexOf(e.severity);
   const matched = entries
     .filter((e) => e.ok)
-    .filter((e) => categoryMatches(e.applies, opts.category))
+    .filter((e) => categoryMatches(e.applies, opts.category, traits))
     .filter((e) => listMatches(e.phase, phases))
     .filter((e) => listMatches(e.stack, stacks))
     .filter((e) => !sevs || sevs.includes(e.severity))

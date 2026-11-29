@@ -132,7 +132,7 @@ of "done": it must run exactly what the agent runs. Entry format: see `CONTRIBUT
 - source: Atlas audit TD-06
 
 ### WC-CI-017 · Middleware, auth and routes untested
-- applies: utility, data-app, ai-app · phase: P2 · stack: nextjs · severity: P1
+- applies: utility, data-app, ai-app, auth · phase: P2 · stack: nextjs · severity: P1
 - symptom: an auth regression ships because nothing exercised the gate
 - cause: tests covered pure functions only
 - rule: Import middleware and route handlers directly in tests, call them with framework request objects, and cover 401, 403, 415, 429 and redirects.
@@ -258,3 +258,27 @@ of "done": it must run exactly what the agent runs. Entry format: see `CONTRIBUT
 - rule: Run Lighthouse and an accessibility scan against the preview URL in CI (passing the platform's automation bypass for protected previews), and check status codes, headers, `robots.txt` and the sitemap.
 - check: CI job that receives the preview URL and runs Lighthouse CI with assertions and an axe scan
 - source: WCS-01 §3.7 · WCS-02 topic 5
+
+### WC-CI-033 · Typecheck passes locally, fails in CI on generated route types
+- applies: any · phase: P0 · stack: nextjs · severity: P1
+- symptom: `tsc --noEmit` in CI cannot find `LayoutProps` or `PageProps`; it passed on the laptop or in the session
+- cause: the framework generates route types during dev or build; a local `.next/` hid that CI typechecks before any build
+- rule: Generate route types before typechecking (`next typegen && tsc --noEmit`, check current Next.js docs), and prove the check from a clean checkout.
+- check: ci: Check (npm run check)
+- source: project reality-rift D-11 (docs/m5-dogfood-log.md)
+
+### WC-CI-034 · Scaffold's .gitignore swallows .env.example
+- applies: any · phase: P0 · stack: any · severity: P1
+- symptom: collaborators and agents never see the list of env var names; `.env.example` is missing from the repository
+- cause: scaffolds ignore `.env*`, which also matches `.env.example`
+- rule: After scaffolding, add `!.env.example` below the `.env*` pattern and commit the file.
+- check: grep: env-example-ignored
+- source: project reality-rift D-08 (docs/m5-dogfood-log.md)
+
+### WC-CI-035 · Template placeholders left in the project
+- applies: any · phase: P0 · stack: any · severity: P2
+- symptom: `{{project-name}}` and the template's example entries show up in the project's docs and state
+- cause: placeholders were replaced only in the files someone remembered to grep
+- rule: Replace every placeholder in every copied file and delete template example entries before the first commit.
+- check: grep: template-placeholders
+- source: project reality-rift D-19 (docs/m5-dogfood-log.md)

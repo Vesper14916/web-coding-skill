@@ -37,7 +37,7 @@ Entry format: see `CONTRIBUTING.md`.
 - source: Atlas lesson 66 · WCS-03 §C.2
 
 ### WC-DEP-005 · Deployment protection used as the access control
-- applies: data-app, ai-app · phase: P2, P4 · stack: vercel · severity: P0
+- applies: data-app, ai-app, auth · phase: P2, P4 · stack: vercel · severity: P0
 - symptom: the production domain is publicly reachable although previews ask for login
 - cause: the platform's default protection may cover previews only, not the production domain (check current docs)
 - rule: Implement access control in the app itself; treat platform deployment protection as an extra layer, and confirm which domains it covers.
@@ -53,7 +53,7 @@ Entry format: see `CONTRIBUTING.md`.
 - source: research 02 C4 · WCS-01 §3.6
 
 ### WC-DEP-007 · Production credentials available to previews
-- applies: data-app, ai-app, +commerce · phase: P2, P4 · stack: vercel · severity: P0
+- applies: data-app, ai-app, +commerce, payments · phase: P2, P4 · stack: vercel · severity: P0
 - symptom: a PR preview writes to the production repository, sends real email or takes real payments
 - cause: write-scoped tokens and live keys enabled for all environments; a project's first deploy counted as production
 - rule: Scope write tokens and live payment or email keys to Production only, mark them sensitive, and give previews test keys.
@@ -173,7 +173,7 @@ Entry format: see `CONTRIBUTING.md`.
 - source: WCS-02 topic 10
 
 ### WC-DEP-022 · Auth redirects fail on preview URLs
-- applies: data-app, ai-app · phase: P2, P4 · stack: supabase, vercel · severity: P1
+- applies: data-app, ai-app, auth · phase: P2, P4 · stack: supabase, vercel · severity: P1
 - symptom: login works in production but redirects to an error on every preview
 - cause: preview domains are not in the auth provider's redirect allowlist
 - rule: Add the preview domain pattern to the auth provider's redirect allowlist (as narrowly as the provider allows) when previews use real auth.

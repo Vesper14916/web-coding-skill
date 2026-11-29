@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 // G-P1B-07: automated accessibility scan, on the paper side and with the rift torn open.
 for (const state of ["paper", "night"] as const) {
   test(`axe: no serious or critical violations (${state} side)`, async ({ page }) => {
-    await page.goto("/");
+    await page.goto(process.env.E2E_WEBGL === "0" ? "/?nowebgl" : "/");
     await page.waitForTimeout(500);
     if (state === "night") {
       await page.locator(".rift__toggle").click();

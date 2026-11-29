@@ -296,6 +296,14 @@ function main() {
         warnings.push("no gate items in Gate progress; copy them from the current phase file");
       }
     }
+    // The pitfall query must be visibly run for the current phase (dogfood D-23).
+    const phase = summary.phase;
+    const checked = secs.has("Pitfalls checked") ? secs.get("Pitfalls checked").join("\n") : "";
+    const phaseRe = phase ? new RegExp(`^\\s*[-*]\\s+${phase.replace("-", "\\-")}\\b.*\\b(WC|WCM|WCL)-`, "m") : null;
+    summary.pitfallsChecked = Boolean(phaseRe && phaseRe.test(checked));
+    if (phase && phase !== "P5" && !summary.pitfallsChecked) {
+      warnings.push(`no "## Pitfalls checked" line for ${phase}: run the pitfall query for this phase and record "- ${phase} <date>: <IDs checked>"`);
+    }
   }
 
   summary.ok = problems.length === 0;
