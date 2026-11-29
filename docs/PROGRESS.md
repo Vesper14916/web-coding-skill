@@ -40,11 +40,12 @@ Scheduled resume tasks read this file first.
 ## Decided
 
 - Licence: MIT (2026-11-29).
+- Visibility: stays private until the user decides to release (2026-11-29). Projects add this
+  repo as a second repository on their cloud session.
 
 ## Waiting on the user
 
-- Make the repository public before M3 (decided: private through M2).
-- Which real site to build in M3.
+- How to run the M3 end-to-end check: a small new site, or a replay against the Atlas repository.
 
 ## Open design notes
 

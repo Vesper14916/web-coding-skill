@@ -1,6 +1,6 @@
 # Web Coding Skill — Plan v0.2
 
-Status: M0 done, M1 in progress. Drafted 2026-11-29 in the session that also maintains
+Status: M0–M2 done; M3 routing evals done. Drafted 2026-11-29 in the session that also maintains
 [Personal-scientific-research-Atlas](https://github.com/Vesper14916/Personal-scientific-research-Atlas)
 ("Atlas"). Building continues in a new session whose primary repository is this one.
 
@@ -309,8 +309,8 @@ web docs pages, Vercel's own pages.
    No per-module sidecar file for now.
 4. Pitfall base: **Markdown with fixed fields**, checked by `scripts/pitfalls.mjs lint`.
 5. A separate errata list for the user's Drive guide is written **only on request**.
-6. Repository visibility: **private through M2, public before M3**. Until then the project
-   template documents adding this repo as a second repository on the cloud session.
+6. Repository visibility: **private until the user decides to release** (revised 2026-11-29;
+   was "public before M3"). Projects add this repo as a second repository on the cloud session.
 7. M1 is built by **parallel agents** (pitfall base · phases and categories · templates, scripts
    and the first module), merged and reviewed by the lead session.
 
