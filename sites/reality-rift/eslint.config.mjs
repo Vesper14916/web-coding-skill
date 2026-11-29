@@ -26,6 +26,8 @@ export default defineConfig([
     files: ["ui/**/*.{ts,tsx}"],
     rules: restrictedImports([
       { group: ["@/server/*", "@/app/*", "@/data/*", "node:*"], message: "ui/ may import only core/." },
+      // Relative paths too, so ../../server/... cannot bypass the alias rule.
+      { regex: "(^|/)\\.\\./(.*/)?(server|app|data)(/|$)", message: "ui/ may import only core/." },
     ]),
   },
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", ".agents/**", "playwright-report/**", "test-results/**"]),

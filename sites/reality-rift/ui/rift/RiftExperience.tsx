@@ -366,7 +366,8 @@ export function RiftExperience({ site }: { site: SiteContent }) {
         role="slider"
         tabIndex={0}
         aria-label="The rift: how much of the night side is open"
-        aria-orientation={orientation}
+        // The handle of a vertical seam moves left and right, and the other way round.
+        aria-orientation={orientation === "vertical" ? "horizontal" : "vertical"}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
@@ -381,7 +382,7 @@ export function RiftExperience({ site }: { site: SiteContent }) {
 
       <button type="button" className="rift__toggle" onClick={toggleTear} aria-pressed={torn}>
         <span className="rift__toggle-dot" aria-hidden="true" />
-        {torn ? "Seal the rift" : "Tear it open"}
+        Night side
       </button>
     </div>
   );

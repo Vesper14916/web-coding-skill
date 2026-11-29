@@ -61,7 +61,7 @@ waived is `[-]`, with a dated reason under `## Decisions`.
 ### P0 Define
 
 - [x] **G-P0-01** (owner) Acceptance criteria AC-01…AC-12 accepted. — owner (delegated to the agent, 2026-11-29; re-check list in Open questions)
-- [x] **G-P0-02** (owner, reviewer) Routing summary accepted; state.md records category, traits, persistence, stack, plugin-version. — owner (delegated, 2026-11-29); reviewer: see P0 review below
+- [x] **G-P0-02** (owner, reviewer) Routing summary accepted; state.md records category, traits, persistence, stack, plugin-version. — owner (delegated, 2026-11-29); reviewer pass 2026-11-29 (Haiku reviewer, item 1)
 - [ ] **G-P0-03** (reviewer) `SPEC.md` complete and in the owner's language.
 - [ ] **G-P0-04** (reviewer) Data: who reads and writes each entity, invariants.
 - [ ] **G-P0-05** (CI) Contract tests pass (valid fixtures parse, invalid ones fail).
@@ -74,10 +74,6 @@ waived is `[-]`, with a dated reason under `## Decisions`.
 - [-] **G-P0-12** (CI, reviewer, one-way) L3–L4 only; this site is L1.
 - [ ] **G-P0-13** (CI, reviewer) DAL in `server/dal/` with the skeleton page reading through it; layer lint test rejects `ui/` → `server/`.
 - [-] **G-P0-14** (owner) Supabase only; not used.
-
-## Decisions`.
-
-### P0 Define
 
 ## Decisions
 

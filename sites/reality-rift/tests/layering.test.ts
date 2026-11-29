@@ -13,6 +13,14 @@ describe("layering lint rule", () => {
     expect(res.messages.some((m) => m.ruleId === "no-restricted-imports")).toBe(true);
   });
 
+  it("rejects ui/ importing server/ by a relative path", async () => {
+    const [res] = await eslint.lintText(
+      'import { getSiteContent } from "../../server/dal/content";\nexport const x = getSiteContent;\n',
+      { filePath: "ui/rift/sample.tsx" },
+    );
+    expect(res.messages.some((m) => m.ruleId === "no-restricted-imports")).toBe(true);
+  });
+
   it("rejects dynamic import() in core/", async () => {
     const [res] = await eslint.lintText('export const load = () => import("./x");\n', {
       filePath: "core/sample.ts",

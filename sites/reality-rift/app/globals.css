@@ -476,7 +476,14 @@ html.is-dragging * {
   font-family: var(--font-mono), monospace;
   font-size: 0.68rem;
   letter-spacing: 0.06em;
-  opacity: 0.6;
+}
+
+.spread--paper .footer__meta {
+  color: var(--ink-faint);
+}
+
+.spread--night .footer__meta {
+  color: var(--night-soft);
 }
 
 /* ───────────────────────── Rift controls ───────────────────────── */

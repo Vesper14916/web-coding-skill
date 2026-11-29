@@ -56,4 +56,34 @@ export const invalid: Record<string, unknown> = {
   unknownNightKind: make((s) => {
     (s.folds[0].night as { kind: string }).kind = "musical";
   }),
+  duplicateThought: make((s) => {
+    s.thoughts.push({ ...s.thoughts[0] });
+  }),
+  duplicateSection: make((s) => {
+    s.sections.push({ ...s.sections[0] });
+  }),
+  noFolds: make((s) => {
+    (s as { folds: unknown[] }).folds = [];
+  }),
+  noThoughts: make((s) => {
+    (s as { thoughts: unknown[] }).thoughts = [];
+  }),
+  tooManyShots: make((s) => {
+    (s.folds[0].night as { shots?: string[] }).shots = ["a", "b", "c", "d", "e"];
+  }),
+  tooLongThought: make((s) => {
+    s.thoughts[0].paper = "x".repeat(141);
+  }),
+  tooLongHeroTitle: make((s) => {
+    s.hero.paperTitle = "x".repeat(91);
+  }),
+  blankFooter: make((s) => {
+    s.footer.night = " ";
+  }),
+  badMaturity: make((s) => {
+    (s.folds[0] as { maturity?: string }).maturity = "ripe";
+  }),
+  unknownSection: make((s) => {
+    (s.sections[0] as { id: string }).id = "gallery";
+  }),
 };
