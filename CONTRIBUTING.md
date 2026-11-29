@@ -60,12 +60,14 @@ Field rules (enforced by `scripts/pitfalls.mjs lint`):
   `json-in-git.md` and `e2e-headless.md` keep their earlier IDs `WCM-JIG-<NNN>` and
   `WCM-E2E-<NNN>` (former modules; IDs are never renumbered). Project-local entries use
   `WCL-<NNN>`.
-- **applies**: `any`, or a comma-separated list of the category presets `showcase`, `content`,
-  `utility`, `data-app`, `ai-app`, or the profile `data-app/personal-system`. Rules attach to
-  traits (`auth`, `multi-user`, `user-data`, `ai`, `payments`, `user-content`, `public-seo`);
-  until the M4b rewrite of `applies` to traits, the traits `payments` and `user-content` are
-  written in their old form `+commerce` and `+community` (e.g. `data-app+community`), which
-  `pitfalls.mjs lint` still expects.
+- **applies**: `any`, or a comma-separated list of category presets (`showcase`, `content`,
+  `utility`, `data-app`, `ai-app`, the profile `data-app/personal-system`) and traits (`auth`,
+  `multi-user`, `user-data`, `ai`, `payments`, `user-content`, `public-seo`). An entry matches
+  a project when its category is listed, or when one of the project's traits is listed (the
+  category switches on its default traits: showcase/content/utility → `public-seo`, data-app →
+  `user-data`, ai-app → `ai`). Prefer traits for new entries: a rule about logins is `auth`,
+  not `data-app`. The old modifiers `+commerce` and `+community` are still accepted and map
+  to `payments` and `user-content`, `multi-user`, `auth`.
 - **phase**: comma-separated from `P0`, `P1a`, `P1b`, `P2`, `P3`, `P4`, `P5`, or `any`. `P1`
   (the name before the split) is still accepted and matches both `P1a` and `P1b`.
 - **stack**: `any`, or comma-separated stack names without a `stack:` prefix. The golden path

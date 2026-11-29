@@ -182,7 +182,8 @@ For the current phase:
    `p1b-frontend.md`, `p2-backend.md`, `p3-database.md`, `p4-launch.md`. Copy its gate items,
    and the category's extra items, into `## Gate progress`.
 2. **Load pitfalls.**
-   `node <this-skill>/scripts/pitfalls.mjs query --category <c> --phase <P> --stack <s1,s2> .web-coding`
+   `node <this-skill>/scripts/pitfalls.mjs query --category <c> --traits <t1,t2> --phase <P> --stack <s1,s2> .web-coding`
+   (category, traits and stack from `state.md`)
    returns a short checklist (machine-checked entries are left to CI). Before a PR, add
    `--files <changed paths>`. If the output says entries were omitted and the change is in
    the strict zone, run it again with `--all`.

@@ -132,7 +132,7 @@ of "done": it must run exactly what the agent runs. Entry format: see `CONTRIBUT
 - source: Atlas audit TD-06
 
 ### WC-CI-017 · Middleware, auth and routes untested
-- applies: utility, data-app, ai-app · phase: P2 · stack: nextjs · severity: P1
+- applies: utility, data-app, ai-app, auth · phase: P2 · stack: nextjs · severity: P1
 - symptom: an auth regression ships because nothing exercised the gate
 - cause: tests covered pure functions only
 - rule: Import middleware and route handlers directly in tests, call them with framework request objects, and cover 401, 403, 415, 429 and redirects.

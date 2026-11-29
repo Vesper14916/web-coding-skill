@@ -332,7 +332,7 @@ Query: `node scripts/pitfalls.mjs query --category <c> --phase P1`.
 - source: WCS-02 topic 5
 
 ### WC-FE-042 · Social and SEO metadata lost on child pages
-- applies: showcase, content, utility · phase: P1 · stack: nextjs · severity: P2
+- applies: showcase, content, utility, public-seo · phase: P1 · stack: nextjs · severity: P2
 - symptom: shared links show no image; relative OG image URLs break the build
 - cause: no `metadataBase` in the root layout; child pages override `openGraph` and the shallow merge drops parent fields; metadata and an image route both declare OG images
 - rule: Set `metadataBase` in the root layout, spread shared fields when a child overrides `openGraph` or `robots`, and declare OG images in one place per route segment.
@@ -348,7 +348,7 @@ Query: `node scripts/pitfalls.mjs query --category <c> --phase P1`.
 - source: WCS-01 §3.1
 
 ### WC-FE-044 · Sitemap and canonical URLs broken or stale
-- applies: showcase, content · phase: P1, P4 · stack: astro, nextjs · severity: P2
+- applies: showcase, content, public-seo · phase: P1, P4 · stack: astro, nextjs · severity: P2
 - symptom: sitemap missing, relative or out of date; drafts listed; new posts never appear
 - cause: the site URL is not configured; drafts are not filtered; on-demand routes are not added; the sitemap route is cached statically
 - rule: Configure the absolute site URL, filter drafts out, add on-demand routes explicitly, and revalidate the sitemap when content changes; stay within current sitemap size limits (check current search engine docs).
@@ -364,7 +364,7 @@ Query: `node scripts/pitfalls.mjs query --category <c> --phase P1`.
 - source: WCS-01 §3.1
 
 ### WC-FE-046 · Private or personal sites indexable
-- applies: data-app, ai-app · phase: P1, P4 · stack: any · severity: P1
+- applies: data-app, ai-app, public-seo · phase: P1, P4 · stack: any · severity: P1
 - symptom: a personal dashboard or app shell appears in search results
 - cause: no site-wide `noindex` and no `robots.txt` disallow for a site that should never be public
 - rule: For private sites set `noindex` site-wide and disallow all in `robots.txt`; for apps with a public landing page, mark every app route `noindex`.
@@ -372,7 +372,7 @@ Query: `node scripts/pitfalls.mjs query --category <c> --phase P1`.
 - source: Atlas ada8e72 · WCS-02 topic 6
 
 ### WC-FE-047 · Wrong or missing language alternates
-- applies: content, showcase · phase: P0, P1 · stack: nextjs · severity: P2
+- applies: content, showcase, public-seo · phase: P0, P1 · stack: nextjs · severity: P2
 - symptom: search engines show the wrong language version; hreflang points to missing pages
 - cause: locale routing without prefixes disables automatic alternates; slugs differ per language
 - rule: When slugs differ per language or locale prefixes are off, emit `alternates.languages` and a self-referencing canonical per page yourself.
