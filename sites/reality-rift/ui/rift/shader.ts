@@ -28,6 +28,7 @@ uniform float uWell;
 uniform float uEnergy;    // 0..1, rises while dragging
 uniform float uReveal;    // 0..1 intro
 uniform float uScroll;    // page scroll in px (parallax for the rain)
+uniform float uQuality;   // 1 full; < 0.5 drops rain, bokeh and grain; < 0.25 drops sparks
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -138,13 +139,13 @@ void main() {
   vec3 col = seamCol;
   float a = seamA;
 
-  vec3 sp = sparks(along, d) * step(0.0, d);
+  vec3 sp = uQuality > 0.25 ? sparks(along, d) * step(0.0, d) : vec3(0.0);
   col += sp;
   a = max(a, clamp(max(max(sp.r, sp.g), sp.b), 0.0, 1.0));
 
   // Night side atmosphere, fading in away from the seam.
   float night = smoothstep(0.0, 18.0, d);
-  if (night > 0.0) {
+  if (night > 0.0 && uQuality >= 0.5) {
     float r = rain(frag);
     vec3 b = bokeh(frag);
     vec3 atm = vec3(0.72, 0.86, 1.0) * r * 0.26 + b * 0.16;
@@ -188,6 +189,7 @@ export interface RiftUniforms {
   energy: number;
   reveal: number;
   scroll: number;
+  quality: number;
 }
 
 export interface RiftRenderer {
@@ -247,7 +249,7 @@ export function createRiftRenderer(canvas: HTMLCanvasElement): RiftRenderer | nu
 
   const names = [
     "uRes", "uDpr", "uTime", "uBase", "uVertical", "uAmp", "uPointerAlong", "uPointer",
-    "uPull", "uWell", "uEnergy", "uReveal", "uScroll",
+    "uPull", "uWell", "uEnergy", "uReveal", "uScroll", "uQuality",
   ] as const;
   const U = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(program, n)])) as Record<
     (typeof names)[number],
@@ -276,6 +278,7 @@ export function createRiftRenderer(canvas: HTMLCanvasElement): RiftRenderer | nu
       gl.uniform1f(U.uEnergy, u.energy);
       gl.uniform1f(U.uReveal, u.reveal);
       gl.uniform1f(U.uScroll, u.scroll);
+      gl.uniform1f(U.uQuality, u.quality);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     dispose() {

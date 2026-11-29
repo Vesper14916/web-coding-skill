@@ -48,6 +48,12 @@ export function RiftExperience({ site }: { site: SiteContent }) {
     hinted: false,
     peekDone: false,
     clock: 0,
+    // Adaptive quality: render scale and effect level drop on slow devices (no GPU,
+    // software WebGL), so the page stays responsive.
+    renderScale: 1,
+    quality: 1,
+    frameEma: 1 / 60,
+    slowFrames: 0,
   });
 
   const nextThought = useCallback(() => {
@@ -171,7 +177,7 @@ export function RiftExperience({ site }: { site: SiteContent }) {
     const scrambleTargets = Array.from(night.querySelectorAll<HTMLElement>("[data-scramble]"));
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75) * s.renderScale;
       size = { w: window.innerWidth, h: window.innerHeight, dpr };
       rendererRef.current?.resize(size.w, size.h, dpr);
     };
@@ -208,6 +214,22 @@ export function RiftExperience({ site }: { site: SiteContent }) {
       s.lastFrame = now;
       if (!s.reduced) s.time += dt;
       s.clock += dt;
+
+      // Step quality down after sustained slow frames (below ~30 fps), never back up.
+      s.frameEma += (dt - s.frameEma) * 0.1;
+      if (s.clock > 1 && rendererRef.current) {
+        s.slowFrames = s.frameEma > 1 / 30 ? s.slowFrames + 1 : 0;
+        if (s.slowFrames > 20) {
+          s.slowFrames = 0;
+          if (s.renderScale > 0.36) {
+            s.renderScale = Math.max(0.35, s.renderScale * 0.7);
+            resize();
+          } else if (s.quality > 0.2) {
+            s.quality = s.quality > 0.5 ? 0.4 : 0.2;
+          }
+          root.dataset.quality = `${s.renderScale.toFixed(2)}/${s.quality}`;
+        }
+      }
 
       // Invitation: if nobody has touched the rift after a few seconds, it peeks inward once.
       if (!s.hinted && !s.reduced && !s.peekDone && !s.dragging) {
@@ -268,6 +290,7 @@ export function RiftExperience({ site }: { site: SiteContent }) {
         energy: s.energy,
         reveal: s.reveal,
         scroll: window.scrollY,
+        quality: s.quality,
       });
 
       // Night titles decode when the rift first uncovers them.
