@@ -168,7 +168,7 @@ Entry format: see `CONTRIBUTING.md`.
 - symptom: authorisation can be bypassed with a tampered cookie
 - cause: the server used a client method that reads the session from the cookie without verifying the JWT
 - rule: On the server verify the token (claims verified against the signing keys, or a user lookup when revocation must be current); never authorise from an unverified session read (check current provider docs for the method names).
-- check: `rg -n "auth\.getSession\(" app src` returns no server-side use
+- check: grep: supabase-getsession-server; no `auth.getSession(` in server modules, route handlers, middleware or proxy, server components or `"use server"` files
 - source: WCS-02 topic 3
 
 ### WC-SEC-022 · Token refresh drops cookies and logs users out
@@ -216,7 +216,7 @@ Entry format: see `CONTRIBUTING.md`.
 - symptom: a service-role key, private API key or token is visible in the browser's JavaScript
 - cause: a secret given a public prefix (`NEXT_PUBLIC_`, `VITE_`, `PUBLIC_`), or a server module imported into client code
 - rule: Never give a secret a public env prefix; after each build scan client output for secret patterns and fail the build on a match.
-- check: CI step after build: `rg -n "service_role|sb_secret_|sk-[A-Za-z0-9_-]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY" .next/static dist` prints nothing; `rg -n "(NEXT_PUBLIC|VITE|PUBLIC)_[A-Z_]*(SECRET|TOKEN|PRIVATE|PASSWORD|SERVICE_ROLE)"` prints nothing
+- check: grep: bundle-secrets, public-secret-names; CI runs wc-check after the build, so the client output in `.next/static` and `out` is scanned for key-shaped strings, and `NEXT_PUBLIC_` names that look secret fail
 - source: research 02 C7#14 · WCS-01 §3.3 · WCS-02 topic 8 · WCS-03 §A.2
 
 ### WC-SEC-028 · Secrets written into source, images or tool config
@@ -224,7 +224,7 @@ Entry format: see `CONTRIBUTING.md`.
 - symptom: keys appear in the repository, a Dockerfile `ENV`, an MCP config file, logs or chat
 - cause: quick-start instructions that inline keys; no secret manager in the workflow
 - rule: Keep secrets only in the platform's secret store or environment settings (marked sensitive where supported), commit only `.env.example` with names, and never print secrets in logs or paste them into chat.
-- check: secret scanner in CI over the full diff (see WC-CI-030); `git ls-files | rg "\.env($|\.)" | rg -v "\.env\.example$"` prints nothing
+- check: grep: env-files, committed-secrets; no `.env*` other than `.env.example` and no key-shaped strings in repository files; a maintained secret scanner on the full diff is still recommended (WC-CI-030)
 - source: WCS-01 §3.3 · WCS-03 §A.2 · research 02 C7#2
 
 ### WC-SEC-029 · Private content inlined in server-rendered HTML

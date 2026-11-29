@@ -64,7 +64,7 @@ base. P4 is short but not optional: every category ends here. After it the site 
     plan, the scheduled backup from P3 has run at least once on production.
 13. **Retro.** List what went wrong and what would have caught it earlier. Prefer a check
     (lint, test, CI step); otherwise write a `WCL-NNN` entry in
-    `.web-coding/pitfalls.local.md`, run `node <this-skill>/scripts/pitfalls.mjs lint .web-coding`,
+    `.web-coding/pitfalls.local.md`, run `node .agents/skills/web-coding/scripts/pitfalls.mjs lint .web-coding`,
     and offer to send general lessons upstream to `web-coding-skill`.
 14. **Close the gate.** Collect the verifiers' results, set the items with who verified
     each, add the launch date under `## Decisions`, set `phase: P5`, commit, push and
@@ -85,7 +85,7 @@ base. P4 is short but not optional: every category ends here. After it the site 
 ## Pitfalls to load
 
 ```
-node <this-skill>/scripts/pitfalls.mjs query --category <c> --phase P4 --stack <s1,s2> .web-coding
+node .agents/skills/web-coding/scripts/pitfalls.mjs query --category <c> --phase P4 --stack <s1,s2> .web-coding
 ```
 
 Topics: [../pitfalls/deploy.md](../pitfalls/deploy.md) (protection scope, DNS and

@@ -9,7 +9,7 @@ The core merges these with its own base when the project's stack includes `json-
 - symptom: a malformed data commit deploys and pages crash or show wrong values
 - cause: the build bundles data files without parsing them against the contract
 - rule: Make the build script run the data validator first (`validate && <framework build>`), so a failed validation stops the deploy and the last good version keeps serving.
-- check: `package.json` `build` starts with `npm run validate`; a fixture with an extra field makes `npm run build` exit non-zero
+- check: grep: build-validates-first; `package.json` `build` starts with `npm run validate &&`; a fixture with an extra field makes `npm run build` exit non-zero
 - source: Atlas db5670f · research 03-atlas-lessons #63
 
 ### WCM-JIG-002 · Append-only check compares ids only

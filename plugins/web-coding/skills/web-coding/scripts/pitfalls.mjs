@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_DIR = path.resolve(SCRIPT_DIR, "..", "references", "pitfalls");
@@ -24,7 +24,34 @@ const TOPIC_PREFIX = {
 const CATEGORIES = ["showcase", "content", "utility", "data-app", "ai-app"];
 const MODIFIERS = ["commerce", "community"];
 const PROFILES = { "data-app": ["personal-system"] };
-const PHASES = ["P0", "P1", "P2", "P3", "P4"];
+const PHASES = ["P0", "P1", "P1a", "P1b", "P2", "P3", "P4", "P5"];
+// A query for P1 also matches P1a and P1b; a query for P1a or P1b also matches P1 (the old
+// name, used by entries written before the split).
+const PHASE_ALIASES = { P1: ["P1", "P1a", "P1b"], P1a: ["P1a", "P1"], P1b: ["P1b", "P1"] };
+const CHECK_KINDS = ["ci", "test", "grep", "review", "owner"];
+const MACHINE_KINDS = new Set(["ci", "test", "grep"]);
+const DEFAULT_LIMIT = 15;
+const TEMPLATES_DIR = path.resolve(SCRIPT_DIR, "..", "assets", "templates");
+
+// --files: changed paths that point at topic files. Each rule: a path pattern and the topic
+// files (basenames) whose entries are weighted up when a changed path matches.
+const FILE_TOPICS = [
+  { re: /(^|\/)(auth|login|logout|sign-?in|sign-?up|session|sessions|oauth|callback|access)(\/|\.|$)|(^|\/)(middleware|proxy)\.[cm]?[jt]s$/i, topics: ["auth-security"] },
+  { re: /(^|\/)(migrations?|supabase)(\/|$)|\.sql$/i, topics: ["data-contract", "deploy"] },
+  { re: /(^|\/)(contract|schemas?)(\/|\.|$)/i, topics: ["data-contract"] },
+  { re: /(^|\/)data\//, topics: ["json-in-git", "data-contract"] },
+  { re: /^\.github\/workflows\//, topics: ["ci-testing", "remote-workflow"] },
+  { re: /(^|\/)e2e(\/|$)|(^|\/)playwright\.config\./, topics: ["e2e-headless", "ci-testing"] },
+  { re: /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[cm]?[jt]sx?$/, topics: ["ci-testing"] },
+  { re: /(^|\/)app\/api\/|(^|\/)route\.[cm]?[jt]s$|(^|\/)(server|actions?)(\/|\.|$)/, topics: ["backend-api"] },
+  { re: /(^|\/)(ai|llm|prompts?|models?|rag)(\/|\.|$)/i, topics: ["ai-integration"] },
+  { re: /(^|\/)(vercel\.json|next\.config\.[cm]?[jt]s|\.env\.example)$/, topics: ["deploy"] },
+  { re: /(^|\/)(package(-lock)?\.json|\.nvmrc)$/, topics: ["ci-testing", "deploy"] },
+  { re: /^(AGENTS\.md|CLAUDE\.md)$|^\.claude\/|^\.web-coding\//, topics: ["remote-workflow", "docs-process"] },
+  { re: /(^|\/)(ui|components|app)\/.*\.(tsx|jsx|css)$|\.css$/, topics: ["frontend"] },
+];
+// Stems too generic to match entry text by file name.
+const GENERIC_STEMS = new Set(["index", "page", "layout", "utils", "util", "types", "readme", "main", "app", "test", "spec", "lib"]);
 const SEVERITIES = ["P0", "P1", "P2", "P3"];
 const FIELDS = ["symptom", "cause", "rule", "check", "source"];
 const SOURCE_KINDS = /^(Atlas |user guide |research |WCS-0\d |https?:\/\/)/;
@@ -48,28 +75,67 @@ lint
   Checks every entry: heading and ID format, ID prefix matches the file, IDs
   unique across all given paths, the six fields present and in order, allowed
   values for applies, phase, stack and severity, non-empty fields, source kinds
-  for core entries, and at most one paragraph after the fields.
+  for core entries, the check kind, and at most one paragraph after the fields.
+
+  Check kinds: a check may start with "ci:", "test:", "grep:", "review:" or
+  "owner:"; no prefix counts as review. Any other "<word>:" prefix is an error.
+  For core entries (WC-, WCM-) the reference is verified: "ci: <step name>" must
+  name a step in assets/templates/*.yml.tmpl, "grep: <id>[, <id>...]" must name
+  wc-check IDs (scripts/wc-check.mjs --list), "test: <path>" must exist under
+  assets/templates/. Notes may follow the reference after "; ".
   With no paths, lints the core pitfalls directory:
     ${DEFAULT_DIR}
   Prints "file:line: message" per problem and exits 1 if there is any.
 
 query
-  Prints the entries that match all given filters. The core pitfalls directory
-  is always included (unless --no-default); paths add more, for example a
-  project's .web-coding/ or a module's references/ directory.
+  Prints the entries that match all given filters, within a budget. The core
+  pitfalls directory is always included (unless --no-default); paths add more,
+  for example a project's .web-coding/ directory.
+
+  Machine-checked entries (check kind ci, test or grep) are left out by default:
+  CI and wc-check enforce them. At most --limit entries are printed, chosen by
+  severity first, then round-robin across topic files so one topic cannot fill
+  the list; with --files, matching topics get two picks per round and matching
+  entries go first within their topic. When entries are left out by the budget,
+  the output ends with the line "(+N omitted; run with --all)".
 
   --category <c>     showcase | content | utility | data-app | ai-app, with
                      optional profile and modifiers, e.g. data-app/personal-system
                      or data-app+community. Entries for "any" always match; an
                      entry for data-app/personal-system matches data-app; an
                      entry with a modifier matches only queries with it.
-  --phase <P>        P0..P4, comma-separated for several, or "any" for all phases (the default).
-                     Entries whose phase is "any" always match.
+  --phase <P>        P0, P1a, P1b, P2, P3, P4, P5 (P1 = P1a and P1b), comma-
+                     separated for several, or "any" for all phases (the default).
+                     Entries whose phase is "any" always match; entries for P1
+                     match P1a and P1b.
   --stack <a,b>      Slot names without "stack:". "any" entries always match;
                      others match when they share at least one stack.
   --severity <list>  e.g. P0,P1. Default: all.
-  --format <f>       list (default): one line per entry; full: entry text.
+  --format <f>       list (default): one line per entry; full: entry text;
+                     json: one JSON object {"entries": [...], "shown", "matched",
+                     "machineExcluded", "omitted", "omittedNote"} and nothing else
+                     on stdout. omittedNote is "(+N omitted; run with --all)" or null.
+  --limit <n>        Budget (default ${DEFAULT_LIMIT}).
+  --all              No budget: print every matching entry.
+  --include-machine  Also print ci, test and grep entries.
+  --files <paths>    Comma-separated changed paths (e.g. from git diff --name-only).
+                     Path patterns map to topic files, for example: auth/, login,
+                     session, middleware.ts, proxy.ts -> auth-security;
+                     migrations/, supabase/, *.sql -> data-contract, deploy;
+                     contract/, schema -> data-contract; data/ -> json-in-git,
+                     data-contract; .github/workflows/ -> ci-testing,
+                     remote-workflow; e2e/, playwright.config -> e2e-headless,
+                     ci-testing; tests, *.test.* -> ci-testing; app/api/,
+                     route.ts, server/, actions -> backend-api; ai/, prompts ->
+                     ai-integration; vercel.json, next.config, .env.example ->
+                     deploy; package.json, .nvmrc -> ci-testing, deploy;
+                     AGENTS.md, CLAUDE.md, .claude/, .web-coding/ ->
+                     remote-workflow, docs-process; ui/, components/, app/*.tsx,
+                     *.css -> frontend. Entries whose title, rule or check names a
+                     changed file (e.g. middleware.ts) are weighted too.
   --no-default       Do not include the core pitfalls directory.
+
+Summary counts (matched, machine-checked left out, omitted) go to stderr.
 
 Exit codes: 0 ok, 1 lint problems, 2 usage error.
 
@@ -77,6 +143,7 @@ Examples:
   node scripts/pitfalls.mjs lint
   node scripts/pitfalls.mjs query --category data-app --phase P2 --stack nextjs,vercel
   node scripts/pitfalls.mjs query --phase P3 --severity P0 --format full .web-coding
+  node scripts/pitfalls.mjs query --phase P2 --files src/middleware.ts,supabase/migrations/1.sql
 `;
 
 // ---------- file collection ----------
@@ -155,6 +222,20 @@ function validateEnumList(name, value, allowed) {
   for (const it of items) if (!allowed(it)) errs.push(`${name}: invalid value "${it}"`);
   if (new Set(items).size !== items.length) errs.push(`${name}: duplicate values`);
   return { errs, items };
+}
+
+// A check value may start with a kind: "ci: ...", "test: ...", "grep: ...", "review: ...",
+// "owner: ...". No prefix counts as review. The reference is the text up to the first "; ".
+function parseCheck(value) {
+  const m = /^([A-Za-z][A-Za-z-]*):\s+(.*)$/.exec(value);
+  if (!m) return { kind: "review", explicit: false, ref: "", rest: value };
+  const kind = m[1];
+  if (!CHECK_KINDS.includes(kind)) return { error: `check: unknown kind "${kind}:" (use ${CHECK_KINDS.map((k) => `${k}:`).join(", ")} or no prefix)` };
+  const body = m[2].trim();
+  if (!body) return { error: `check: "${kind}:" needs a value` };
+  const semi = body.indexOf("; ");
+  const ref = (semi >= 0 ? body.slice(0, semi) : body).trim();
+  return { kind, explicit: true, ref, rest: body };
 }
 
 function parseFile(file) {
@@ -241,6 +322,17 @@ function parseFile(file) {
       }
       entry.fields[name] = v;
     });
+    if (entry.fields.check) {
+      const c = parseCheck(entry.fields.check);
+      if (c.error) {
+        err(headLine + 5, c.error);
+        entry.ok = false;
+      } else {
+        entry.checkKind = c.kind;
+        entry.checkRef = c.ref;
+        entry.checkLine = headLine + 5;
+      }
+    }
     if (entry.fields.source && entry.id && entry.id.startsWith("WC-")) {
       for (const part of entry.fields.source.split(SEP)) {
         if (!SOURCE_KINDS.test(part.trim()))
@@ -329,11 +421,13 @@ function listMatches(entryItems, queryItems) {
 
 function parseArgs(argv) {
   const opts = { positional: [] };
-  const withValue = new Set(["--category", "--phase", "--stack", "--severity", "--format"]);
+  const withValue = new Set(["--category", "--phase", "--stack", "--severity", "--format", "--limit", "--files"]);
   for (let k = 0; k < argv.length; k++) {
     const a = argv[k];
     if (a === "--help" || a === "-h") opts.help = true;
     else if (a === "--no-default") opts.noDefault = true;
+    else if (a === "--all") opts.all = true;
+    else if (a === "--include-machine") opts.includeMachine = true;
     else if (withValue.has(a)) {
       const v = argv[++k];
       if (v === undefined || v.startsWith("--")) throw new Error(`${a} needs a value`);
@@ -354,9 +448,59 @@ function printErrors(errors) {
   }
 }
 
-function cmdLint(opts) {
+// Step names in the project workflow templates, for "ci:" references.
+function templateStepNames() {
+  const names = new Set();
+  const stack = [TEMPLATES_DIR];
+  while (stack.length) {
+    const d = stack.pop();
+    let ents = [];
+    try {
+      ents = fs.readdirSync(d, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const e of ents) {
+      const full = path.join(d, e.name);
+      if (e.isDirectory()) stack.push(full);
+      else if (/\.ya?ml\.tmpl$/.test(e.name)) {
+        for (const m of fs.readFileSync(full, "utf8").matchAll(/^\s*-\s+name:\s*(.+?)\s*$/gm)) names.add(m[1].replace(/^["']|["']$/g, ""));
+      }
+    }
+  }
+  return names;
+}
+
+async function wcCheckIds() {
+  try {
+    const mod = await import(pathToFileURL(path.join(SCRIPT_DIR, "wc-check.mjs")).href);
+    return new Set(mod.CHECK_IDS);
+  } catch {
+    return null;
+  }
+}
+
+async function checkReferences(entries, errors) {
+  const core = entries.filter((e) => e.id && /^WCM?-/.test(e.id) && e.checkKind && MACHINE_KINDS.has(e.checkKind));
+  if (!core.length) return;
+  const steps = templateStepNames();
+  const ids = await wcCheckIds();
+  for (const e of core) {
+    const at = (msg) => errors.push({ file: e.file, line: e.checkLine, msg });
+    if (e.checkKind === "ci" && !steps.has(e.checkRef)) at(`check: no step named "${e.checkRef}" in assets/templates/*.yml.tmpl`);
+    if (e.checkKind === "grep") {
+      if (!ids) at("check: scripts/wc-check.mjs could not be loaded to verify grep IDs");
+      else for (const id of e.checkRef.split(",").map((x) => x.trim())) if (!ids.has(id)) at(`check: "${id}" is not a wc-check ID (wc-check.mjs --list)`);
+    }
+    if (e.checkKind === "test" && !fs.existsSync(path.join(TEMPLATES_DIR, e.checkRef.replace(/`/g, ""))))
+      at(`check: test file "${e.checkRef}" not found under assets/templates/`);
+  }
+}
+
+async function cmdLint(opts) {
   const paths = opts.positional.length ? opts.positional : [DEFAULT_DIR];
   const { files, entries, errors } = loadAll(paths);
+  await checkReferences(entries, errors);
   if (!files.length) errors.push({ file: null, line: 0, msg: "no pitfall files found" });
   if (errors.length) {
     printErrors(errors);
@@ -366,32 +510,102 @@ function cmdLint(opts) {
   const bySev = Object.fromEntries(SEVERITIES.map((s) => [s, 0]));
   for (const e of entries) bySev[e.severity]++;
   const sev = SEVERITIES.map((s) => `${s} ${bySev[s]}`).join(", ");
-  console.log(`ok: ${entries.length} entries in ${files.length} file(s) (${sev})`);
+  const machine = entries.filter((e) => MACHINE_KINDS.has(e.checkKind)).length;
+  console.log(`ok: ${entries.length} entries in ${files.length} file(s) (${sev}; ${machine} machine-checked)`);
   return 0;
+}
+
+function fileWeights(changed) {
+  // topic basename -> weight; keywords from file names for matching entry text
+  const topics = new Map();
+  const keywords = new Set();
+  for (const raw of changed) {
+    const f = raw.trim().replace(/^\.\//, "");
+    if (!f) continue;
+    for (const r of FILE_TOPICS) if (r.re.test(f)) for (const t of r.topics) topics.set(t, 1);
+    const base = path.posix.basename(f);
+    const stem = base.replace(/\.[^.]+$/, "");
+    if (base.includes(".")) keywords.add(base.toLowerCase());
+    if (stem.length >= 4 && !GENERIC_STEMS.has(stem.toLowerCase())) keywords.add(stem.toLowerCase());
+  }
+  return { topics, keywords };
+}
+
+function entryWeight(e, w) {
+  if (!w) return 0;
+  let score = w.topics.has(path.basename(e.file, ".md")) ? 2 : 0;
+  const text = `${e.title} ${e.fields.rule ?? ""} ${e.fields.check ?? ""}`.toLowerCase();
+  for (const k of w.keywords) {
+    const re = new RegExp(`(^|[^a-z0-9_-])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9_-]|$)`);
+    if (re.test(text)) {
+      score += 1;
+      break;
+    }
+  }
+  return score;
+}
+
+// Severity first; within a severity, round-robin across topic files (weighted topics take
+// two per round), weighted entries first within their topic.
+function selectBudget(hits, limit, weights) {
+  if (limit === Infinity || hits.length <= limit) return hits;
+  const chosen = [];
+  for (const sev of SEVERITIES) {
+    if (chosen.length >= limit) break;
+    const group = hits.filter((e) => e.severity === sev);
+    const byTopic = new Map();
+    for (const e of group) {
+      const t = e.file;
+      if (!byTopic.has(t)) byTopic.set(t, []);
+      byTopic.get(t).push(e);
+    }
+    const queues = [...byTopic.entries()].map(([t, list], order) => {
+      const scored = list.map((e, i) => ({ e, i, w: entryWeight(e, weights) })).sort((a, b) => b.w - a.w || a.i - b.i);
+      return { t, order, max: scored[0].w, items: scored.map((x) => x.e) };
+    });
+    queues.sort((a, b) => b.max - a.max || a.order - b.order);
+    while (chosen.length < limit && queues.some((q) => q.items.length)) {
+      for (const q of queues) {
+        const take = q.max > 0 ? 2 : 1;
+        for (let k = 0; k < take && q.items.length && chosen.length < limit; k++) chosen.push(q.items.shift());
+        if (chosen.length >= limit) break;
+      }
+    }
+  }
+  const keep = new Set(chosen);
+  return hits.filter((e) => keep.has(e));
 }
 
 function cmdQuery(opts) {
   const paths = [...(opts.noDefault ? [] : [DEFAULT_DIR]), ...opts.positional];
   if (!paths.length) throw new Error("no paths to read (--no-default without paths)");
   const format = opts.format || "list";
-  if (!["list", "full"].includes(format)) throw new Error(`--format must be list or full`);
+  if (!["list", "full", "json"].includes(format)) throw new Error(`--format must be list, full or json`);
   if (opts.category) {
     const v = validateApplies(opts.category);
     if (v.errs.length || opts.category.includes(",") || opts.category === "any")
       throw new Error(`invalid --category "${opts.category}"`);
   }
-  const phases = opts.phase && opts.phase !== "any" ? splitList(opts.phase) : null;
-  if (phases && phases.some((p) => !PHASES.includes(p))) throw new Error(`invalid --phase "${opts.phase}"`);
+  const phaseArg = opts.phase && opts.phase !== "any" ? splitList(opts.phase) : null;
+  if (phaseArg && phaseArg.some((p) => !PHASES.includes(p))) throw new Error(`invalid --phase "${opts.phase}"`);
+  const phases = phaseArg ? [...new Set(phaseArg.flatMap((p) => PHASE_ALIASES[p] || [p]))] : null;
   const stacks = opts.stack ? splitList(opts.stack) : null;
   const sevs = opts.severity ? splitList(opts.severity) : null;
   if (sevs && sevs.some((s) => !SEVERITIES.includes(s))) throw new Error(`invalid --severity "${opts.severity}"`);
+  let limit = DEFAULT_LIMIT;
+  if (opts.limit !== undefined) {
+    if (!/^[1-9]\d*$/.test(opts.limit)) throw new Error(`--limit must be a positive integer`);
+    limit = Number(opts.limit);
+  }
+  if (opts.all) limit = Infinity;
+  const weights = opts.files ? fileWeights(splitList(opts.files)) : null;
 
   const { entries, errors } = loadAll(paths);
   if (errors.length) {
     console.error(`warning: ${errors.length} lint problem(s); malformed entries skipped (run lint)`);
   }
   const order = (e) => SEVERITIES.indexOf(e.severity);
-  const hits = entries
+  const matched = entries
     .filter((e) => e.ok)
     .filter((e) => categoryMatches(e.applies, opts.category))
     .filter((e) => listMatches(e.phase, phases))
@@ -400,17 +614,37 @@ function cmdQuery(opts) {
     .map((e, idx) => ({ e, idx }))
     .sort((a, b) => order(a.e) - order(b.e) || a.idx - b.idx)
     .map((x) => x.e);
+  const machine = opts.includeMachine ? [] : matched.filter((e) => MACHINE_KINDS.has(e.checkKind));
+  const hits = opts.includeMachine ? matched : matched.filter((e) => !MACHINE_KINDS.has(e.checkKind));
+  const shown = selectBudget(hits, limit, weights);
+  const omitted = hits.length - shown.length;
+  const note = omitted > 0 ? `(+${omitted} omitted; run with --all)` : null;
 
-  if (format === "list") {
-    for (const e of hits) console.log(`${e.id} ${e.severity} ${e.title} (${rel(e.file)}:${e.line})`);
+  if (format === "json") {
+    const out = {
+      entries: shown.map((e) => ({
+        id: e.id, title: e.title, severity: e.severity, applies: e.applies, phase: e.phase, stack: e.stack,
+        checkKind: e.checkKind, ...e.fields, file: rel(e.file), line: e.line,
+      })),
+      shown: shown.length, matched: matched.length, machineExcluded: machine.length, omitted, omittedNote: note,
+    };
+    process.stdout.write(`${JSON.stringify(out, null, 2)}\n`);
   } else {
-    console.log(hits.map((e) => e.text).join("\n\n"));
+    if (format === "list") {
+      for (const e of shown) console.log(`${e.id} ${e.severity} ${e.title} (${rel(e.file)}:${e.line})`);
+    } else if (shown.length) {
+      console.log(shown.map((e) => e.text).join("\n\n"));
+    }
+    if (note) console.log(format === "full" ? `\n${note}` : note);
   }
-  console.error(`${hits.length} matching entr${hits.length === 1 ? "y" : "ies"}`);
+  console.error(
+    `${shown.length} shown of ${matched.length} matching entr${matched.length === 1 ? "y" : "ies"}` +
+      (machine.length ? `; ${machine.length} machine-checked left to CI (--include-machine)` : "") +
+      (omitted ? `; ${omitted} omitted by the budget (--all)` : ""));
   return 0;
 }
 
-function main() {
+async function main() {
   let opts;
   const [cmd, ...rest] = process.argv.slice(2);
   try {
@@ -423,7 +657,7 @@ function main() {
       process.stdout.write(HELP);
       return 0;
     }
-    if (cmd === "lint") return cmdLint(opts);
+    if (cmd === "lint") return await cmdLint(opts);
     if (cmd === "query") return cmdQuery(opts);
     throw new Error(`unknown command "${cmd}"`);
   } catch (e) {
@@ -432,4 +666,4 @@ function main() {
   }
 }
 
-process.exitCode = main();
+process.exitCode = await main();

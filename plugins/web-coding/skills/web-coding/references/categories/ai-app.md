@@ -3,9 +3,10 @@
 Sites whose main value is a model's output: a chat assistant, question answering over a
 set of documents, a writing or image generation tool, an extraction or classification
 tool. Success means the output is useful, stable across changes, safe to show, and its
-cost stays under a ceiling the user chose. Phases:
-**P0 → P2 spike → P1 → P2 → P3 → P4**. The biggest unknown is whether the model does the
-job at an acceptable cost and latency, so a backend spike runs before any UI.
+cost stays under a ceiling the owner chose. Default traits: **`ai`**. Persistence: L0–L4.
+Phases: **P0 → P2 spike → P1a → P1b → P2 → P3 → P4** (P3 skipped at L0). The biggest
+unknown is whether the model does the job at an acceptable cost and latency, so a backend
+spike runs before any UI. Any other category with trait `ai` takes the same order.
 
 ## When this category applies
 
@@ -18,7 +19,7 @@ job at an acceptable cost and latency, so a backend spike runs before any UI.
 
 | Looks like ai-app, but | Route to | Why |
 |---|---|---|
-| A dashboard or tracker with an "AI summary" button | [data-app](data-app.md) | Without the AI it is still useful; apply the AI notes in the phase files to that one feature |
+| A dashboard or tracker with an "AI summary" button | [data-app](data-app.md) + trait `ai` | Without the AI it is still useful; the AI rules apply to that one feature |
 | A blog with AI-assisted writing done by the author offline | [content](content.md) | The site itself calls no model |
 | A tool using a free public API with no key | [utility](utility.md) | No secret, no cost ceiling |
 | A static page demoing a model with recorded outputs | [showcase](showcase.md) | Nothing is called at runtime |
@@ -31,23 +32,24 @@ Boundary cases:
   retrieval filtered by owner **inside** the query.
 - **Personal research tracker with AI suggestions** is data-app `personal-system`: the
   records are the value; AI output goes to an inbox at the lowest trust level.
-- **Generation tool with accounts and credits** is ai-app at L4, usually `+commerce`.
+- **Generation tool with accounts and credits** is ai-app at L4 with `auth`, `multi-user`
+  and usually `payments`.
 - **One-shot generator with nothing stored** (paste text, get a rewrite) is ai-app at L0:
   P3 is skipped, but keys, limits and the cost ceiling still apply.
 
-## Default stack
+## Golden path here
 
-- **Next.js** (route handlers) + TypeScript + zod contract; streaming responses; hosting
-  with preview deploys and a function time limit that fits the timeout budget (check
-  current docs). Storage when needed: Postgres with a vector extension (Supabase) for
-  documents and embeddings, following data-app's step-up rules.
+- Next.js App Router + TypeScript + zod contract; Route Handlers that stream; Vercel with a
+  function time limit that fits the time budget (check current docs). Storage when needed:
+  Supabase Postgres with its vector extension for documents and embeddings, following
+  data-app's step-up rules. Model calls live behind the DAL (`server/dal/` or
+  `server/ai/`), so the UI never knows which provider answers.
 - **Provider access**: one server module that builds requests and parses responses as pure
   functions, so it can be tested offline. An SDK is fine if it streams, accepts an abort
   signal and can be replaced by a fake in tests. Model IDs, base URLs and limits live in
   env vars validated by the env module; check current provider docs for model names,
   context sizes and prices, never hard-code them.
-- **Alternatives**: Astro or Vite front end with one serverless route (for a stateless
-  tool); a hosted vector store instead of Postgres (record why).
+- Other front ends or hosted vector stores are unsupported alternatives: say so once.
 
 ## Persistence
 
@@ -64,7 +66,7 @@ lowest trust level (see "Provenance and trust" in [data-app.md](data-app.md)).
 ## Rules that hold in every phase
 
 1. **Keys server-side only.** Never in client code, client-exposed env vars, prompts,
-   logs, traces or error messages. Redact upstream errors. Bundle scan in CI (G-P1-08,
+   logs, traces or error messages. Redact upstream errors. Bundle scan in CI (G-P1B-08,
    G-P2-06).
 2. **Cost ceiling.** Per request (input and output size limits), per user or client (rate
    limit and daily budget), per day for the whole site (provider-side spend limit plus an
@@ -96,13 +98,13 @@ third-party tools (WC-AI-024). Load them with the query below rather than copyin
 ### P0 Define
 
 - `SPEC.md` as usual, plus the **evaluation set**: 5–10 fixed inputs taken from the
-  user's real use, each with acceptance rules for the output (must contain, must not
+  owner's real use, each with acceptance rules for the output (must contain, must not
   contain, must cite a source, must refuse, maximum length, structured output parses).
   Include at least one adversarial input (an instruction hidden in a document or in the
   user's text) and one out-of-scope request.
 - The contract covers the request, each streamed event, the final message, stored
   conversations and documents, and structured outputs.
-- Requirements written as numbers the user agrees: cost ceiling per request, per user and
+- Requirements written as numbers the owner agrees: cost ceiling per request, per user and
   per day; timeout budget; maximum input size. Check current provider prices before
   proposing numbers.
 - Data model: who may read each conversation and document, whether prompts and outputs
@@ -110,26 +112,29 @@ third-party tools (WC-AI-024). Load them with the query below rather than copyin
 - Hosts for the provider listed in `state.md`; the key requested through the environment's
   secret mechanism, never pasted into chat.
 
-### P2 spike (before P1)
+### P2 spike (before P1a)
 
 One route, one provider call, the evaluation set from P0, streaming that reports errors
 before the first token, measured latency and cost per call, the timeout budget enforced.
-Done when the evaluation set meets its acceptance rules (results table in the PR), G-P2-05
-holds for the spike route, and the user accepts the measured cost and latency (see
+Done when the evaluation set meets its acceptance rules (results table in the PR), the
+reviewer has checked them, and the owner accepts the cost and the wait in plain words (see
 [../phases/p2-backend.md](../phases/p2-backend.md)). If the model cannot meet the rules,
-stop and revise the spec with the user before building UI.
+stop and revise the spec with the owner before building UI.
 
-### P1 Frontend
+### P1a Explore and P1b Frontend
 
-Streaming UI with a stop button; partial output kept when the stream breaks, marked as
-incomplete; limits shown (input length, history trimmed) instead of silent failure;
-confirmation before closing unsaved output; sources shown for retrieval answers; an AI
-label on generated content. Fixtures include a recorded stream and a failed stream.
+P1a shows each direction with a recorded streamed answer from the spike fixtures, never a
+live model call. P1b: streaming UI with a stop button; partial output kept when the
+stream breaks, marked as incomplete; limits shown (input length, history trimmed) instead
+of silent failure; confirmation before closing unsaved output; sources shown for retrieval
+answers; an AI label on generated content. Fixtures include a recorded stream and a failed
+stream.
 
 ### P2 Backend (full)
 
 The spike route hardened to the frozen contract: input limits, same-origin and content
-type checks, rate limits and budgets (G-P2-07), the fake provider in route tests,
+type checks, rate limits and budgets (G-P2-07), the fake provider in route tests and e2e
+(G-P2-11),
 structured output parsed before use, a diagnostic check that the configured model IDs
 exist after deploy.
 
@@ -142,7 +147,7 @@ Usage records per user and day back the cost ceiling.
 ### P4 Launch
 
 Model IDs confirmed on production; provider spend limit set; alerts on cost, error rate
-and latency; monitoring that does not record prompts or outputs by default.
+and latency; error tracking that does not record prompts or outputs by default.
 
 ## Gate additions
 
@@ -155,15 +160,12 @@ Inside existing gate IDs:
 - **G-P2-07**: rate limit and budget refusal tested.
 - **G-P3-04, G-P3-05**: include retrieval: another user's documents never appear in
   search results.
-- **G-P4-05**: the user received a test cost or error alert.
+- **G-P4-05**: the owner received a test cost or error alert.
 
 New gate items, because the evaluation set is the category's quality check:
 
-- [ ] **G-P2-AI-01** (agent, user) Spike: the evaluation set meets its acceptance rules
-  against the real provider, results with cost and latency are in the PR, and the user
-  accepted them.
-- [ ] **G-P4-AI-01** (agent) The evaluation set was rerun against production
-  configuration after the last prompt or model change, and the results are recorded.
+- [ ] **G-P2-AI-01** (reviewer, owner) Spike: the reviewer checked the results table in the PR against each acceptance rule of the evaluation set (real provider, with cost and latency per call); you accepted the cost per answer and the wait, told in plain words.
+- [ ] **G-P4-AI-01** (CI, reviewer) After the last prompt or model change, the on-demand evaluation workflow ran against the production configuration, and the reviewer checked its recorded results against the acceptance rules.
 
 ## Upgrade path
 
@@ -172,19 +174,23 @@ conversations) → L3 (owner's documents) → L4 (many users). Each step re-ente
 new level. If the AI later becomes a side feature, re-route to data-app and keep the AI
 rules for that feature.
 
-## Modifiers
+## Traits
 
-- **`+commerce`**: credits or subscriptions through a hosted checkout; webhook-driven
+- **`ai`** (default on): the rules above.
+- **`auth`**, **`multi-user`**: an owner's private documents need `auth` (L3); many users'
+  documents need `multi-user` (L4) with retrieval filtered by owner inside the query.
+- **`payments`**: credits or subscriptions through a hosted checkout; webhook-driven
   balance updates (signature on the raw body, idempotent); the cost ceiling is enforced
-  from the stored balance, not from the client. Never on GitHub Pages; check the host's
-  terms.
-- **`+community`**: shared conversations or user-published outputs force data-app L4
-  rules, plus moderation of generated content and reporting.
+  from the stored balance, not from the client. Not on Vercel Hobby (check current terms).
+- **`user-content`**: shared conversations or user-published outputs imply `auth` and
+  `multi-user`, plus moderation of generated content and reporting.
+- **`public-seo`**: on for a public tool page; conversations and outputs are never
+  indexed.
 
 ## Pitfalls to load
 
 ```
-node <skill-dir>/scripts/pitfalls.mjs query --category ai-app --phase <P> --stack nextjs,<storage>,<host> .web-coding
+node .agents/skills/web-coding/scripts/pitfalls.mjs query --category ai-app --phase <P> --stack nextjs,<json-in-git|supabase>,vercel .web-coding
 ```
 
 Topics: [../pitfalls/ai-integration.md](../pitfalls/ai-integration.md),

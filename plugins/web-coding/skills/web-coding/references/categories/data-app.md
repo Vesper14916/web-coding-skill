@@ -1,8 +1,10 @@
 # data-app
 
 Sites where people create, view and change stored data: dashboards, personal systems,
-CRUD apps, booking and sign-up tools. All five phases run (P0 → P1 → P2 → P3 → P4), and P3
-(storage and access policies) carries the highest risk.
+CRUD apps, booking and sign-up tools. Default traits: **`user-data`**, plus `auth` when
+anything is private and `multi-user` at L4. Persistence: L1–L4. Phases:
+**P0 → P1a → P1b → P2 → P3 → P4** (with trait `ai`: P0 → P2 spike → P1a → P1b → P2 → P3 →
+P4). P3 (storage and access policies) carries the highest risk.
 
 ## When this category applies
 
@@ -13,12 +15,14 @@ CRUD apps, booking and sign-up tools. All five phases run (P0 → P1 → P2 → 
 
 If none of these holds, route lower (see [README.md](README.md)).
 
-## Default stack
+## Golden path here
 
-- Next.js (App Router) + TypeScript, zod contract, Tailwind; hosted with preview deploys
-  per PR. Check current docs for versions and platform limits.
-- Storage by persistence level, stepping up only on a signal (see "Storage step-up path").
-- JSON-in-git storage: [../json-in-git/README.md](../json-in-git/README.md). Headless e2e:
+- Next.js App Router + TypeScript + Tailwind, zod contract, the DAL in `server/dal/`,
+  Vercel with a preview per PR. Check current docs for versions and platform limits.
+- Storage: JSON or JSONL in git (L1) or Supabase (L3–L4), stepping up only on a signal
+  (see "Storage step-up path"). Other databases (SQLite, D1, others) are unsupported
+  alternatives: say so once.
+- JSON in git: [../json-in-git/README.md](../json-in-git/README.md). Headless e2e:
   [../e2e/README.md](../e2e/README.md).
 
 ## Persistence levels in data-app
@@ -26,8 +30,8 @@ If none of these holds, route lower (see [README.md](README.md)).
 | Level | Who writes | Storage | Auth |
 |---|---|---|---|
 | L1 | The owner and the owner's agents, through git | JSON or JSONL files in git, validated at build time | Access gate |
-| L3 | The owner, through the site or an API | SQLite-compatible hosted database, or Postgres | Access gate or one passkey/OAuth account |
-| L4 | Many users | Postgres with row-level security | Auth provider; per-user policies |
+| L3 | The owner, through the site or an API | Supabase (Postgres) | Access gate or one Supabase Auth account |
+| L4 | Many users | Supabase with row-level security | Supabase Auth (`multi-user`); per-user policies |
 
 L0 and L2 are not data-app levels: a site at L0 or L2 belongs in a lower category.
 
@@ -57,10 +61,11 @@ contract, the layering and the checks never changed.
 | `ui/` | Components | `core/` only |
 | `app/` | Routes; passes server data to UI | all of the above |
 
-Enforce the table with lint `no-restricted-imports` patterns that cover alias paths, relative
-paths and bare built-in names, on every source extension. A lint failure is the boundary;
-do not rely on review. Swapping storage then touches only `server/storage/`; a redesign
-touches only `ui/` and the stylesheet.
+The DAL lives in `server/dal/`; Server Components in `app/` call it and pass contract
+types to `ui/`. Enforce the table with lint `no-restricted-imports` patterns that cover
+alias paths, relative paths and bare built-in names, on every source extension. A lint
+failure is the boundary; do not rely on review. Swapping storage then touches only the DAL
+implementation; a redesign touches only `ui/` and the stylesheet.
 
 ### Zod contract
 
@@ -73,7 +78,7 @@ touches only `ui/` and the stylesheet.
   transform, so the file written back stays byte-identical. "Not filled" has exactly one
   representation (`null`).
 - `CONTRACT_VERSION` constant plus a changelog with the reason for each change. Do not encode
-  layout in the contract (fixed "three slots"); use a bounded list plus tags.
+  layout in the contract (a fixed "three positions" layout); use a bounded list plus tags.
 - The same schema validates the data file at build time, API inputs, browser storage read
   back, and test builders. A typo in a field fails loudly instead of being dropped.
 - Generate JSON Schema from zod with zod's own converter when other tools need it.
@@ -84,7 +89,7 @@ touches only `ui/` and the stylesheet.
   per line), so an append is a one-line diff and a broken line does not hide the rest.
 - `npm run build` runs `validate` first; a bad data commit fails the build and the host
   keeps serving the last good deployment.
-- Pages read through one function (`getSnapshot()`), once per render, cached per request.
+- Pages read through one DAL function (`getSnapshot()`), once per render, cached per request.
   The parsed snapshot is deep-frozen.
 - Data commits are separate from code commits (prefix `data:`). A code PR shows no diff in
   `data/`.
@@ -168,17 +173,18 @@ an idempotency key, a schema check, and an inbox write that returns quickly.
 
 Treat these as part of the phase gates for this profile (track them in `state.md`):
 
-- P0: non-goals include "no multi-user"; the four layers and the access method are recorded.
-- P1: the layer lint rule is active (G-P1-05).
+- P0: non-goals include "no multi-user"; traits are `user-data, auth` (no `public-seo`); the
+  four layers and the access method are recorded.
+- P1b: the layer lint rule is active (G-P1B-05).
 - P2: the access gate's route tests cover 401, wrong code, rate limit and the redirect.
 - P3: append-only check and byte-identical write-back run in CI, with explicit-baseline
   failure tested (part of G-P3-07).
 
-## Profile: multi-user
+## Trait: multi-user
 
-Accounts and per-user data (L4). Brief rules; a full module is expected later:
+Accounts and per-user data (L4, with `auth`). Brief rules:
 
-- Hosted auth provider; on the server use the call that verifies the user, not one that only
+- Supabase Auth; on the server use the call that verifies the user, not one that only
   decodes a stored session.
 - Row-level security on every table in an exposed schema; policies per operation, scoped to
   the authenticated role, with the user-id lookup wrapped so it runs once per query and an
@@ -188,52 +194,59 @@ Accounts and per-user data (L4). Brief rules; a full module is expected later:
 - Previews on database branches or a separate project seeded with fixtures; never
   production data. Add preview domains to the auth provider's redirect allowlist.
 - The privileged database key exists only on the server and never in client env vars.
-- `+community` adds moderation, reporting, abuse rate limits and a privacy note.
+- Trait `user-content` adds moderation, reporting, abuse rate limits and a privacy note.
+
+## Other traits
+
+- **`ai`**: AI features follow [ai-app.md](ai-app.md) "Rules that hold in every phase";
+  AI output goes to an inbox at the lowest trust level; the P2 spike runs before P1a.
+- **`payments`**: hosted checkout, webhook signature on the raw body, idempotent handlers;
+  not on Vercel Hobby (check current terms).
+- **`user-content`**: implies `auth` and `multi-user`; moderation state is a column with a
+  policy.
+- **`public-seo`**: usually off for a data-app (`noindex`); on for public pages of a
+  multi-user app, which then need metadata and a sitemap that list no private pages.
 
 ## Storage step-up path
 
 Start at the lowest level that works. Keep the zod contract as the single authority at every
-step; only `server/storage/` changes.
+step; only the DAL implementation in `server/dal/` changes.
 
 | Step | Storage | Good for |
 |---|---|---|
 | 1 | JSON or JSONL in git (L1) | Single writer or few writers, read-heavy, small data, changes visible after a deploy |
-| 2 | SQLite-compatible hosted database (L3): libSQL-type services when hosting on serverless Node platforms; D1 when hosting on Cloudflare | Writes from the site, queries and indexes, read-your-own-writes, more data |
-| 3 | Supabase Postgres (L3 or L4) | Multi-user with row-level security, realtime, vector search, extensions |
+| 2 | Supabase Postgres (L3, then L4 with `multi-user`) | Writes from the site, queries and indexes, read-your-own-writes, row-level security, more data |
 
-**Step up from JSON-in-git when** any of these appears:
+**Step up from JSON in git when** any of these appears:
 
 - write conflicts on the data file become regular;
-- data commits approach the host's deploy limits or the git host's API rate limits;
+- data commits approach Vercel's deploy limits or the git host's API rate limits;
 - a data file approaches the size the git host's file API handles fully, or a directory
   grows past what its listing API returns (check current docs for both);
-- the user needs to write from the site and see the result at once;
+- the owner needs to write from the site and see the result at once;
 - queries need indexes, joins or full-text search;
 - the data includes private information that should not live in a repository.
 
-**Step up from SQLite when**: several concurrent writers hit write-lock errors, data nears
-the provider's database size cap, or you need multi-user row-level security, realtime or
-Postgres extensions.
-
 **How to step up:**
 
-1. Write the new storage schema from the zod contract (an ORM schema is fine); add a
-   round-trip test for every fixture.
+1. Write the SQL schema as a migration, the permission matrix and the generated types (as
+   P0 does for L3–L4); align the zod contract and add a round-trip test for every fixture.
 2. Write an idempotent import script: parse every record with the contract, insert with
    "do nothing on conflict", report counts.
-3. Replace the storage implementation behind the same interface; UI and types do not change.
+3. Replace the DAL implementation behind the same interface; UI and types do not change.
 4. Switch rendering to dynamic or on-demand revalidation; call revalidation after writes.
 5. Keep an export to JSON, so the old format remains the backup and the way back.
-6. For SQLite → Postgres, map types deliberately (booleans and timestamps differ).
-7. Re-run the P3 gate for the new level.
+6. Re-run the P2 and P3 gates for the new level.
 
-Watch free tiers: some pause inactive projects or have no automatic backups (check current
-docs). A paused database breaks background writers silently.
+Supabase's free plan caps active projects, pauses inactive ones and has no automatic
+backups (check current terms). A paused database breaks background writers silently; the
+scheduled backup from P3 is required on the free plan. Revisit the single-database choice
+when more than two L3 sites need to stay live.
 
 ## Pitfalls to load
 
 ```
-node <skill-dir>/scripts/pitfalls.mjs query --category data-app --phase <P> --stack <s> .web-coding
+node .agents/skills/web-coding/scripts/pitfalls.mjs query --category data-app --phase <P> --stack nextjs,<json-in-git|supabase>,vercel .web-coding
 ```
 
 Entries tagged `data-app/personal-system` apply only to that profile. Topics:

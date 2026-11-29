@@ -1,6 +1,6 @@
 ## Phase
 
-P? — one job only. The PR title starts with the same phase, e.g. `P1: add empty states to the list page`. Related acceptance criteria: AC-…
+P? — one job only. The PR title starts with the same phase, e.g. `P1b: add empty states to the list page`. Related acceptance criteria: AC-…
 
 ## What changed
 
@@ -11,6 +11,8 @@ P? — one job only. The PR title starts with the same phase, e.g. `P1: add empt
 -
 
 ## Commands run
+
+Paste the real result (exit status, or the last lines of output) for each command.
 
 | Command | Result |
 |---|---|
@@ -24,15 +26,24 @@ P? — one job only. The PR title starts with the same phase, e.g. `P1: add empt
 - Checked on: phone / desktop
 - Env vars changed in this PR (names only), and preview redeployed after the change: none
 
-## Pitfalls self-checked
+## Pitfalls checked
 
-IDs from the pitfall query for this category, phase and stack (and `WCL-…` local entries):
+IDs from the pitfall query for this category, phase and stack, run with `--files` for this
+PR's changes (and `WCL-…` local entries):
 
 -
 
 ## Gate items addressed
 
 - G-…
+
+## Reviewer
+
+Required when this PR touches the strict zone (auth, `proxy.ts` or `middleware.ts`,
+migrations, the contract, `.github/workflows/`) and at every gate sign-off.
+
+- [ ] Strict-zone paths touched: no / yes (list them)
+- [ ] Reviewer ran: no (not required) / yes, on diff `<file>`; result per item (pass / fail / cannot tell) below
 
 ## Data and contract
 

@@ -9,7 +9,7 @@ Entry format: see `CONTRIBUTING.md`.
 - symptom: a bad data commit breaks the live site
 - cause: the build did not validate data first
 - rule: Make the build script run data validation before the framework build (`build = validate && <framework> build`), so a failed validation keeps the previous good deployment live.
-- check: `npm pkg get scripts.build` starts with the validate step; CI test with a corrupt fixture makes `npm run build` fail
+- check: grep: build-validates-first; `scripts.build` starts with `npm run validate &&` and `vercel.json` does not override it; a corrupt fixture makes `npm run build` fail
 - source: Atlas db5670f (lesson 63)
 
 ### WC-DEP-002 · Bundled data does not update until redeploy
@@ -105,7 +105,7 @@ Entry format: see `CONTRIBUTING.md`.
 - symptom: a preview build migrates the production database, or a failed build leaves it half migrated
 - cause: the migrate or push command placed in the build command
 - rule: Run migrations from a separate CI job after merge to the main branch (or the provider's Git integration), never from the hosting build.
-- check: `rg -n "db push|migrate (deploy|up)" package.json vercel.json` prints nothing in build scripts
+- check: grep: migrations-not-in-build; no migration or `db push` in build, install or `vercel.json` build commands
 - source: WCS-02 topic 10
 
 ### WC-DEP-014 · Destructive migrations make rollback impossible

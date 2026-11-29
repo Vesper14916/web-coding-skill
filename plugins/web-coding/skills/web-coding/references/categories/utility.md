@@ -3,8 +3,10 @@
 Single-purpose tools a visitor uses: a calculator, a unit or file converter, a formatter,
 a timer, a planner that lives on one device, an interactive visualisation of data the
 visitor brings. Success means the result is correct for every input, including the odd
-ones, and the visitor never loses work. Phases: **P0 → P1 (+ logic unit tests) → P4**.
-Nothing is kept on a server; state, if any, lives in the visitor's browser (L2).
+ones, and the visitor never loses work. Default traits: **`public-seo`**. Persistence: L0,
+or L2 when it saves in the browser. Phases:
+**P0 → P1a (waivable) → P1b (+ logic unit tests) → P4**; P2–P3 only if the tool gains
+`user-data`. Nothing is kept on a server.
 
 ## When this category applies
 
@@ -17,39 +19,37 @@ Nothing is kept on a server; state, if any, lives in the visitor's browser (L2).
 
 | Looks like utility, but | Route to | Why |
 |---|---|---|
-| Results must follow the user to another device, or be shared by link | [data-app](data-app.md) | Needs a server store, P2 and P3 |
-| The tool calls a paid API or a model with a key | [ai-app](ai-app.md) (or utility with a recorded P2 exception) | A key needs a server route, limits and a cost ceiling |
-| The page explains something and has a small widget | [content](content.md) or [showcase](showcase.md) | Reading is the main purpose; the widget is an island |
+| Results must follow the user to another device, or be shared by link | [data-app](data-app.md) | Needs `user-data`, a server store, P2 and P3 |
+| The tool calls a paid API or a model with a key | [ai-app](ai-app.md), or utility + trait `ai` | A key needs a server route, limits and a cost ceiling |
+| The page explains something and has a small widget | [content](content.md) or [showcase](showcase.md) | Reading is the main purpose; the widget is one component |
 | One person's records with history and statuses, edited by agents | [data-app](data-app.md) `personal-system` | Machine writers and invariants decide it |
 
 Boundary cases:
 
 - **Calculator that saves history** stays utility when the history is in the visitor's
-  browser (L2) with export and import. It becomes data-app when the user says "I want to
+  browser (L2) with export and import. It becomes data-app when the owner says "I want to
   see my history on my phone and my laptop" or "send the result to a colleague as a link
   that keeps working". Ask which one; do not assume sync.
 - **Share by URL** (state encoded in the query or hash, nothing stored) stays utility. Keep
-  the encoded state small, versioned and parsed with the contract schema on load.
+  the encoded state small, versioned and parsed with the contract on load.
 - **Tool that calls a free public API** stays utility if the API needs no key and allows
   browser calls (check its terms and CORS). Handle its failure as an error state.
-- **Tool with a paid API key**: if the key is the only server part, keep utility and record
-  one P2 exception route (keys server-side, rate limit, cost ceiling, as in
-  [../phases/p2-backend.md](../phases/p2-backend.md)); if the model's answer is the value,
+- **Tool with a paid API key**: if the key is the only server part, keep utility, switch
+  on trait `ai` (or record one P2 exception route for a non-AI API) with the key
+  server-side, a rate limit and a cost ceiling, as in
+  [../phases/p2-backend.md](../phases/p2-backend.md); if the model's answer is the value,
   route to ai-app.
 
-## Default stack
+## Golden path here
 
-- **Vite + React + TypeScript**, static output; zod for the input, output and stored-state
-  schemas; Vitest for the logic; Tailwind or CSS modules. Static hosting with preview
-  deploys. Check current docs for versions.
-- **Alternatives**, recorded in `state.md` if chosen:
-
-  | Stack | Use when | Watch for |
-  |---|---|---|
-  | Svelte or Solid with Vite | Smaller bundle wanted | Same layering rules apply |
-  | Astro with one interactive island | The tool sits inside a content site | Keep the logic module framework-free |
-  | Next.js | A server route or sync is likely soon | Avoid server features until the upgrade |
-
+- Next.js App Router + TypeScript + Tailwind on Vercel, default rendering (the tool page
+  is prerendered; the interactive part is a client component). Never `output: 'export'` on
+  Vercel.
+- zod for the input, output and stored-state schemas; the logic as pure functions in
+  `core/` with unit tests (Vitest or the test runner the template uses).
+- For L2 the DAL is a client module with the same function shapes (for example
+  `ui/storage/`), parsing every stored value with the contract.
+- Vite, Svelte, Solid or an Astro island are unsupported alternatives: say so once.
 
 ## Persistence
 
@@ -60,7 +60,7 @@ L0 (nothing saved) or L2 (the visitor's browser). For L2:
   under pressure and in private windows.
 - **Read back through the schema**: every stored value carries a `version` and is parsed
   with `safeParse`; on failure discard it (or offer to download the raw value) and start
-  clean. A provider at the root must never throw on bad stored data.
+  clean. A provider at the root never throws on bad stored data.
 - **Migrations**: a pure function per version step (`v1 → v2`), unit-tested with stored
   fixtures from each old version.
 - **Export and import**: export everything to a JSON file (and CSV where a table is the
@@ -73,10 +73,10 @@ L0 (nothing saved) or L2 (the visitor's browser). For L2:
 Decide in P0 which of these the tool promises, and write it as an acceptance criterion:
 
 1. **Survives reload**: state persists across reload and tab close (L2).
-2. **Works offline after first visit**: a service worker caches the app shell; updates
+2. **Works offline after the first visit**: a service worker caches the app shell; updates
    are announced ("new version, reload") instead of swapping code mid-task. Test the
    update path, not only the first install.
-3. **Installable**: a web app manifest and icons, only if the user asks for it.
+3. **Installable**: a web app manifest and icons, only if the owner asks for it.
 
 If the tool calls a network API, show an offline or failed state with retry and keep the
 visitor's input.
@@ -86,9 +86,9 @@ visitor's input.
 ### P0 Define
 
 - The contract is the **input and output types of the core logic** plus the stored-state
-  schema (for L2). Write the logic as pure functions in `core/` with no DOM, framework or
+  schema (for L2). The logic is pure functions in `core/` with no DOM, framework or
   storage imports.
-- **Fixtures are input → expected output pairs**, chosen from real cases the user gives,
+- **Fixtures are input → expected output pairs**, chosen from real cases the owner gives,
   plus boundaries (zero, negative, empty, maximum length, unusual units, locale
   separators) and invalid inputs with the expected message. They become unit tests.
 - Rounding, precision and units are decided and written down (for money use integer minor
@@ -97,13 +97,18 @@ visitor's input.
   writes it; export and import are in the acceptance criteria.
 - Offline promise chosen (see above).
 
-### P1 Frontend (+ logic unit tests)
+### P1a Explore (waivable)
+
+Usually waived with `[-]` and the reason "plain tool". If the owner cares about the look,
+two directions of the main screen are enough.
+
+### P1b Frontend (+ logic unit tests)
 
 - **Unit tests for the logic module first**: every P0 fixture pair, the boundaries, and
-  property-style checks where they are cheap (for example, convert then convert back
-  returns the input within the stated precision). These run in `npm run check`.
-- UI imports only the contract and the logic module; storage access goes through one
-  module that parses with the schema. Enforce with the lint boundary (G-P1-05).
+  property-style checks where they are cheap (convert then convert back returns the input
+  within the stated precision). They run in `npm run check`.
+- `ui/` imports only the contract and the logic module; storage goes through the client
+  DAL that parses with the schema (G-P1B-05).
 - Input handling: validate as the user types without blocking; error text names the field
   and the rule; inputs keep their value after an error; numeric input respects the locale
   or states the expected format.
@@ -116,54 +121,58 @@ visitor's input.
 
 ### P2 and P3
 
-Skipped. A key-holding route is a recorded P2 exception (see "Boundary cases"). P3's ideas
-apply to browser storage: schema readback, versioned migrations, export as backup.
+Skipped unless the tool gains `user-data` (then it is a data-app). A key-holding route is a
+recorded exception (see "Boundary cases"). P3's ideas apply to browser storage: schema
+readback, versioned migrations, export as backup.
 
 ### P4 Launch
 
 The production smoke test runs the core calculation with a known input. G-P4-08 is the
-browser export: run it on production and open the file (N/A at L0, with reason). Rollback
-is a redeploy; note that it does not migrate stored data back, so migrations must stay
+browser export: run it on production and open the file (`[-]` at L0, with reason).
+Rollback is a redeploy; it does not migrate stored data back, so migrations stay
 backward-readable for one version.
 
 ## Gate additions
 
 Inside existing gate IDs:
 
-- **G-P0-05**: every input → expected-output fixture and every stored-state fixture
-  (each version) is a passing test; invalid inputs produce the expected messages.
-- **G-P1-02**: empty, result and invalid-input states exist (plus loading and failed for
+- **G-P0-05**: every input → expected-output fixture and every stored-state fixture (each
+  version) is a passing test; invalid inputs produce the expected messages.
+- **G-P1B-02**: empty, result and invalid-input states exist (plus loading and failed for
   network calls).
-- **G-P1-04**: the smoke e2e covers reload persistence for L2.
-- **G-P1-10**: logic unit tests run inside `npm run check`.
+- **G-P1B-04**: the smoke e2e covers reload persistence for L2.
+- **G-P1B-10**: logic unit tests run inside `npm run check`.
 
 One new gate item, because no existing item covers browser data round-trips:
 
-- [ ] **G-P1-UTIL-01** (CI, user) For L2: export then import restores the same state (CI
-  test), corrupt stored data is discarded without a crash (CI test), and the user ran
-  export and import once on the preview. N/A at L0.
+- [ ] **G-P1B-UTIL-01** (CI, owner, preview) L2: export then import restores the same state and corrupt stored data is discarded without a crash (CI tests), and you exported your data on the preview and brought it back. `[-]` at L0.
+
+## Traits
+
+- **`public-seo`** (default on): title, description, Open Graph image and sitemap for the
+  tool page. Off: `noindex`.
+- **`user-data`**: storing on a server makes it a [data-app](data-app.md); re-route.
+- **`ai`**: a model call adds a server route with the key, rate limit and cost ceiling,
+  and the P2 spike before P1a.
+- **`payments`**: a paid tool uses a hosted checkout; unlocking features after payment
+  needs a server check, which adds `user-data` and `auth` (a data-app). Not on GitHub
+  Pages or Vercel Hobby (check current terms).
+- **`user-content`**: implies `auth` and `multi-user`; a data-app at L4.
 
 ## Upgrade path
 
 | To | Trigger | What to add |
 |---|---|---|
-| [data-app](data-app.md) | Sync across devices, shared links that keep working, more than one person's data | Contract for stored data (the L2 schema is the start), P2 (API, auth), P3 (storage); import from the browser export |
+| [data-app](data-app.md) | Sync across devices, shared links that keep working, more than one person's data | `user-data`; contract for stored data (the L2 schema is the start); P2 (real DAL, auth), P3 (storage); import from the browser export |
 | [ai-app](ai-app.md) | A model's answer becomes the main value | P2 spike, evaluation set, keys server-side, cost ceiling |
-| [content](content.md) | The tool becomes one page among many articles | Move the tool into an island of a content site |
+| [content](content.md) | The tool becomes one page among many articles | Move the tool into a component of a content site |
 
 The browser export format is the migration path: the data-app import script reads it.
-
-## Modifiers
-
-- **`+commerce`**: a paid tool uses a hosted checkout; unlocking features after payment
-  needs a server check, which upgrades the site to data-app (accounts or license keys).
-  Never on GitHub Pages; check the host's terms.
-- **`+community`**: forces data-app L4.
 
 ## Pitfalls to load
 
 ```
-node <skill-dir>/scripts/pitfalls.mjs query --category utility --phase <P> --stack vite-react,<host> .web-coding
+node .agents/skills/web-coding/scripts/pitfalls.mjs query --category utility --phase <P> --stack nextjs,vercel .web-coding
 ```
 
 Topics: [../pitfalls/frontend.md](../pitfalls/frontend.md) (storage readback, corrupt

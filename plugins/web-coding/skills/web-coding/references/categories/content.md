@@ -3,9 +3,9 @@
 Sites one author (or a small editorial group) publishes to over a long time: a blog,
 documentation, an academic homepage with publications and talks, a knowledge base, a
 research archive, a newsletter archive. Success means publishing stays cheap: adding an
-item is adding one file, and nothing breaks as the collection grows. Phases:
-**P0 (content schema) → P1 → P4**. Content lives in git (L1); git is the database and CI
-is the constraint, so there is no P2 or P3.
+item is adding one file, and nothing breaks as the collection grows. Default traits:
+**`public-seo`**. Persistence: L1. Phases: **P0 (light) → P1a → P1b → P4**. Content lives
+in git; git is the database and CI is the constraint, so there is no P2 or P3.
 
 ## When this category applies
 
@@ -27,94 +27,100 @@ Boundary cases:
 
 - **Blog with comments** stays content when comments are a third-party embed (a hosted
   comment service or a discussion system backed by the git host). Record that the service
-  keeps the data, check its moderation and privacy settings, and load it lazily. If the
-  user wants own comment storage, accounts and moderation, it is
-  [data-app](data-app.md) `+community` at L4, and the blog becomes one part of it.
+  keeps the data, check its moderation and privacy settings, and load it lazily. Own
+  comment storage, accounts and moderation mean trait `user-content` (with `auth` and
+  `multi-user`): it becomes a [data-app](data-app.md) at L4, and the blog one part of it.
 - **Academic page with a publication list** is content: publications are a collection
   (title, authors, venue, year, links, DOI) validated by a schema. A citation file
-  (BibTeX, CSL JSON) can be the source, converted at build time with a validating script.
+  (BibTeX, CSL JSON) can be the source, converted at build time by a validating script.
 - **Research archive updated by agents** (experiment logs, daily notes with statuses) is
   data-app `personal-system`: machine writers and invariants decide it.
 - **Docs site with search** stays content: build a static search index at build time.
 
-## Default stack
+## Golden path here
 
-- **Astro with Content Collections**: Markdown or MDX for prose, JSON or YAML for data
-  collections, a schema per collection (Astro uses zod for collection schemas). Static
-  output, preview deploys per PR. Check current docs for the collection API, which has
-  changed between major versions.
-- **Alternatives**, recorded in `state.md` if chosen:
-
-  | Stack | Use when | Watch for |
-  |---|---|---|
-  | Starlight (Astro docs theme) | Documentation | Keep its conventions; do not fork the theme |
-  | Next.js with MDX | The site will grow into a data-app | More moving parts; keep it static until P2 is needed |
-  | A git-backed CMS on top of Astro | A non-technical co-author edits in a browser | It commits to the repository: same schema, same CI |
-
+- Next.js App Router + TypeScript + Tailwind on Vercel, default rendering: content pages
+  are prerendered at build (`generateStaticParams`). **Never `output: 'export'` on Vercel**
+  (it disables `headers()`, `redirects()` and image optimisation).
+- Content as Markdown or MDX files (prose) and JSON or YAML (data collections) under
+  `content/`, one zod schema per collection, validated by `npm run validate` in CI and
+  before every build. Check current Next.js docs for the Markdown or MDX loading options
+  the installed major supports.
+- Pages read collections only through the DAL (`server/dal/posts.ts`, …), which reads and
+  parses the files. The fixture implementation and the real one are the same files.
+- Feed, sitemap and robots as Next.js route files (`app/sitemap.ts`, `app/robots.ts`, a
+  feed Route Handler), prerendered.
+- A git-backed CMS for a non-technical co-author is allowed if it commits to the same
+  files: same schema, same CI. Astro, Starlight and other static generators are
+  unsupported alternatives: say so once.
 
 ## Persistence
 
 L1. Every item is a file in git; every file is validated in CI; a bad file fails the
-build, so the host keeps serving the last good deployment. Git history is the backup and
-the export. Third-party services (comments, newsletter, analytics) keep their own data;
-list each in `state.md`.
+build, so Vercel keeps serving the last good deployment. Git history is the backup and the
+export. Third-party services (comments, newsletter, analytics) keep their own data; list
+each under `## Decisions`.
 
 ## Phases in content
 
-### P0 Define (content schema)
+### P0 Define (light: the content schema)
 
 The content schema **is** the contract. In P0:
 
 1. **List the collections** (for example `posts`, `publications`, `talks`, `docs`) and, for
    each, the fields with types, required or optional, and limits: title length, slug
-   pattern, dates as ISO dates, tags from a closed list or a free list with a length
-   bound, `draft` flag, language, canonical URL for cross-posts.
+   pattern, ISO dates, tags from a closed list or a free list with a length bound, a
+   `draft` flag, language, canonical URL for cross-posts.
 2. **Write the schemas** with `.strict()` objects (unknown frontmatter keys fail), and
-   dataset rules in a CI script: slugs unique, references between collections exist
-   (an author, a series), dates not in the future unless `draft`.
+   dataset rules in the validate script: slugs unique, references between collections
+   exist (an author, a series), dates not in the future unless `draft`.
 3. **Fixtures**: three real items per collection, one long item, one with every optional
    field missing, and invalid fixtures (unknown key, missing title, bad date).
 4. **Editorial workflow in git**, written in `AGENTS.md` or `docs/editing.md`: one item
    per PR or a `content:` commit prefix; branch → preview → merge; drafts are files with
    `draft: true` excluded from lists, feeds and the sitemap; images next to the item or in
-   one media folder, with size limits; who may push directly, if anyone. An agent or
-   script that writes content follows the same section.
+   one media folder, with size limits. An agent or script that writes content follows the
+   same section.
 5. **Decide the third-party parts** (comments, newsletter, search service) and write them
    as non-goals for the site's own backend.
 6. **URL policy**: the slug and date format of URLs, and that published URLs never change
-   (redirects if they must).
+   (redirects if they must). URL structure is a one-way door.
 
 G-P0-04 here means: the data model says the owner (and named agents) write every
 collection through git, visitors read, and nothing is written at runtime.
 
-### P1 Frontend
+### P1a Explore
+
+Show a list page and an item page with a long real item in each direction; reading comfort
+(line length, type size, code and maths rendering) is part of the comparison.
+
+### P1b Frontend
 
 - Build list, tag or category, detail, archive and 404 pages from the collections; search
-  as a static index if needed. Pages read collections through one helper per collection.
-- **SEO and feeds**: per-page title and description from frontmatter, canonical URLs,
-  Open Graph image (generated or per item), RSS or Atom feed, sitemap. Configure the site
-  URL in the framework config, exclude drafts from feeds and sitemap, return real 404s.
+  as a static index if needed.
+- **SEO and feeds** (`public-seo`): per-page title and description from frontmatter,
+  canonical URLs, Open Graph image (generated or per item), RSS or Atom feed, sitemap. Set
+  the site URL once in config, exclude drafts from feeds and the sitemap, return real 404s.
 - **Academic pages**: publication list sorted and grouped by year, each item with stable
   links (DOI, preprint, code, slides), structured metadata for scholarly indexing where
-  the user wants it (check current docs of the indexer), a downloadable CV if listed.
-- **Typography and reading**: readable line length, code blocks and maths rendered at
-  build time, images with `alt` from frontmatter (required field), dark mode if the
-  design calls for it.
+  the owner wants it (check current docs of the indexer), a downloadable CV if listed.
+- **Reading**: readable line length, code blocks and maths rendered at build time, `alt`
+  text from frontmatter (a required field), dark mode if the chosen direction has it.
 - **CI validates every content file** on every PR; freeze the content schema at v1 at the
-  end of P1 (G-P1-09 applies to the content schema; later changes are their own PR with
-  a migration script for existing files).
+  end of P1b (G-P1B-09; later changes are their own PR with a migration script for
+  existing files).
 - Smoke e2e: home, one list, one item, the feed URL and the sitemap URL respond.
 
 ### P2 and P3
 
-Skipped. P3's ideas run inside P1 against files: validation, a failing build on bad data,
-git history as backup. A form or comment proxy is a recorded exception.
+Skipped. P3's ideas run inside P1b against files: validation, a failing build on bad
+data, git history as backup. A form or comment proxy is a recorded exception.
 
 ### P4 Launch
 
-Feeds and sitemap checked on production; a "How to add a post" section in the README that
+Feeds and sitemap checked on production; a "how to add a post" section in the README that
 someone else could follow; old URLs redirected if the site replaces another. G-P4-08: git
-history is the export; say so and mark the item done with that note.
+history is the export; say so and mark the item with that note.
 
 ## Gate additions
 
@@ -122,42 +128,44 @@ Inside existing gate IDs:
 
 - **G-P0-04**: every collection has its writer named; no runtime writes.
 - **G-P0-05**: every content file parses with its collection schema; invalid fixtures fail.
-- **G-P1-01**: list, tag, detail and 404 pages exist for each collection.
-- **G-P1-09**: the content schema is frozen at v1 with a changelog entry.
+- **G-P1B-01**: list, tag, detail and 404 pages exist for each collection.
+- **G-P1B-09**: the content schema is frozen at v1 with a changelog entry.
 - **G-P4-07**: feed, sitemap and robots load on production, drafts absent from all three.
-- **G-P4-09**: README has the "How to add a post" section and the editorial workflow.
+- **G-P4-09**: README has the "how to add a post" section and the editorial workflow.
 
 One new gate item, because "add one file" is the category's acceptance test:
 
-- [ ] **G-P1-CONT-01** (user, preview) The user (or the agent following only the editing
-  guide) added one new item as a single file in a PR, and it appeared in its list, its
-  tag page, the feed and the sitemap on the preview without any code change.
+- [ ] **G-P1B-CONT-01** (CI, reviewer, preview) A PR that adds one new item as a single file (written by following only the editing guide) changes no code, and the e2e run on its preview finds the item in its list, its tag page, the feed and the sitemap.
+
+## Traits
+
+- **`public-seo`** (default on): feeds, sitemap and metadata as above. Off (an internal
+  knowledge base): `noindex`, and `auth` if it needs a gate.
+- **`user-content`**: own comments or posts from visitors imply `auth` and `multi-user`
+  and make it a data-app at L4 (see the comments boundary case).
+- **`payments`**: selling a book, a course or a download links to a hosted checkout; no
+  card data. Not on GitHub Pages or Vercel Hobby (check current terms).
+- **`ai`**: questions answered from the content add the P2 spike; if that becomes the main
+  value, re-route to ai-app.
 
 ## Upgrade path
 
 | To | Trigger | What to add |
 |---|---|---|
 | [data-app](data-app.md) `personal-system` | Items get statuses, references and machine writers | Zod contract with dataset rules, append-only checks, access gate if private |
-| [data-app](data-app.md) `+community` | Own comments, accounts, user posts | Multi-user auth, row-level security, moderation (L4) |
-| [utility](utility.md) | Visitors need an interactive tool on a page | A pure logic module with unit tests, as an island |
+| [data-app](data-app.md) with `user-content` | Own comments, accounts, user posts | `auth`, `multi-user`, row-level security, moderation (L4) |
+| [utility](utility.md) | Visitors need an interactive tool on a page | A pure logic module with unit tests, as a client component |
 | [ai-app](ai-app.md) | Questions answered from the content become the main value | P2 spike, evaluation set, cost ceiling |
-
-## Modifiers
-
-- **`+commerce`**: selling a book, a course or a download links to a hosted checkout; no
-  card data. Not on GitHub Pages; check the host's plan allows commercial use.
-- **`+community`**: forces data-app L4 (see the comments boundary case).
 
 ## Pitfalls to load
 
 ```
-node <skill-dir>/scripts/pitfalls.mjs query --category content --phase <P> --stack astro,<host> .web-coding
+node .agents/skills/web-coding/scripts/pitfalls.mjs query --category content --phase <P> --stack nextjs,json-in-git,vercel .web-coding
 ```
 
 Topics: [../pitfalls/data-contract.md](../pitfalls/data-contract.md) (strict schemas,
-limits, null vs empty),
-[../pitfalls/frontend.md](../pitfalls/frontend.md) (metadata, sitemap, canonical URLs,
-robots, soft 404, images),
+limits, null vs empty), [../pitfalls/frontend.md](../pitfalls/frontend.md) (metadata,
+sitemap, canonical URLs, robots, soft 404, images),
 [../pitfalls/ci-testing.md](../pitfalls/ci-testing.md) (validation that cannot fail
 silently), [../pitfalls/docs-process.md](../pitfalls/docs-process.md) (editing guide kept
 current), [../pitfalls/remote-workflow.md](../pitfalls/remote-workflow.md) (several

@@ -89,7 +89,7 @@ Entries use `stack: any` because the concern applies to every stack.
 - symptom: the protection-bypass value appears in requests to analytics, font or API hosts
 - cause: the secret was put in `extraHTTPHeaders`, which applies to every request the browser makes
 - rule: Add the bypass header in a route handler only for requests to the app's own origin, keep the value in a CI secret, and never print it.
-- check: `rg -n "extraHTTPHeaders" playwright.config.* e2e` finds nothing; a test with a third-party request shows no bypass header on it
+- check: grep: playwright-extra-headers; no `extraHTTPHeaders` in `playwright.config.*` or `e2e/`; the header is added only for the app's origin
 - source: https://playwright.dev/docs/api/class-browser#browser-new-context-option-extra-http-headers
 
 ### WCM-E2E-012 · E2E calls the real model or third-party APIs

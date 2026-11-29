@@ -216,7 +216,7 @@ storage. Entry format: see `CONTRIBUTING.md`.
 - symptom: a user grants themselves a role by editing their profile metadata
 - cause: a policy reads user-editable metadata from the JWT
 - rule: Base policies on the verified user ID and on server-controlled tables or claims, never on user-editable metadata.
-- check: `rg -n "user_metadata" supabase/migrations` prints nothing in policies
+- check: grep: supabase-user-metadata; no `user_metadata` in `supabase/migrations`
 - source: WCS-01 §3.4
 
 ### WC-DATA-028 · Views and functions bypass row-level security
@@ -248,7 +248,7 @@ storage. Entry format: see `CONTRIBUTING.md`.
 - symptom: input containing quotes changes the query
 - cause: template literals or concatenation used to build SQL
 - rule: Use parameterised queries (`prepare(...).bind(...)` or the driver's placeholders) for every value, and validate input with a schema first.
-- check: `rg -n "(prepare|query|execute|raw)\(\s*\`[^\`]*\$\{" src` prints nothing
+- check: grep: sql-interpolation; no `prepare|query|execute|raw(` or `$queryRawUnsafe(` called with a template literal containing `${`
 - source: WCS-01 §3.4
 
 ### WC-DATA-032 · Row-by-row writes hit platform limits

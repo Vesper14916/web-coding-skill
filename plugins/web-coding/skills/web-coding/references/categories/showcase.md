@@ -155,7 +155,7 @@ in `state.md`, and re-enter the first phase the new category adds (see
 ## Pitfalls to load
 
 ```
-node <this-skill>/scripts/pitfalls.mjs query --category showcase --phase <P> --stack nextjs,vercel .web-coding
+node .agents/skills/web-coding/scripts/pitfalls.mjs query --category showcase --phase <P> --stack nextjs,vercel .web-coding
 ```
 
 Topics that matter most: [../pitfalls/frontend.md](../pitfalls/frontend.md) (images,

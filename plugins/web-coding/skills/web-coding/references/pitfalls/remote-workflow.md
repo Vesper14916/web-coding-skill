@@ -161,7 +161,7 @@ current Claude Code and GitHub docs. Entry format: see `CONTRIBUTING.md`.
 - symptom: the agent reads `.env`, runs `rm -rf` or a database reset despite "never do this" in the instructions
 - cause: natural-language rules compete with other context and are not enforced
 - rule: Enforce must-never rules with permission deny lists, hooks and CI gates; keep instruction files for guidance.
-- check: `.claude/settings.json` contains deny rules or a PreToolUse hook for each red-line command listed in the instructions
+- check: grep: guard-hook; `.claude/settings.json` wires the PreToolUse guard that blocks pushes to `main` and force pushes, and the hook file exists
 - source: WCS-03 §A.4 · WCS-03 §A.8 · research 02 C6
 
 ### WC-REM-021 · Agent can reach production with destructive rights

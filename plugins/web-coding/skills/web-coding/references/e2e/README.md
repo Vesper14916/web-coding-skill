@@ -6,7 +6,7 @@ container already has, against a server started in the same command or against t
 deployed preview, and CI is the referee. Screenshots are the agent's evidence; the user's
 click-through on the preview is the approval.
 
-Read this in P1 (smoke e2e, gate G-P1-04), when P2 adds flows that hit the server, and in
+Read this in P1b (smoke e2e, gate G-P1B-04), when P2 adds flows that hit the server, and in
 P4 (smoke against production, gate G-P4-02). Ideas adapted from Anthropic's `webapp-testing`
 skill (Apache-2.0), rewritten for cloud sessions and TypeScript.
 
@@ -149,11 +149,11 @@ secrets; the preview job needs only the bypass secret.
 ## 9. Gate items for headless e2e
 
 Add these to `## Gate progress` in `.web-coding/state.md` when the phase starts. They back
-G-P1-04 and G-P4-02; they do not replace them.
+G-P1B-04 and G-P4-02; they do not replace them.
 
-- [ ] **G-P1-E2E-01** (CI) The smoke spec lists every page in `SPEC.md` plus the missing-page route, and runs in the phone and desktop projects.
-- [ ] **G-P1-E2E-02** (agent) A deliberate `console.error`, a missing asset and an unmocked external request each made the smoke spec fail (results in the PR description).
-- [ ] **G-P1-E2E-03** (CI) The e2e job passes with no secrets in its environment and uploads the report and screenshots.
-- [ ] **G-P1-E2E-04** (agent, user, preview) Phone and desktop screenshots were shared and the user confirmed the pages on the preview URL.
+- [ ] **G-P1B-E2E-01** (CI) The smoke spec lists every page in `SPEC.md` plus the missing-page route, and runs in the phone and desktop projects.
+- [ ] **G-P1B-E2E-02** (reviewer) A deliberate `console.error`, a missing asset and an unmocked external request each made the smoke spec fail (results in the PR description).
+- [ ] **G-P1B-E2E-03** (CI) The e2e job passes with no secrets in its environment and uploads the report and screenshots.
+- [ ] **G-P1B-E2E-04** (owner, preview) The owner looked at the pages on a phone and a desktop on the preview URL and they look right (screenshots from the CI artifact may help).
 - [ ] **G-P2-E2E-01** (CI) Every server-side external dependency has a mock mode used by e2e, and a unit test shows mock mode refuses to start in a production deployment.
-- [ ] **G-P4-E2E-01** (CI, agent) The smoke spec passed against the preview of the release commit and against the production URL.
+- [ ] **G-P4-E2E-01** (CI) The smoke spec passed against the preview of the release commit and against the production URL.

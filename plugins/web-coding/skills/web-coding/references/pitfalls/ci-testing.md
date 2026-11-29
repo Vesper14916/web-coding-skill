@@ -24,7 +24,7 @@ of "done": it must run exactly what the agent runs. Entry format: see `CONTRIBUT
 - symptom: a fork PR can read repository secrets or run commands through a crafted title or branch name
 - cause: `pull_request_target` checking out and running PR code; `${{ github.event.* }}` interpolated directly into `run:`
 - rule: Use `pull_request` for anything that runs PR code, and pass event fields to scripts through `env:` variables instead of interpolating them into `run:`.
-- check: `rg -n "pull_request_target" .github/workflows` reviewed; `rg -nU 'run:[^\n]*(\n\s+[^\n]*)*\$\{\{\s*github\.event' .github/workflows` prints nothing
+- check: grep: no-pull-request-target, workflow-run-injection; no `pull_request_target` trigger and no `${{ github.event.* }}` or `github.head_ref` inside `run:` or `script:` blocks
 - source: user guide e1 · user guide rule 12
 
 ### WC-CI-004 · Third-party actions referenced by mutable tags

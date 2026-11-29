@@ -31,7 +31,7 @@ below). Review one commit; findings on a moving branch go stale.
    node <skill-dir>/scripts/pitfalls.mjs query --category <c> --stack <s1,s2> .web-coding
    ```
 
-   Add each active module's `references/` directory. Use `--severity P0,P1 --format full`
+   Use `--severity P0,P1 --format full`
    for the first pass, then the rest as a list.
 2. Add the [pre-launch checklist](#pre-launch-checklist) below.
 3. Add the project's own invariants: every rule in `SPEC.md`, `AGENTS.md` and the data
@@ -133,7 +133,10 @@ For a large site, run reviewers as subagents with **disjoint areas**, then merge
    reviewer one or two areas, its slice of the checklist, and a block of IDs
    (`SEC-01…SEC-49` for one reviewer only) so IDs never collide.
 2. Reviewers only read and report; they do not edit code. Each returns rows in the ledger
-   format with evidence (file, line, failing check output).
+   format with evidence (file, line, failing check output). In Claude Code use the
+   read-only plugin agent `web-coding:reviewer` (`agents/reviewer.md` at the plugin root),
+   giving it its checklist slice and the path of a diff or file list; other agents run the
+   same prompt in a fresh session.
 3. **Merge step** (lead agent): deduplicate findings that two reviewers reached from
    different sides (keep one row, note the other ID as an erratum), check cross-area
    issues no single reviewer owned (a client call to an unprotected route, a doc

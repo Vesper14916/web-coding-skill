@@ -92,7 +92,7 @@ visible on the preview. Everything here must be rebuildable from the repository 
 ## Pitfalls to load
 
 ```
-node <this-skill>/scripts/pitfalls.mjs query --category <c> --phase P3 --stack <s1,s2> .web-coding
+node .agents/skills/web-coding/scripts/pitfalls.mjs query --category <c> --phase P3 --stack <s1,s2> .web-coding
 ```
 
 Migrations are the strict zone: add `--files <changed paths>` and rerun with `--all` if

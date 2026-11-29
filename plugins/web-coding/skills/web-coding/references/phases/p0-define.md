@@ -27,20 +27,27 @@ people would otherwise make incompatibly are written down, not when every field 
    stack. Traits decide which rules apply; there are no modifiers. Tell the owner the
    decision in three plain lines (what kind of site, what it keeps and who writes it, what
    it is built with) and ask for a yes.
-2. **Initialise the state.** Copy the templates listed in `SKILL.md` section 3.3, plus:
+2. **Initialise.** First copy this whole skill directory into the project at
+   `.agents/skills/web-coding/` (skip it if the skill already runs from there); every agent
+   finds it through `AGENTS.md`, and every command below runs from that copy. Then copy the
+   templates listed in `SKILL.md` section 3.3, plus:
 
-   | Source (in this skill) | Destination |
-   |---|---|
-   | `assets/templates/guard-push.sh.tmpl` | `.claude/hooks/guard-push.sh` (executable) |
-   | `assets/templates/main-guard.yml.tmpl` | `.github/workflows/main-guard.yml` |
-   | `assets/templates/verify-skill.md.tmpl` | `.claude/skills/verify/SKILL.md` |
-   | `scripts/wc-check.mjs` | `scripts/wc-check.mjs` |
+   | Source (in the skill) | Destination | For |
+   |---|---|---|
+   | `assets/templates/main-guard.yml.tmpl` | `.github/workflows/main-guard.yml` | every agent |
+   | `assets/templates/guard-push.sh.tmpl` | `.claude/hooks/guard-push.sh` (executable) | Claude Code only, optional |
+   | `assets/templates/verify-skill.md.tmpl` | `.claude/skills/verify/SKILL.md` | Claude Code only, optional |
+
+   `wc-check` is not copied: CI and the `verify` skill run
+   `node .agents/skills/web-coding/scripts/wc-check.mjs` from the skill copy. The Claude
+   settings, the session-start hook, the guard hook and the `verify` skill are Claude Code
+   extras; the `main` detection job in CI protects every agent.
 
    Fill `.web-coding/state.md`: `category`, `profile`, `traits`, `persistence`, `stack`,
-   `execution`, `phase: P0`, `contract-version: "0"`, and `plugin-version` from this
-   plugin's `.claude-plugin/plugin.json`. Write the reasons under `## Routing decision`.
-   Replace every `{{…}}` placeholder; `grep -rn '{{' .` prints nothing before the first
-   commit.
+   `execution`, `phase: P0`, `contract-version: "0"`, and `plugin-version` (the
+   `web-coding-version` value in the skill's `SKILL.md` frontmatter). Write the reasons
+   under `## Routing decision`. Replace every `{{…}}` placeholder; `grep -rn '{{' .`
+   prints nothing before the first commit.
 3. **Interview, then write `SPEC.md`** from
    [../../assets/templates/SPEC.md](../../assets/templates/SPEC.md), **in the owner's
    language**. Ask until you could fill it: goal, who uses it, pages, acceptance criteria,
@@ -114,10 +121,10 @@ people would otherwise make incompatibly are written down, not when every field 
     - **public repository, or GitHub Pro or higher**: a ruleset on `main` that requires the
       CI check and a PR, and blocks force pushes and deletion;
     - **private repository on GitHub Free** (the owner's case today): rulesets are not
-      available, so rely on three layers: the guard hook (`.claude/hooks/guard-push.sh`,
-      registered as a PreToolUse hook by the settings template), the rule in `AGENTS.md`,
-      and the detection job (`.github/workflows/main-guard.yml`) that fails when a commit
-      on `main` did not come from a PR.
+      available, so rely on the detection job (`.github/workflows/main-guard.yml`, every
+      agent) that fails when a commit on `main` did not come from a PR, the rule in
+      `AGENTS.md`, and for Claude Code the guard hook (`.claude/hooks/guard-push.sh`,
+      registered as a PreToolUse hook by the settings template).
 13. **List services and hosts.** Under `## Decisions`: every service (Vercel, Supabase, AI
     provider, error tracking), the hosts the cloud environment must allow, and the env var
     names each needs. `.env.example` gets the names, never values. Ask for host access and
@@ -127,9 +134,9 @@ people would otherwise make incompatibly are written down, not when every field 
     `## Decisions` and ask the owner. Nothing is installed without the owner's yes; without
     the helper, use the built-in guidance.
 15. **Open the P0 PR** (`P0: define`). Run
-    `node <this-skill>/scripts/check-state.mjs` and `npm run check`, write the diff to a
-    file (`git diff origin/main...HEAD > /tmp/p0.diff`), and hand the gate checklist and the
-    diff path to the reviewer. Collect the owner's answers and the CI result, then set the
+    `node .agents/skills/web-coding/scripts/check-state.mjs` and `npm run check`, write the
+    diff to a file (`git diff origin/main...HEAD > /tmp/p0.diff`), and hand the gate
+    checklist and the diff path to the reviewer. Collect the owner's answers and the CI result, then set the
     gate items with who verified each.
 
 Reorders:
@@ -150,15 +157,16 @@ Reorders:
 - Contract module: strict zod schemas, `CONTRACT_VERSION`, valid and invalid fixtures,
   contract tests.
 - DAL interface in `server/dal/` with the fixture implementation; layer lint rule.
-- Walking skeleton: templates copied, guard hook, detection job, `verify` skill,
-  `wc-check`, `npm run check`, CI green, preview URL on the P0 PR.
+- Walking skeleton: the skill copy in `.agents/skills/web-coding/`, templates copied,
+  detection job (plus the Claude Code extras if used), `npm run check` and `wc-check` in
+  CI, CI green, preview URL on the P0 PR.
 
 ## Pitfalls to load
 
 Run before starting and again before the P0 PR (add `--files <changed paths>` then):
 
 ```
-node <this-skill>/scripts/pitfalls.mjs query --category <c> --phase P0 --stack <s1,s2> .web-coding
+node .agents/skills/web-coding/scripts/pitfalls.mjs query --category <c> --phase P0 --stack <s1,s2> .web-coding
 ```
 
 Topics that matter most here:
@@ -209,11 +217,11 @@ Topics that matter most here:
 - [ ] **G-P0-04** (reviewer) The data model names, for every entity, who may read it and who may write it, and lists its invariants.
 - [ ] **G-P0-05** (CI) Contract tests pass: every valid fixture parses and every invalid fixture is rejected.
 - [ ] **G-P0-06** (reviewer) Optional helper skills, if any, are named under `## Decisions` by their fully qualified `plugin:skill` names with the owner's answer; the settings file enables nothing that is not recorded there.
-- [ ] **G-P0-07** (CI) `scripts/wc-check.mjs` runs inside `npm run check` and passes.
+- [ ] **G-P0-07** (CI) `node .agents/skills/web-coding/scripts/wc-check.mjs` runs in CI on the P0 PR and passes; the skill copy is committed at `.agents/skills/web-coding/`.
 - [ ] **G-P0-08** (CI, reviewer) `npm ci && npm run check` is green on the P0 PR and on `main` after merge, and the CI workflow runs exactly the `check` script.
 - [ ] **G-P0-09** (reviewer, one-way) `.env.example` names every planned env var with no values; no value of a secret appears anywhere in the diff; required hosts and services are listed under `## Decisions`.
 - [ ] **G-P0-10** (CI, owner, preview) The Vercel deployment check on the P0 PR succeeded, and you opened the preview link on your phone.
-- [ ] **G-P0-11** (CI, reviewer) `main` is protected as recorded under `## Decisions`: a ruleset (public repository or GitHub Pro), or on private GitHub Free the guard hook registered in `.claude/settings.json`, the `AGENTS.md` rule, and `main-guard.yml` green on the merge of the P0 PR.
+- [ ] **G-P0-11** (CI, reviewer) `main` is protected as recorded under `## Decisions`: a ruleset (public repository or GitHub Pro), or on private GitHub Free `main-guard.yml` green on the merge of the P0 PR and the `AGENTS.md` rule (plus, for Claude Code, the guard hook registered in `.claude/settings.json`).
 - [ ] **G-P0-12** (CI, reviewer, one-way) L3–L4 only: the first migration, the permission matrix and the generated types are committed; CI regenerates the types without a diff; the zod contract's types match the generated row types (type test).
 - [ ] **G-P0-13** (CI, reviewer) The DAL interface exists in `server/dal/` with a fixture implementation; the skeleton page reads through it from a Server Component; the layer lint rule fails on a sample `ui/` file that imports `server/`.
 - [ ] **G-P0-14** (owner) L3 or higher on Supabase's free plan: you heard in plain words that the free database can pause when unused and keeps no automatic backups, and you agreed to the export the site will add.

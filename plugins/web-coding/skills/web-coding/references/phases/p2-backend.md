@@ -103,7 +103,7 @@ gate runs after P1b.
 ## Pitfalls to load
 
 ```
-node <this-skill>/scripts/pitfalls.mjs query --category <c> --phase P2 --stack <s1,s2> .web-coding
+node .agents/skills/web-coding/scripts/pitfalls.mjs query --category <c> --phase P2 --stack <s1,s2> .web-coding
 ```
 
 Add `--files <changed paths>` before each PR; auth and the contract are the strict zone,

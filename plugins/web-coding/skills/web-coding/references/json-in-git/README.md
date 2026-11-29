@@ -98,9 +98,9 @@ Add these to `## Gate progress` in `.web-coding/state.md` when the phase starts:
 
 - [ ] **G-P3-JIG-01** (CI) `npm run build` runs `validate` first, and a broken fixture makes it fail.
 - [ ] **G-P3-JIG-02** (CI) The append-only check runs in `npm run check` against the PR base, and fails on an edited history record.
-- [ ] **G-P3-JIG-03** (agent) Every data file is mapped to a schema; the size budget and the secret scan are in the validator.
-- [ ] **G-P3-JIG-04** (agent) `data/README.md` states what may go in, the size budget, the writers and how changes reach the site.
-- [ ] **G-P2-JIG-01** (agent, preview) If a server route writes data: a write on the preview produced one commit, a replayed request with the same idempotency key produced none, and the token is set for Production only.
+- [ ] **G-P3-JIG-03** (reviewer) Every data file is mapped to a schema; the size budget and the secret scan are in the validator.
+- [ ] **G-P3-JIG-04** (reviewer) `data/README.md` states what may go in, the size budget, the writers and how changes reach the site.
+- [ ] **G-P2-JIG-01** (CI, reviewer, preview, one-way) If a server route writes data: a write on the preview produced one commit, a replayed request with the same idempotency key produced none, and the token is set for Production only.
 
 ## 7. When to step up
 

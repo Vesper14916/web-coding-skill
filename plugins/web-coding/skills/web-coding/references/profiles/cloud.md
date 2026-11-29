@@ -34,8 +34,10 @@ Check current docs for the platform's resources, timeouts and preinstalled tools
   403. Use the session's GitHub tools or REST (`gh api repos/<owner>/<repo>/pulls`).
 - The proxy may refuse deleting branches and pushing tags. Do not plan on tags (record
   versions in files instead).
-- The proxy does not stop pushes to `main`; branch protection on `main` is the only hard
-  stop. Confirm it exists in P0 (G-P0-11).
+- The proxy does not stop pushes to `main`. On a public repository (or GitHub Pro) a ruleset
+  is the hard stop; on a private repository with GitHub Free, the guard hook (Claude Code),
+  the `AGENTS.md` rule and the `main-guard` CI job take its place. Record which in P0
+  (G-P0-11).
 - Editing workflow files can need extra permission on the GitHub connection. If a push of
   `.github/workflows/` is refused, tell the user which permission is missing.
 - A push that fails with 403 mid-session usually means the GitHub App is not installed for

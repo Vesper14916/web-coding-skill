@@ -1,70 +1,76 @@
 # SPEC — {{project-name}}
 
-Status: draft · Contract version: 0 · Last confirmed by the user: YYYY-MM-DD
+> **Write this file in the owner's language**, headings included. Fill each section from
+> the interview, replace every prompt in italics with the answer, and delete this note.
+> Keep it plain: the owner reads and confirms it. Stack choices belong in
+> `.web-coding/state.md`, not here.
 
-This file says *what* the site does and *why*. It does not choose libraries; the stack is
-recorded in `.web-coding/state.md`. When this file and the code disagree, fix one of them in
-the same PR.
+Status: draft · Contract version: 0 · Acceptance criteria confirmed by the owner on: YYYY-MM-DD
 
 ## 1. Goal
 
-One or two sentences: what the site is for and what success looks like.
+_One or two sentences: what the site is for, and what success looks like for the owner._
 
-## 2. Users
+## 2. Who uses it
 
-| User | What they come to do | How often | Signed in? |
+| Who | What they come to do | How often | Do they sign in? |
 |---|---|---|---|
 | | | | |
 
 ## 3. Pages
 
-| Route | Purpose | Main content or action | Data it reads | Data it writes |
-|---|---|---|---|---|
-| `/` | | | | |
+| Page (address) | What it is for | Main thing to do there |
+|---|---|---|
+| `/` | | |
 
-Every page has an empty state, a loading state and an error state, and works at phone width.
+_Every page works on a phone and shows something sensible while loading, when empty and
+when something goes wrong._
 
 ## 4. Acceptance criteria
 
-Numbered, testable, one behaviour each. Use the forms below; error paths use `IF … THEN`.
+_Numbered, one behaviour each, written so the owner can say yes or no on the preview.
+Include what happens when something goes wrong._
 
-- `WHEN <event>, THE SITE SHALL <response>.`
-- `WHILE <state>, THE SITE SHALL <behaviour>.`
-- `IF <unwanted condition>, THEN THE SITE SHALL <response>.`
-- `THE SITE SHALL <always-true property>.`
-
-| ID | Criterion | Checked by | Confirmed |
+| ID | When … | The site … | Confirmed |
 |---|---|---|---|
-| AC-01 | WHEN … , THE SITE SHALL … | user, preview | [ ] |
-| AC-02 | IF … , THEN THE SITE SHALL … | test | [ ] |
+| AC-01 | | | [ ] |
+| AC-02 | | | [ ] |
 
 ## 5. Non-goals
 
-Things this project will deliberately not do (now). Listing them prevents scope creep.
+_What this site deliberately does not do (for now). Listing them prevents scope creep._
 
 - 
 
-## 6. Data model summary
+## 6. Data
 
-One page at most. For each entity: what it is, its key fields, who may read it, who may
-write it, and the invariants that must always hold.
+_What is stored, who writes it, who may see it. "Nothing is stored" is a valid answer._
 
-| Entity | Key fields | Read by | Written by | Invariants |
-|---|---|---|---|---|
-| | | | | |
+| What | Who writes it | Who may see it | Rules that always hold |
+|---|---|---|---|
+| | | | |
 
-Relationships: —
+_Which records may never be changed or deleted once written:_ —
 
-History rules (which records are append-only, which may be edited): —
+## 7. Taste notes
 
-Persistence level (L0–L4) and storage: see `.web-coding/state.md`.
+_Sites, apps, objects or words the owner likes or dislikes for the look and feel (layout,
+colour, type, density, tone), in their own words. Add to this after every round of
+feedback._
 
-## 7. Contract
+- Likes:
+- Dislikes:
 
-- Schemas (single source of truth): `{{contract-path, e.g. core/contract/schema.ts}}`
-- Fixtures (valid and invalid examples): `{{fixtures-path, e.g. tests/fixtures/}}`
-- Data files, if any: `{{data-dir}}`
-- Contract change log: below, newest last.
+## 8. Open questions
+
+- 
+
+## Contract log
+
+_Technical record for agents; the schemas in the code are the authority._
+
+- Schemas: `{{contract-path, e.g. core/contract/}}` · Fixtures: `{{fixtures-path}}` · DAL:
+  `server/dal/`
 
 | Version | Date | Change | Why |
 |---|---|---|---|

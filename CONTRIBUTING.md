@@ -17,7 +17,7 @@ All paths below are relative to `plugins/web-coding/skills/web-coding/`.
 |---|---|---|
 | `SKILL.md` | Entry point: state → route → phase table → hard rules → load index | ≤ 500 lines |
 | `references/categories/<category>.md` | One file per category (`showcase`, `content`, `utility`, `data-app`, `ai-app`) | ≤ 300 lines |
-| `references/phases/p<N>-<name>.md` | `p0-define`, `p1-frontend`, `p2-backend`, `p3-database`, `p4-launch` | ≤ 300 lines |
+| `references/phases/p<N>-<name>.md` | `p0-define`, `p1a-explore`, `p1b-frontend`, `p2-backend`, `p3-database`, `p4-launch` | ≤ 300 lines |
 | `references/pitfalls/<topic>.md` | Pitfall entries, format below | no limit; grep-friendly |
 | `references/profiles/<profile>.md` | `cloud`, `local` execution profiles | ≤ 200 lines |
 | `references/json-in-git/`, `references/e2e/` | Golden-path topics (storage in git, headless e2e) | ≤ 300 lines per file |
@@ -78,23 +78,36 @@ fields. No other structure inside an entry.
 
 ## Phase files
 
-Each phase file has these sections, in order:
+Files: `p0-define`, `p1a-explore`, `p1b-frontend`, `p2-backend`, `p3-database`,
+`p4-launch` (P5 operate is a short section at the end of `p4-launch`). Each phase file has
+these sections, in order:
 
 1. `## Purpose` — one paragraph.
 2. `## Inputs` — what must exist before starting.
 3. `## Steps` — numbered, imperative.
 4. `## Outputs` — files and artefacts produced.
-5. `## Pitfalls to load` — which topic files and filters (category × phase × stack).
-6. `## Category notes` — how each category trims or reorders this phase.
+5. `## Pitfalls to load` — the query and the topic files that matter most.
+6. `## Category notes` — how each category and trait trims or reorders this phase.
 7. `## Gate` — a checklist; every item has an ID and says who verifies it:
 
    ```markdown
-   - [ ] **G-P1-03** (user, preview) Every page is usable at 375 px wide.
-   - [ ] **G-P1-04** (CI) `npm run check` passes on the PR.
+   - [ ] **G-P1B-03** (owner, preview) You clicked through the preview on your phone and on a computer: each page does what you asked for.
+   - [ ] **G-P1B-04** (CI) The smoke e2e passes at phone and desktop widths against the built site.
+   - [ ] **G-P3-10** (reviewer, one-way) No destructive migration in the same PR as the code that stops using the old shape.
    ```
 
-   Verifiers: `user`, `CI`, `agent`, or a combination. `preview` marks items checked on the
-   preview URL.
+   Verifiers: `CI` (passes on the PR or it is not done), `reviewer` (the read-only
+   reviewer agent, on the checklist and a diff file), `owner` (product questions only, in
+   plain words: does it do what I want, does it look and feel right on phone and desktop on
+   the preview). Combinations are allowed. The builder never verifies an item, so there is
+   no `agent` verifier. `preview` marks items checked on the preview URL. `one-way` marks
+   one-way doors (schema with real data, auth, URL structure, domain, payments, destructive
+   migrations, secrets handling); they are strict.
+8. `## ID changes from earlier versions` — a short old → new table whenever an ID or a
+   verifier changed, so earlier projects can migrate.
+
+Gate IDs: `G-P0-NN`, `G-P1A-NN`, `G-P1B-NN`, `G-P2-NN`, `G-P3-NN`, `G-P4-NN`; category or
+topic items add a tag (`G-P1B-SHOW-01`, `G-P3-JIG-01`). IDs only grow and are never reused.
 
 ## Project state file
 
@@ -104,11 +117,12 @@ parses (string values, no nesting):
 ```yaml
 ---
 web-coding-state: "1"
+plugin-version: "0.2.0"
 category: data-app
 profile: personal-system
-modifiers: ""
+traits: "user-data, auth"
 persistence: L1
-phase: P1
+phase: P1b
 execution: cloud
 stack: "nextjs, json-in-git, vercel"
 contract-version: "0"
@@ -116,8 +130,14 @@ updated: "2026-11-29"
 ---
 ```
 
-Body sections: `## Routing decision`, `## Gate progress` (gate IDs with `[x]`), `## Decisions`
-(dated log), `## Open questions`.
+- `plugin-version`: the `web-coding-version` in the skill's `SKILL.md` frontmatter.
+- `traits`: comma-separated from `auth`, `multi-user`, `user-data`, `ai`, `payments`,
+  `user-content`, `public-seo`. `modifiers` is deprecated (`+commerce` → `payments`,
+  `+community` → `user-content`).
+- `phase`: `P0`, `P1a`, `P1b`, `P2`, `P2-spike`, `P3`, `P4`, `P5`.
+
+Body sections: `## Routing decision`, `## Gate progress` (gate IDs with `[x]`, `[-]` or
+`[ ]`, and who verified each), `## Decisions` (dated log), `## Open questions`.
 
 ## Optional helpers
 

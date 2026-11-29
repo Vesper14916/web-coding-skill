@@ -128,12 +128,13 @@ gets a ruleset; a private repository on GitHub Free relies on the guard hook, th
 
 ## 4. Gates and who verifies
 
-- Each gate item has an ID (`G-P1-03`), a verifier and, for one-way doors, the mark
-  `one-way`: `- [ ] **G-P1-03** (owner, preview) …`.
+- Each gate item has an ID (`G-P1B-03`), a verifier and, for one-way doors, the mark
+  `one-way`: `- [ ] **G-P1B-03** (owner, preview) …`.
 - **CI** verifies automatic items: they pass on the PR or they are not done.
 - **Reviewer** verifies `reviewer` items: the plugin agent `web-coding:reviewer` in Claude
   Code (give it the checklist and the path of a diff file you wrote with
-  `git diff origin/main...HEAD`), or the same prompt in a fresh session elsewhere. Required at
+  `git diff origin/main...HEAD`), or, in other agents, a fresh session given
+  [`references/reviewer.md`](references/reviewer.md) as its instructions. Required at
   every gate sign-off and on PRs that touch strict-zone paths (auth, `proxy.ts` or
   `middleware.ts`, migrations, the contract, `.github/workflows/`). Other PRs need CI only.
 - **Owner** verifies product items only: does it do what I want, does it look and feel right
