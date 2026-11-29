@@ -52,8 +52,8 @@ user's language.
 
 Read [`references/categories/README.md`](references/categories/README.md) for the table of
 categories, modifiers (`+commerce`, `+community`), persistence levels L0–L4 and default
-stacks. Then read the category file if it exists (`references/categories/<category>.md`;
-this release has `data-app.md`).
+stacks. Then read the category file: `references/categories/<category>.md`
+(`showcase`, `content`, `utility`, `data-app`, `ai-app`).
 
 - The deciding question is: **where does the data live, and who writes it?**
 - When unsure, pick the lower category; upgrades are a documented path, not a rewrite.
@@ -109,7 +109,8 @@ For the current phase:
 
 1. **Enter.** Read `references/phases/<phase file>`:
    `p0-define.md`, `p1-frontend.md`, `p2-backend.md`, `p3-database.md`, `p4-launch.md`.
-   Copy its gate items into `state.md` under `## Gate progress` if they are not there.
+   Copy its gate items into `state.md` under `## Gate progress` if they are not there, plus
+   the category's extra items for this phase (IDs like `G-P1-SHOW-01` in the category file).
 2. **Load pitfalls.** Run
    `node <this-skill>/scripts/pitfalls.mjs query --category <c> --phase <P> --stack <s1,s2> .web-coding`
    (the trailing `.web-coding` adds the project's own entries; add each active module's

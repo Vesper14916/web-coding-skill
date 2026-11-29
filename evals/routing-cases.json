@@ -1,0 +1,127 @@
+{
+  "web-coding-evals": "1",
+  "kind": "routing",
+  "notes": "Each case: a user's description of a site and the routing decision the core skill should reach after at most five routing questions. Answers to the questions are assumed to follow the prompt; where the prompt is ambiguous, 'why' says which answer the expected decision assumes and what the skill must ask.",
+  "cases": [
+    {
+      "id": "R-01",
+      "prompt": "I want a simple personal homepage: my name, a short bio, my photo, links to GitHub and LinkedIn. It will barely change.",
+      "expected": { "category": "showcase", "modifiers": [], "persistence": "L0" },
+      "why": "Written once, read by visitors, nothing stored."
+    },
+    {
+      "id": "R-02",
+      "prompt": "帮我做一个作品集网站，展示我做过的 8 个设计项目，底部要有一个联系表单，访客可以给我留言。",
+      "expected": { "category": "showcase", "modifiers": [], "persistence": "L0" },
+      "why": "Boundary: a contact form alone does not add a backend. It posts to a third-party form service; the site keeps no data."
+    },
+    {
+      "id": "R-03",
+      "prompt": "A landing page for my open-source CLI tool with a hero animation, feature list and an install command people can copy.",
+      "expected": { "category": "showcase", "modifiers": [], "persistence": "L0" },
+      "why": "Marketing page; visual quality and performance are the work, no data."
+    },
+    {
+      "id": "R-04",
+      "prompt": "我想写个人博客，大概每周发一篇技术文章，要有标签、RSS 和搜索。",
+      "expected": { "category": "content", "modifiers": [], "persistence": "L1" },
+      "why": "The owner publishes regularly; items share a schema; adding a post must be adding one file."
+    },
+    {
+      "id": "R-05",
+      "prompt": "Blog where readers can leave comments under each post.",
+      "expected": { "category": "content", "modifiers": [], "persistence": "L1" },
+      "why": "Boundary: comments go to a third-party comment embed, so the site stays content. The skill must ask whether own accounts and moderation are wanted; if yes the answer becomes data-app +community L4."
+    },
+    {
+      "id": "R-06",
+      "prompt": "我是博士生，想要一个学术主页：简介、论文列表（带 DOI 和 PDF 链接）、报告和教学经历，论文列表从我的 BibTeX 文件生成。",
+      "expected": { "category": "content", "modifiers": [], "persistence": "L1" },
+      "why": "Academic page: publications are a collection validated by a schema, converted from a citation file at build time."
+    },
+    {
+      "id": "R-07",
+      "prompt": "Documentation site for our library, versioned docs, code samples, full-text search.",
+      "expected": { "category": "content", "modifiers": [], "persistence": "L1" },
+      "why": "Docs are content in git; search is a static index built at build time."
+    },
+    {
+      "id": "R-08",
+      "prompt": "A mortgage calculator: enter price, down payment, rate and years, see the monthly payment and an amortisation table.",
+      "expected": { "category": "utility", "modifiers": [], "persistence": "L0" },
+      "why": "Input → process → output, nothing saved; logic needs unit tests in P1."
+    },
+    {
+      "id": "R-09",
+      "prompt": "做一个单位换算计算器，要能保存我最近的计算历史，下次打开还在。",
+      "expected": { "category": "utility", "modifiers": [], "persistence": "L2" },
+      "why": "Boundary: history on the same device fits browser storage with export and import. The skill must ask whether history must follow the user to another device; if yes it becomes data-app."
+    },
+    {
+      "id": "R-10",
+      "prompt": "A pomodoro timer and to-do list that works offline on my laptop, nobody else uses it.",
+      "expected": { "category": "utility", "modifiers": [], "persistence": "L2" },
+      "why": "One device, offline, browser storage; no sync requested."
+    },
+    {
+      "id": "R-11",
+      "prompt": "我想做一个个人科研进度追踪系统：记录每个实验、每天的进展和待解决的问题，主要由我的 AI 助手帮我更新，只有我自己看，手机上也要能看。",
+      "expected": { "category": "data-app", "modifiers": [], "profile": "personal-system", "persistence": "L1" },
+      "why": "Structured records with statuses and history, written by agents, one user: data-app personal-system, JSON-in-git first with an access gate."
+    },
+    {
+      "id": "R-12",
+      "prompt": "A reading log where I add books from my phone through the site and immediately see them in my stats.",
+      "expected": { "category": "data-app", "modifiers": [], "profile": "personal-system", "persistence": "L3" },
+      "why": "Single user, but writes from the site with read-your-own-writes are a step-up signal from JSON-in-git to a server database."
+    },
+    {
+      "id": "R-13",
+      "prompt": "Booking site for my yoga studio: clients create an account, see open classes, book and cancel; I see all bookings.",
+      "expected": { "category": "data-app", "modifiers": [], "profile": "multi-user", "persistence": "L4" },
+      "why": "Accounts and different people seeing different data: multi-user with row-level security. Payment was not mentioned; the skill asks question 5."
+    },
+    {
+      "id": "R-14",
+      "prompt": "做一个小论坛，用户可以注册、发帖、回复、点赞，我需要能删帖和封号。",
+      "expected": { "category": "data-app", "modifiers": ["+community"], "profile": "multi-user", "persistence": "L4" },
+      "why": "User-generated content from many people forces data-app +community at L4 with moderation, reporting and abuse limits."
+    },
+    {
+      "id": "R-15",
+      "prompt": "An online shop for my handmade ceramics, about 30 products, customers pay by card and I ship.",
+      "expected": { "category": "content", "modifiers": ["+commerce"], "persistence": "L1" },
+      "why": "Products are a small collection the owner maintains; payment through a hosted checkout adds +commerce, not a backend. Never GitHub Pages. If customer accounts or stock tracking are required, re-route to data-app +commerce."
+    },
+    {
+      "id": "R-16",
+      "prompt": "我有几百篇自己的论文和笔记 PDF，想要一个网站可以跟它们对话，问问题时给出出处，只有我自己用。",
+      "expected": { "category": "ai-app", "modifiers": [], "persistence": "L3" },
+      "why": "Chat over own documents: the model's answer is the value. Single user, documents and embeddings stored server-side behind an access gate."
+    },
+    {
+      "id": "R-17",
+      "prompt": "A tool where you paste a job description and your CV and it writes a tailored cover letter. No login, nothing saved.",
+      "expected": { "category": "ai-app", "modifiers": [], "persistence": "L0" },
+      "why": "Stateless generation, but the key must stay server-side and per-client limits and a cost ceiling apply; P2 spike first."
+    },
+    {
+      "id": "R-18",
+      "prompt": "Dashboard of my team's sales data from a CSV export, with charts and filters, plus a button that writes an AI summary of the week.",
+      "expected": { "category": "data-app", "modifiers": [], "persistence": "L3" },
+      "why": "Boundary: without the AI summary the dashboard is still useful, so it is a data-app with an AI feature. Data already exists, so data-model-first reorder. The owner imports the data and the team only reads the same view behind one gate, so L3; the skill asks whether different people see different things (if yes, profile multi-user at L4)."
+    },
+    {
+      "id": "R-19",
+      "prompt": "我想做个网站，放点自己的东西。",
+      "expected": { "category": "showcase", "modifiers": [], "persistence": "L0" },
+      "why": "Deliberately vague. The skill must ask the routing questions; with 'not sure' answers it picks the lowest category and level, and records the upgrade path to content."
+    },
+    {
+      "id": "R-20",
+      "prompt": "A site for my research group: member profiles, a news section we post to every couple of weeks, a publications page, and a private area where members share drafts.",
+      "expected": { "category": "data-app", "modifiers": [], "profile": "multi-user", "persistence": "L4" },
+      "why": "Ambiguous mix: the public part is content, but a private area with per-member access decides the category. The skill should propose data-app L4 with the public pages as content, or offer to launch the content part first and add the private area as an upgrade."
+    }
+  ]
+}

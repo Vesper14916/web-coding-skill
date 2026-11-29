@@ -12,7 +12,7 @@ writes it?**
 | **content** | Blog, docs, academic page, knowledge base | Astro Content Collections, content in git | L1 | P0 (content schema) → P1 → P4 |
 | **utility** | Calculator, converter, single-page tool | Vite + React + TypeScript, browser storage | L0 or L2 | P0 → P1 (+ logic unit tests) → P4 |
 | **data-app** | Dashboard, personal system, CRUD app | Next.js + zod contract; storage steps up: JSON-in-git → SQLite/D1 → Supabase | L1 to L4 | P0 → P1 → P2 → P3 → P4 |
-| **ai-app** | Chat, document Q&A, generation tool | Next.js, keys server-side only | L3 or L4 when it stores anything | P0 → P2 spike → P1 → P2 → P3 → P4 |
+| **ai-app** | Chat, document Q&A, generation tool | Next.js, keys server-side only | L0 when stateless; L2 to L4 when it stores anything | P0 → P2 spike → P1 → P2 → P3 → P4 |
 
 Stacks are defaults, not requirements. A module in `.web-coding/modules.json` may replace
 any of them (see [../modules.md](../modules.md)). Check current docs for framework versions.
@@ -114,11 +114,13 @@ Upgrades are a documented path, not a rewrite. Each step adds one phase or one l
 Record each upgrade under `## Decisions` in `state.md` with the date and the trigger, change
 `category:` and `persistence:`, and re-enter the first phase the new category adds.
 
-## Category files in this release
+## Category files
 
-Only [data-app.md](data-app.md) has a detailed file in this release. Files for showcase,
-content, utility and ai-app arrive in the next milestone. Until then, use the table row
-above plus the "Category notes" section of each phase file:
-[p0-define.md](../phases/p0-define.md), [p1-frontend.md](../phases/p1-frontend.md),
+Each category has a detailed file: [showcase.md](showcase.md), [content.md](content.md),
+[utility.md](utility.md), [data-app.md](data-app.md), [ai-app.md](ai-app.md). Each covers
+what belongs in the category and the boundary cases, default stack and alternatives,
+persistence, what each phase means there, gate additions, upgrade path, modifiers and the
+pitfall query. The "Category notes" section of each phase file summarises the same
+trimming: [p0-define.md](../phases/p0-define.md), [p1-frontend.md](../phases/p1-frontend.md),
 [p2-backend.md](../phases/p2-backend.md), [p3-database.md](../phases/p3-database.md),
 [p4-launch.md](../phases/p4-launch.md).
