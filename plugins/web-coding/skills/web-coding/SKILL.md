@@ -1,6 +1,7 @@
 ---
 name: web-coding
 description: Plans and drives a website or web app built by an AI coding agent, from idea to launch. Routes the project into a category (showcase, content, utility, data-app, ai-app), walks it through gated phases (define, frontend, backend, database, launch), loads the matching pitfall checklist before work and before each PR, and hands specialised slots to installed module skills. Use when starting a new site or web app, continuing one that has a .web-coding/ folder, deciding a stack or data storage for a site, preparing a site PR or launch, or running a full-stack review.
+license: MIT
 metadata:
   web-coding-core: "1"
 ---

@@ -1,6 +1,7 @@
 ---
 name: wc-data-json-in-git
 description: Stores a site's data as JSON or JSONL files in the git repository, with a zod contract as the single source of truth, validation before every build, append-only checks on history, and safe commit-based writes. Use when a web-coding project's stack lists json-in-git, when a data-app or personal system keeps its records in the repository, when agents, scripts or a voice assistant write data by committing, or when deciding whether such a site should move to SQLite, D1 or Supabase.
+license: MIT
 metadata:
   web-coding-module: "1"
   web-coding-slots: "stack:json-in-git, phase:P2, phase:P3"

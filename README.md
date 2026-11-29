@@ -5,4 +5,6 @@ It routes a new site into a category, walks it through gated phases
 (define → frontend → backend → database → launch), and applies a reusable pitfall and
 review knowledge base drawn from real projects.
 
-Status: planning. See [`PLAN.md`](PLAN.md).
+Status: M1 in progress. See [`PLAN.md`](PLAN.md) and [`docs/PROGRESS.md`](docs/PROGRESS.md).
+
+Licence: MIT.
