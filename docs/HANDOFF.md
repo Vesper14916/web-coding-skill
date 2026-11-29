@@ -1,6 +1,6 @@
 # Handoff (read this first in every resumed session)
 
-Updated: 2026-11-29T21:50Z. Owner instructions (Drive file "personal website plan md(claude look at here).md",
+Updated: 2026-11-29T22:15Z. **All agent work is done; what remains needs the owner** (below). The heartbeat task is disabled. Owner instructions (Drive file "personal website plan md(claude look at here).md",
 2026-11-29): build "The Reality Rift" personal site as the first project of this skill; the owner
 delegates **every decision and gate** to the agent ("do not stop to ask for approval"); subagents
 only with model `haiku`, main work serial; on usage limits schedule a follow-up; near the limit
@@ -30,3 +30,13 @@ items below are done.
 ## Decisions taken for the owner
 
 Recorded in `sites/reality-rift/.web-coding/state.md` under `## Decisions`.
+
+## Waiting on the owner
+
+1. Reality Rift launch: import the repository in Vercel (root `sites/reality-rift`, or split it
+   into its own repository first), connect a domain, do the privacy review in the site README,
+   then turn on indexing. P4 items G-P4-01/02/05/06 close after that; G-P4-04/09/10 need a
+   reviewer run on the final README and retro.
+2. Re-check the items decided for the owner (list in the site's `state.md` → Open questions).
+3. Test the skill in a second agent (Antigravity): open the site folder, ask it to continue
+   the project, and see whether it follows `AGENTS.md` and `.agents/skills/web-coding/`.
