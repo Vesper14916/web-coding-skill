@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      SKILL_DIR: plugins/web-coding/skills/web-coding
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Lint pitfall base (core and modules)
+        run: node "$SKILL_DIR/scripts/pitfalls.mjs" lint "$SKILL_DIR/references/pitfalls" plugins/wc-data-json-in-git/skills/wc-data-json-in-git/references
+
+      - name: Check the state template
+        run: |
+          tmp=$(mktemp -d)
+          mkdir -p "$tmp/.web-coding"
+          cp "$SKILL_DIR/assets/templates/state.md" "$tmp/.web-coding/state.md"
+          cp "$SKILL_DIR/assets/templates/modules.json" "$tmp/.web-coding/modules.json"
+          (cd "$tmp" && node "$GITHUB_WORKSPACE/$SKILL_DIR/scripts/check-state.mjs")
+
+      - name: Validate skills against the Agent Skills spec
+        run: |
+          for d in plugins/*/skills/*/; do
+            uvx --from "git+https://github.com/agentskills/agentskills#subdirectory=skills-ref" skills-ref validate "$d"
+          done
+
+      - name: SKILL.md size limit (500 lines)
+        run: |
+          fail=0
+          for f in plugins/*/skills/*/SKILL.md; do
+            n=$(wc -l < "$f"); echo "$f: $n lines"
+            [ "$n" -le 500 ] || { echo "::error file=$f::over 500 lines"; fail=1; }
+          done
+          exit $fail
+
+      - name: Hook template syntax
+        run: bash -n "$SKILL_DIR/assets/templates/session-start.sh.tmpl"

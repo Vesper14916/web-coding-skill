@@ -307,7 +307,7 @@ web docs pages, Vercel's own pages.
 2. External skills are **referenced by fully qualified name with a built-in fallback**; no vendored copies.
 3. Module manifest: **frontmatter `metadata` (string values) + project `.web-coding/modules.json`**.
    No per-module sidecar file for now.
-4. Pitfall base: **Markdown with fixed fields**, checked by `scripts/lint-pitfalls`.
+4. Pitfall base: **Markdown with fixed fields**, checked by `scripts/pitfalls.mjs lint`.
 5. A separate errata list for the user's Drive guide is written **only on request**.
 6. Repository visibility: **private through M2, public before M3**. Until then the project
    template documents adding this repo as a second repository on the cloud session.

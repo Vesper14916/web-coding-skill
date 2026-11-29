@@ -1,0 +1,7 @@
+{
+  "name": "wc-data-json-in-git",
+  "version": "0.1.0",
+  "description": "web-coding module: JSON-in-git storage with a zod contract, build-time validation and append-only checks.",
+  "author": { "name": "Vesper14916" },
+  "repository": "https://github.com/Vesper14916/web-coding-skill"
+}
