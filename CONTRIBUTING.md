@@ -17,7 +17,7 @@ All paths below are relative to `plugins/web-coding/skills/web-coding/`.
 |---|---|---|
 | `SKILL.md` | Entry point: state → route → phase table → hard rules → load index | ≤ 500 lines |
 | `references/categories/<category>.md` | One file per category (`showcase`, `content`, `utility`, `data-app`, `ai-app`) | ≤ 300 lines |
-| `references/phases/p<N>-<name>.md` | `p0-define`, `p1a-explore`, `p1b-frontend`, `p2-backend`, `p3-database`, `p4-launch` | ≤ 300 lines |
+| `references/phases/p<N>-<name>.md` | `p0-define`, `p1a-explore`, `p1b-frontend`, `p2-backend`, `p3-database`, `p4-launch`, `p5-operate` | ≤ 300 lines |
 | `references/pitfalls/<topic>.md` | Pitfall entries, format below | no limit; grep-friendly |
 | `references/profiles/<profile>.md` | `cloud`, `local` execution profiles | ≤ 200 lines |
 | `references/json-in-git/`, `references/e2e/` | Golden-path topics (storage in git, headless e2e) | ≤ 300 lines per file |

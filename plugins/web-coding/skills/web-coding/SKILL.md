@@ -59,6 +59,8 @@ Every session and after every compaction:
 | `redesign` | Visual change only | P1a then P1b rules; `ui/` and design tokens only, contract and DAL untouched |
 | `bugfix` | Something is broken | Reproduce → failing test → minimal fix → retro entry if it took more than one attempt |
 | `audit` | Full-stack review | [`references/review-kit.md`](references/review-kit.md) |
+| `upgrade` | Step up persistence or add a trait | [`references/upgrades.md`](references/upgrades.md) |
+| `operate` | Recurring checks on a launched site | [`references/phases/p5-operate.md`](references/phases/p5-operate.md) |
 
 Never rely on memory of earlier turns for the phase. The state file and the code are the
 source of truth.
@@ -169,8 +171,10 @@ gets a ruleset; a private repository on GitHub Free relies on the guard hook, th
 | data-app | P0 → P1a → P1b → P2 → P3 → P4 |
 | ai-app, or trait `ai` | P0 → P2 spike → P1a → P1b → P2 → P3 → P4 |
 
-After launch the site is in P5 (operate): recurring checks, not a one-time gate; new work
-uses the `feature`, `redesign` and `bugfix` modes.
+After launch the site is in P5 (operate, [`references/phases/p5-operate.md`](references/phases/p5-operate.md)):
+recurring checks, not a one-time gate; new work uses the `feature`, `redesign`, `bugfix` and
+`upgrade` modes. P1a always starts from the owner's taste profile,
+[`references/taste.md`](references/taste.md), and adds the pick to its log.
 
 For the current phase:
 
@@ -203,13 +207,16 @@ At the end of every phase, and after any fix that took more than one attempt:
    write an entry in `.web-coding/pitfalls.local.md` (ID `WCL-NNN`, six fields). Admission: it
    is general beyond this project, has a runnable check, and holds no version-specific facts.
 3. Run `node <this-skill>/scripts/pitfalls.mjs lint .web-coding` and fix any error.
-4. At P4, offer to send general lessons upstream to `web-coding-skill`.
+4. At P4 and in P5, send general lessons upstream to the `lessons/` inbox of
+   `web-coding-skill` (one file per project); they are merged into the base in batches.
 
 ## 7. Optional helpers
 
 Helper skills are optional. Use one only if it is installed and the owner agreed; name it by
 its fully qualified `plugin:skill` name. Without it, follow the built-in guidance and say so
-in one line. The first one: `frontend-design:frontend-design` for P1a visual directions.
+in one line. Each helper has an adapter card in `references/adapters/` (when to call it, what to
+ignore, the fallback, the pinned version): [`frontend-design`](references/adapters/frontend-design.md)
+for P1a visual directions.
 Never install anything without the owner's yes.
 
 ## 8. What to read when
