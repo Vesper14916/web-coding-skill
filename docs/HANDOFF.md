@@ -25,8 +25,7 @@ items below are done.
   - [x] Evals 2–5: 12 cases; two failures fixed by the description; 12/12, no false triggers.
   - [ ] Agent-neutral check on a second agent (needs the owner's Antigravity).
   - [x] web-coding 0.3.0 (d87e205); re-copy into the site waits for a green site CI run.
-  - [ ] Site CI: browser tests run far slower on GitHub runners than locally (software WebGL);
-        see the latest `site-reality-rift.yml` run before changing evidence in the site state.
+  - [x] Site CI green (run 14, a18a45c): SwiftShader flags were the cause (D-24).
 
 ## Decisions taken for the owner
 

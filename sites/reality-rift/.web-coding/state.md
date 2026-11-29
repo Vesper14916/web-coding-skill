@@ -64,15 +64,15 @@ waived is `[-]`, with a dated reason under `## Decisions`.
 - [x] **G-P0-02** (owner, reviewer) Routing summary accepted; state.md records category, traits, persistence, stack, plugin-version. — owner (delegated, 2026-11-29); reviewer pass 2026-11-29 (Haiku reviewer, item 1)
 - [x] **G-P0-03** (reviewer) `SPEC.md` complete and in the owner's language. — reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff)
 - [x] **G-P0-04** (reviewer) Data: who reads and writes each entity, invariants. — reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff)
-- [x] **G-P0-05** (CI) Contract tests pass (valid fixtures parse, 18 invalid ones fail). — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
+- [x] **G-P0-05** (CI) Contract tests pass (valid fixtures parse, 18 invalid ones fail). — CI run 14 of `site-reality-rift.yml` (commit a18a45c, green 2026-11-29)
 - [-] **G-P0-06** (reviewer) No optional helper skills used. See Decisions.
-- [x] **G-P0-07** (CI) `wc-check` passes in CI; the skill copy is committed at `.agents/skills/web-coding/`. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
-- [x] **G-P0-08** (CI, reviewer) `npm ci && npm run check` green; CI runs exactly `check` (+ wc-check, e2e). — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e); reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff)
+- [x] **G-P0-07** (CI) `wc-check` passes in CI; the skill copy is committed at `.agents/skills/web-coding/`. — CI run 14 of `site-reality-rift.yml` (commit a18a45c, green 2026-11-29)
+- [x] **G-P0-08** (CI, reviewer) `npm ci && npm run check` green; CI runs exactly `check` (+ wc-check, e2e). — CI run 14 of `site-reality-rift.yml` (commit a18a45c, green 2026-11-29); reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff)
 - [x] **G-P0-09** (reviewer, one-way) `.env.example` lists every env var (one, test-only); no secret values in the diff. — reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff): failed (missing `E2E_BROWSER_PATH`), fixed in cb6ba6e
 - [-] **G-P0-10** (CI, owner, preview) No Vercel preview yet. See Decisions.
 - [-] **G-P0-11** (CI, reviewer) `main` protection for a subdirectory site. See Decisions.
 - [-] **G-P0-12** (CI, reviewer, one-way) L3–L4 only; this site is L1.
-- [x] **G-P0-13** (CI, reviewer) DAL in `server/dal/` with the page reading through it; layer lint test rejects `ui/` → `server/` (alias and relative). — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e); reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff)
+- [x] **G-P0-13** (CI, reviewer) DAL in `server/dal/` with the page reading through it; layer lint test rejects `ui/` → `server/` (alias and relative). — CI run 14 of `site-reality-rift.yml` (commit a18a45c, green 2026-11-29); reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff)
 - [-] **G-P0-14** (owner) Supabase only; not used.
 
 ### P1a Explore
@@ -83,17 +83,17 @@ waived is `[-]`, with a dated reason under `## Decisions`.
 
 ### P1b Frontend
 
-- [x] **G-P1B-01** (CI, reviewer) The one page and the 404 are in the e2e spec. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
+- [x] **G-P1B-01** (CI, reviewer) The one page and the 404 are in the e2e spec. — CI run 14 of `site-reality-rift.yml` (commit a18a45c, green 2026-11-29)
 - [-] **G-P1B-02** (CI) No runtime data views: content is prerendered at build. See Decisions.
 - [x] **G-P1B-03** (owner, preview) Clicked through at 375 px and 1440 px; it does what SPEC asks and looks right. — owner (delegated), agent on headless screenshots, three review rounds (commits 5d2612c, 671ab29, 63a9828)
-- [x] **G-P1B-04** (CI) Smoke and acceptance e2e pass at phone and desktop widths against the built site. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
-- [x] **G-P1B-05** (CI) Layer rule lint test. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
-- [x] **G-P1B-06** (CI) Unknown URL → 404 page (AC-12). Forced-error half waived: no runtime data path can throw. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
-- [x] **G-P1B-07** (CI, reviewer) axe scan on both sides; reviewer confirmed focus, names, reduced motion and the token contrast table. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e); reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff): failed (footer opacity, slider orientation, toggle name), fixed in cb6ba6e
-- [x] **G-P1B-08** (CI, one-way) `bundle-secrets` in wc-check finds nothing. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
+- [x] **G-P1B-04** (CI) Smoke and acceptance e2e pass at phone and desktop widths against the built site. — CI run 14 of `site-reality-rift.yml` (commit a18a45c, green 2026-11-29)
+- [x] **G-P1B-05** (CI) Layer rule lint test. — CI run 14 of `site-reality-rift.yml` (commit a18a45c, green 2026-11-29)
+- [x] **G-P1B-06** (CI) Unknown URL → 404 page (AC-12). Forced-error half waived: no runtime data path can throw. — CI run 14 of `site-reality-rift.yml` (commit a18a45c, green 2026-11-29)
+- [x] **G-P1B-07** (CI, reviewer) axe scan on both sides; reviewer confirmed focus, names, reduced motion and the token contrast table. — CI run 14 of `site-reality-rift.yml` (commit a18a45c, green 2026-11-29); reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff): failed (footer opacity, slider orientation, toggle name), fixed in cb6ba6e
+- [x] **G-P1B-08** (CI, one-way) `bundle-secrets` in wc-check finds nothing. — CI run 14 of `site-reality-rift.yml` (commit a18a45c, green 2026-11-29)
 - [x] **G-P1B-09** (reviewer) Contract frozen at 1.0.0; fixtures extended after review. — reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff): partial, fixed in cb6ba6e
-- [x] **G-P1B-10** (CI) `npm run check` passes. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
-- [x] **G-P1B-SHOW-01** (CI, preview) Performance budget (first-load JS) and accessibility audit run in CI. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
+- [x] **G-P1B-10** (CI) `npm run check` passes. — CI run 14 of `site-reality-rift.yml` (commit a18a45c, green 2026-11-29)
+- [x] **G-P1B-SHOW-01** (CI, preview) Performance budget (first-load JS) and accessibility audit run in CI. — CI run 14 of `site-reality-rift.yml` (commit a18a45c, green 2026-11-29)
 
 ### P4 Launch
 
