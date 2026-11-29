@@ -151,6 +151,12 @@ void main() {
     float atmA = clamp(r * 0.26 + (b.r + b.g + b.b) * 0.06, 0.0, 0.5) * night;
     col += atm * night;
     a = max(a, atmA);
+    // Film grain and a vignette: the night side is shot on film.
+    float grain = hash(frag + fract(uTime * 13.0) * 100.0) - 0.5;
+    col += vec3(grain) * 0.05 * night;
+    vec2 uv = frag / uRes - 0.5;
+    float vig = smoothstep(0.35, 0.85, length(uv * vec2(1.0, 1.25)));
+    a = max(a, vig * 0.35 * night);
   }
 
   // Paper side: a soft shadow where the page lifts at the tear, and warm light leaking

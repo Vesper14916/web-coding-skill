@@ -9,7 +9,15 @@ import { Spread } from "./Spread";
 const REST = 0.955; // closed: the rift waits at the right (or bottom) edge
 const OPEN = 0.06; // torn open: night covers almost everything
 const KEY_STEP = 0.04;
-const SCRAMBLE_CHARS = "▚▞▙▟░▒▓/\\|<>*+=#%&01";
+// Scramble glyphs keep each letter's case so the line width barely changes while decoding
+// (wider glyphs would re-wrap the title and shift the layers out of line for a moment).
+const LOWER = "abcdefghijklmnopqrstuvwxyz";
+const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const scrambleChar = (ch: string) => {
+  if (ch >= "a" && ch <= "z") return LOWER[(Math.random() * 26) | 0];
+  if (ch >= "A" && ch <= "Z") return UPPER[(Math.random() * 26) | 0];
+  return ch;
+};
 
 export function RiftExperience({ site }: { site: SiteContent }) {
   const [thoughtIndex, setThoughtIndex] = useState(0);
@@ -38,6 +46,8 @@ export function RiftExperience({ site }: { site: SiteContent }) {
     orientation: "vertical" as Orientation,
     lastFrame: 0,
     hinted: false,
+    peekDone: false,
+    clock: 0,
   });
 
   const nextThought = useCallback(() => {
@@ -181,7 +191,7 @@ export function RiftExperience({ site }: { site: SiteContent }) {
         let out = "";
         for (let i = 0; i < final.length; i++) {
           const ch = final[i];
-          out += i < revealUpTo || ch === " " ? ch : SCRAMBLE_CHARS[(Math.random() * SCRAMBLE_CHARS.length) | 0];
+          out += i < revealUpTo ? ch : scrambleChar(ch);
         }
         el.textContent = out;
         if (frame >= total) {
@@ -197,6 +207,16 @@ export function RiftExperience({ site }: { site: SiteContent }) {
       const dt = Math.min(0.05, s.lastFrame ? (now - s.lastFrame) / 1000 : 0.016);
       s.lastFrame = now;
       if (!s.reduced) s.time += dt;
+      s.clock += dt;
+
+      // Invitation: if nobody has touched the rift after a few seconds, it peeks inward once.
+      if (!s.hinted && !s.reduced && !s.peekDone && !s.dragging) {
+        if (s.clock > 3.2 && s.clock < 4.4) s.target = REST - 0.11;
+        else if (s.clock >= 4.4) {
+          s.target = REST;
+          s.peekDone = true;
+        }
+      }
 
       const vertical = s.orientation === "vertical";
       const crossSize = vertical ? size.w : size.h;
