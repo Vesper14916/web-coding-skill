@@ -1,0 +1,268 @@
+{
+  "contractVersion": "1.0.0",
+  "hero": {
+    "paperKicker": "Questions, creations and observations",
+    "paperTitle": "The world is too interesting to live only one life.",
+    "paperSubtitle": "Notes on intelligence, markets, technology, and the art of living a curious life.",
+    "nightKicker": "Signal received from the other side of the page",
+    "nightTitle": "So I keep a second one running in the background.",
+    "nightSubtitle": "Rain on the glass. A city that never finishes rendering. Every idea here has a night shift."
+  },
+  "sections": [
+    {
+      "id": "think",
+      "paperTitle": "Think",
+      "nightTitle": "Dream",
+      "paperLede": "Mental models and open questions about intelligence and markets. Some are hypotheses; some may change entirely.",
+      "nightLede": "The same ideas, after midnight, shot on film with the lights of the city behind them."
+    },
+    {
+      "id": "build",
+      "paperTitle": "Build",
+      "nightTitle": "Stage",
+      "paperLede": "Small experiments in making ideas real: interfaces, workflows, visual studies.",
+      "nightLede": "Every build is a scene first. Here is the storyboard each one started from."
+    },
+    {
+      "id": "experience",
+      "paperTitle": "Experience",
+      "nightTitle": "Atmosphere",
+      "paperLede": "Photography, film, games and books: the world observed rather than explained.",
+      "nightLede": "Mood boards for the parts of life that refuse to fit in a spreadsheet."
+    },
+    {
+      "id": "questions",
+      "paperTitle": "Open questions",
+      "nightTitle": "Unsolved cases",
+      "paperLede": "Questions that keep getting more interesting the deeper I go. No answers promised.",
+      "nightLede": "Case files nobody has closed. The evidence is still coming in."
+    }
+  ],
+  "folds": [
+    {
+      "id": "prediction-explanation",
+      "section": "think",
+      "maturity": "growing",
+      "paper": {
+        "kicker": "Model 01 · Prediction vs. explanation",
+        "title": "When prediction outruns explanation",
+        "body": "A system can forecast the right answer without offering a cause a human can follow. If machines get there first, does scientific knowledge still mean understanding, or only reliable foresight?",
+        "note": "Status: growing. Collecting counter-examples."
+      },
+      "night": {
+        "kind": "scene",
+        "kicker": "INT. ORACLE ROOM — NIGHT",
+        "title": "The machine is right again. Nobody knows why.",
+        "body": "Seven researchers stare at a screen that has never been wrong. It cannot tell them what it knows. Somebody turns off the lights, as if that might help it think.",
+        "shots": ["Slow push-in on a blinking cursor", "Reflections of seven faces in black glass"]
+      }
+    },
+    {
+      "id": "benchmark-definition",
+      "section": "think",
+      "maturity": "evergreen",
+      "paper": {
+        "kicker": "Model 02 · Measurement",
+        "title": "A benchmark is a measurement, not a definition",
+        "body": "Scores tell us what a system did on a fixed set of tasks. General intelligence would also need transfer to new tasks, memory that persists, and the ability to set its own next question."
+      },
+      "night": {
+        "kind": "quip",
+        "kicker": "Overheard at the leaderboard",
+        "title": "It passed the exam. It has never seen the building.",
+        "body": "Top marks in every subject. Still cannot find the exit when the fire alarm goes off. Somewhere a benchmark is very proud of itself."
+      }
+    },
+    {
+      "id": "incentives",
+      "section": "think",
+      "maturity": "evergreen",
+      "paper": {
+        "kicker": "Model 03 · Incentives",
+        "title": "Incentives explain more than intentions",
+        "body": "Behaviour follows rewards, costs and constraints. A platform designed with good intentions still drifts toward whatever it pays people to do. Read the incentives before reading the mission statement."
+      },
+      "night": {
+        "kind": "metaphor",
+        "kicker": "Noir rule no. 1",
+        "title": "Follow the money. It always knows the way home.",
+        "body": "Everybody in this city has a story about why they did it. The ledger has a shorter one, and it is usually true."
+      }
+    },
+    {
+      "id": "abundant-intelligence",
+      "section": "think",
+      "maturity": "seed",
+      "paper": {
+        "kicker": "Model 04 · Opportunity cost",
+        "title": "If intelligence becomes cheap, what becomes valuable?",
+        "body": "When the marginal cost of some cognitive work falls, scarcity moves. Trust, responsibility, physical presence and taste may matter more, not less. A seed of an idea, not a forecast."
+      },
+      "night": {
+        "kind": "storyboard",
+        "kicker": "Storyboard · 4 frames",
+        "title": "The day thinking became free",
+        "body": "A market where answers are handed out like flyers in the rain. Nobody picks them up. The long queue forms at the stall that sells something else: someone you can trust.",
+        "shots": ["Wide: rain, neon, a thousand floating answers", "Close: one hand refusing a free answer", "Track: the queue at the trust stall", "Hold: the vendor shrugs"]
+      }
+    },
+    {
+      "id": "freedom-optionality",
+      "section": "think",
+      "maturity": "growing",
+      "paper": {
+        "kicker": "Model 05 · Optionality",
+        "title": "Freedom as optionality",
+        "body": "Resources matter because they widen the set of choices: how to spend time, where to explore, what to work on. The goal is the choosing, not the counting."
+      },
+      "night": {
+        "kind": "metaphor",
+        "kicker": "Train station, 02:14",
+        "title": "A ticket to everywhere, and no rush to board.",
+        "body": "The board flips through destinations faster than anyone can read. The point was never the train. It was being allowed to pick one."
+      }
+    },
+    {
+      "id": "scientific-visualisation",
+      "section": "build",
+      "paper": {
+        "kicker": "Build 01 · Scientific visualisation",
+        "title": "Making abstract science tangible",
+        "body": "Interactive pages that turn a biological structure or a map of a scientific field into something you can rotate, zoom and question. The lesson so far: a good view asks a question before it answers one."
+      },
+      "night": {
+        "kind": "storyboard",
+        "kicker": "Storyboard · Molecule at night",
+        "title": "A protein turns slowly, like a city seen from orbit",
+        "body": "No labels at first. Just light moving across a folded shape. Then a single word appears where the light stops.",
+        "shots": ["Orbit shot around the structure", "Rack focus to one glowing residue"]
+      }
+    },
+    {
+      "id": "research-workspace",
+      "section": "build",
+      "paper": {
+        "kicker": "Build 02 · Research workspace",
+        "title": "A desk for reading, notes and experiments",
+        "body": "A digital workbench where sources, notes and experiment logs keep their provenance: what is original, what an AI summarised, what changed and when. Built to be exported, not to lock anything in."
+      },
+      "night": {
+        "kind": "scene",
+        "kicker": "INT. ARCHIVE — 3 A.M.",
+        "title": "Every drawer remembers who opened it last.",
+        "body": "Paper slips, each stamped with where it came from. A lamp, a kettle, and a machine that is not allowed to rewrite history.",
+        "shots": ["Top shot over a desk of index cards", "Insert: a stamp that reads ORIGINAL"]
+      }
+    },
+    {
+      "id": "human-ai-writing",
+      "section": "build",
+      "paper": {
+        "kicker": "Build 03 · Human–AI writing",
+        "title": "Tools that extend thinking instead of replacing it",
+        "body": "Workflows for drafting, editing and learning a voice, where the AI widens the options and the person keeps the judgement. The interesting part is the disagreement, not the autocomplete."
+      },
+      "night": {
+        "kind": "quip",
+        "kicker": "Writers' room, overtime",
+        "title": "Two authors, one cursor, zero agreement.",
+        "body": "One of them has read everything ever written. The other one has taste. They argue until morning, and the draft gets better every time the human wins."
+      }
+    },
+    {
+      "id": "photography",
+      "section": "experience",
+      "paper": {
+        "kicker": "Frames · Photography",
+        "title": "Light & shadow, cities & scale",
+        "body": "Clear visual anchors, natural layers of near, middle and far, room to breathe. Real colour, no heavy filters. A figure seen from behind can turn a street into a story."
+      },
+      "night": {
+        "kind": "moodboard",
+        "kicker": "Mood board · Quiet moments",
+        "title": "Sodium light. Wet asphalt. One small figure.",
+        "body": "Rain-night cities, sunsets that last too long, the vast dark of space, and the soft blur of an old digital camera that still remembers the subject's face."
+      }
+    },
+    {
+      "id": "fictional-worlds",
+      "section": "experience",
+      "paper": {
+        "kicker": "Culture · Films and games",
+        "title": "The power of fictional worlds",
+        "body": "Some worlds you want to live in, not just visit: the rain of Blade Runner, the scale of Interstellar and 2001, the city of Cyberpunk 2077, the rule-bending co-op of Split Fiction. Good rules create possibilities that did not exist before."
+      },
+      "night": {
+        "kind": "scene",
+        "kicker": "EXT. MEGACITY — CONTINUOUS",
+        "title": "The camera keeps rising and the city never ends.",
+        "body": "Holograms argue with the weather. Somewhere above the clouds, a docking ring turns in silence. You realise you have stopped playing and started living here.",
+        "shots": ["Crane up through rain and neon", "Cut to black. A single organ chord."]
+      }
+    },
+    {
+      "id": "reading",
+      "section": "experience",
+      "paper": {
+        "kicker": "Culture · Reading",
+        "title": "Five shelves: economics, intelligence, science, fiction, philosophy",
+        "body": "Papers that finally make sense on the third read, books that open another language from the inside, and long essays that are worth the slow afternoon."
+      },
+      "night": {
+        "kind": "metaphor",
+        "kicker": "Library after closing",
+        "title": "Every book is a door left slightly open.",
+        "body": "Read one in its original language and the room behind it gets bigger. Some nights the hallway goes on for a very long time."
+      }
+    },
+    {
+      "id": "machine-understanding",
+      "section": "questions",
+      "maturity": "seed",
+      "paper": {
+        "kicker": "Open question",
+        "title": "What would count as genuine machine understanding?",
+        "body": "Behaving intelligently, holding a model of the world and understanding may not be the same thing. What evidence would tell them apart?"
+      },
+      "night": {
+        "kind": "scene",
+        "kicker": "Case file 0047 · Unsolved",
+        "title": "The suspect answers every question. It may not be home.",
+        "body": "Interrogation room, hour nine. Perfect answers, every time. The detective leans back: 'Tell me something you were not trained to say.' Silence. Or thinking. Nobody can tell.",
+        "shots": ["Two-shot across a metal table", "Close on the recording light"]
+      }
+    },
+    {
+      "id": "failed-ideas",
+      "section": "questions",
+      "maturity": "seed",
+      "paper": {
+        "kicker": "Open question",
+        "title": "Why do some good ideas fail before their time?",
+        "body": "The same idea can fail in one decade and win in the next. Timing, cost curves and user needs move under every plan. How much of success is the idea, and how much is the world being ready?"
+      },
+      "night": {
+        "kind": "quip",
+        "kicker": "Case file 0112 · Reopened",
+        "title": "The idea was right. The century was early.",
+        "body": "Arrived with the perfect plan in a world that had not built the roads yet. Waited. Came back later with the same plan and a better tailor."
+      }
+    }
+  ],
+  "thoughts": [
+    { "id": "model-useful", "paper": "A model can be useful without being a complete explanation.", "night": "The map lied, beautifully, and we still got home." },
+    { "id": "better-questions", "paper": "Better answers begin with better questions.", "night": "Ask the city the right question and it turns all the lights on." },
+    { "id": "tool-time", "paper": "A tool that saves time should make life larger, not merely make work faster.", "night": "We built a faster clock. Nobody built a longer evening." },
+    { "id": "price-mechanism", "paper": "The most interesting part of a market is often the mechanism behind the price.", "night": "The price tag is a confession. Read the small print." },
+    { "id": "ready-world", "paper": "Some ideas fail because they are wrong. Others fail because the world is not ready.", "night": "Right idea, wrong timeline. Try the next exit." },
+    { "id": "no-business-model", "paper": "Not every valuable project needs a business model.", "night": "Some lights are on just so somebody can see the rain." },
+    { "id": "fictional-lives", "paper": "A good fictional world expands the space of imaginable lives.", "night": "Leave the game running. Someone in there still lives your other life." },
+    { "id": "become", "paper": "I am interested in what technology lets us become, not just what it lets us do.", "night": "Upgrade installed. Personality pending." },
+    { "id": "feed-garden", "paper": "A feed is temporary. A garden can grow.", "night": "The feed scrolls forever. The garden waits for you." },
+    { "id": "curiosity-compass", "paper": "Curiosity is a better compass than a fixed label.", "night": "No badge, no title, just a flashlight and a long corridor." }
+  ],
+  "footer": {
+    "paper": "Stay curious. Make things. Live a little.",
+    "night": "Close the rift on your way out. Or don't."
+  }
+}

@@ -1,0 +1,195 @@
+/**
+ * Validate every data file against the contract. Exit 1 with file paths on any problem.
+ * Template from the web-coding skill (references/json-in-git). Copy to scripts/validate-data.ts and edit
+ * the CONFIG section only.
+ *
+ *   package.json:
+ *     "validate": "tsx scripts/validate-data.ts"      (or the TS runner the project uses)
+ *     "build":    "npm run validate && <framework build>"
+ *
+ * Checks, per file: it is mapped to a schema (unknown files are errors), it parses as JSON
+ * or JSONL, it passes its schema, it is in canonical format (so a parse/write-back round
+ * trip is byte-identical), it contains no key-shaped strings, it fits the size budget.
+ * Then the assembled dataset passes the dataset-level rules.
+ */
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { z } from "zod";
+import { CONTRACT_VERSION, Dataset, Item, LogEntry, Source } from "../core/contract/schema";
+
+// ---------------------------------------------------------------- CONFIG (edit) ----
+
+const DATA_DIR = process.env.DATA_DIR ?? "data";
+
+/** Per-file size budget in bytes. Choose it per project after checking current platform docs. */
+const MAX_FILE_BYTES = 256 * 1024;
+
+/** Files under DATA_DIR that are not data. */
+const IGNORE = [/^README\.md$/, /(^|\/)\.gitkeep$/];
+
+type Rule = { match: RegExp; kind: "json" | "jsonl"; schema: z.ZodTypeAny };
+
+/** Map every data file (path relative to DATA_DIR, "/" separators) to its schema. */
+const RULES: Rule[] = [
+  {
+    match: /^items\.json$/,
+    kind: "json",
+    schema: z.object({ contract_version: z.literal(CONTRACT_VERSION), items: z.array(Item) }).strict(),
+  },
+  { match: /^sources\.json$/, kind: "json", schema: z.object({ sources: z.array(Source) }).strict() },
+  { match: /^history\/\d{4}-\d{2}\.jsonl$/, kind: "jsonl", schema: LogEntry },
+];
+
+/** Build the whole dataset from the parsed files, for dataset-level rules. */
+function assemble(files: Map<string, unknown>): unknown {
+  const items = files.get("items.json") as { contract_version?: unknown; items?: unknown[] } | undefined;
+  const sources = files.get("sources.json") as { sources?: unknown[] } | undefined;
+  const log = [...files.entries()]
+    .filter(([path]) => path.startsWith("history/"))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([, rows]) => rows as unknown[]);
+  return {
+    contract_version: items?.contract_version,
+    items: items?.items ?? [],
+    sources: sources?.sources ?? [],
+    log,
+  };
+}
+const DATASET_SCHEMA: z.ZodTypeAny = Dataset;
+
+/**
+ * Key-shaped strings that must never be in data. Boundary-anchored so words like "mask-…"
+ * do not match. Extend for the providers the project uses.
+ */
+const SECRET_PATTERNS: RegExp[] = [
+  /(?<![A-Za-z0-9])sk-(?:proj-|svcacct-|ant-)?[A-Za-z0-9_-]{20,}/,
+  /(?<![A-Za-z0-9])AIza[0-9A-Za-z_-]{30,}/,
+  /(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{30,}/,
+  /(?<![A-Za-z0-9])github_pat_[A-Za-z0-9_]{30,}/,
+  /(?<![A-Za-z0-9])xox[baprs]-[A-Za-z0-9-]{10,}/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+];
+/** Optional: the site's access code must not appear in data either. */
+const EXTRA_SECRET = (process.env.SITE_ACCESS_CODE ?? "").trim();
+
+// ------------------------------------------------------------------ checks ----
+
+const problems: string[] = [];
+const report = (file: string, msg: string) => problems.push(`${file}: ${msg}`);
+
+function listFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) out.push(...listFiles(full));
+    else out.push(full);
+  }
+  return out;
+}
+
+function issues(err: z.ZodError): string[] {
+  return err.issues.map((i) => `${i.path.length ? i.path.join(".") : "(root)"}: ${i.message}`);
+}
+
+function checkText(file: string, text: string) {
+  if (text.charCodeAt(0) === 0xfeff) report(file, "starts with a byte-order mark");
+  for (const re of SECRET_PATTERNS) {
+    if (re.test(text)) report(file, `contains a key-shaped string (${re.source.slice(0, 24)}…)`);
+  }
+  if (EXTRA_SECRET && text.includes(EXTRA_SECRET)) report(file, "contains the site access code");
+}
+
+function parseJson(file: string, text: string): unknown {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (e) {
+    report(file, `not valid JSON: ${(e as Error).message}`);
+    return undefined;
+  }
+  if (JSON.stringify(value, null, 2) + "\n" !== text) {
+    report(file, 'not in canonical format: JSON.stringify(value, null, 2) + "\\n"');
+  }
+  return value;
+}
+
+function parseJsonl(file: string, text: string): unknown[] | undefined {
+  if (text.length > 0 && !text.endsWith("\n")) report(file, "must end with a newline");
+  const rows: unknown[] = [];
+  let ok = true;
+  text.split("\n").forEach((line, i) => {
+    if (line === "" && i === text.split("\n").length - 1) return; // final newline
+    try {
+      const value = JSON.parse(line);
+      if (JSON.stringify(value) !== line) report(`${file}:${i + 1}`, "not in canonical one-line format");
+      rows.push(value);
+    } catch (e) {
+      ok = false;
+      report(`${file}:${i + 1}`, `not valid JSON: ${(e as Error).message}`);
+    }
+  });
+  return ok ? rows : undefined;
+}
+
+function main(): number {
+  let files: string[];
+  try {
+    files = listFiles(DATA_DIR);
+  } catch {
+    console.error(`validate-data: data directory not found: ${DATA_DIR}`);
+    return 1;
+  }
+
+  const parsed = new Map<string, unknown>();
+  for (const full of files.sort()) {
+    const rel = relative(DATA_DIR, full).split(sep).join("/");
+    const shown = join(DATA_DIR, rel);
+    if (IGNORE.some((re) => re.test(rel))) continue;
+    const rule = RULES.find((r) => r.match.test(rel));
+    if (!rule) {
+      report(shown, "no schema is mapped to this file (add a rule or move the file)");
+      continue;
+    }
+    const size = statSync(full).size;
+    if (size > MAX_FILE_BYTES) report(shown, `size ${size} bytes is over the budget of ${MAX_FILE_BYTES}`);
+    const text = readFileSync(full, "utf8");
+    checkText(shown, text);
+
+    if (rule.kind === "json") {
+      const value = parseJson(shown, text);
+      if (value === undefined) continue;
+      const res = rule.schema.safeParse(value);
+      if (!res.success) issues(res.error).forEach((m) => report(shown, m));
+      else parsed.set(rel, res.data);
+    } else {
+      const rows = parseJsonl(shown, text);
+      if (!rows) continue;
+      const good: unknown[] = [];
+      rows.forEach((row, i) => {
+        const res = rule.schema.safeParse(row);
+        if (!res.success) issues(res.error).forEach((m) => report(`${shown}:${i + 1}`, m));
+        else good.push(res.data);
+      });
+      parsed.set(rel, good);
+    }
+  }
+
+  // Dataset rules need every file; with file errors they would only report follow-on noise.
+  const fileErrors = problems.length;
+  if (fileErrors === 0) {
+    const res = DATASET_SCHEMA.safeParse(assemble(parsed));
+    if (!res.success) issues(res.error).forEach((m) => report(`${DATA_DIR} (dataset)`, m));
+  } else {
+    console.error("validate-data: dataset rules skipped until the file errors below are fixed");
+  }
+
+  if (problems.length > 0) {
+    console.error(`validate-data: ${problems.length} problem(s)`);
+    for (const p of problems) console.error(`  ${p}`);
+    return 1;
+  }
+  console.log(`validate-data: ${parsed.size} file(s) OK in ${DATA_DIR}`);
+  return 0;
+}
+
+process.exitCode = main();

@@ -1,0 +1,30 @@
+---
+name: verify
+description: Runs this project's checks before a commit (npm run check, then the web-coding wc-check script) and reports the results. Use right before every commit and push, and whenever asked to verify the project or check that it is ready.
+---
+
+# Verify
+
+Copied from the web-coding template `verify-skill.md.tmpl` to `.claude/skills/verify/SKILL.md`
+(Claude Code only). This skill is an instruction, not a hard check: CI runs the same commands
+on every pull request and remains the verdict.
+
+## Steps
+
+Run from the repository root, in this order, and keep each command's exit status:
+
+1. `npm run check`
+2. `node .agents/skills/web-coding/scripts/wc-check.mjs`
+
+## Report
+
+Give a short table: command, exit status, and for a failure the first relevant lines of
+output (file, line, message). Say plainly whether the change is ready to commit.
+
+## Rules
+
+- On any failure, do not commit and do not push. Fix the cause, then run both commands again.
+- Do not weaken a check to make it pass: no edited assertions, no skipped or focused tests,
+  no `wc-check-ignore` comment without a real reason that a reviewer would accept.
+- If a command cannot run here (missing dependency, no network), say so and treat the CI
+  result on the pull request as the verdict.
