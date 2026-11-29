@@ -17,15 +17,26 @@ Arguments:
 Checks:
   state.md frontmatter (string values, no nesting):
     web-coding-state "1"; category showcase|content|utility|data-app|ai-app;
-    profile empty or kebab-case (optional); modifiers empty or "+commerce, +community";
-    persistence L0-L4; phase P0-P4 or P2-spike (ai-app); execution cloud|local;
-    stack comma-separated kebab-case slot names (no "stack:" prefix);
+    profile empty or kebab-case (optional);
+    traits empty or comma-separated from auth, multi-user, user-data, ai, payments,
+      user-content, public-seo (optional);
+    plugin-version semver x.y.z, optionally with a pre-release (optional);
+    persistence L0-L4; phase P0, P1a, P1b, P2, P2-spike, P3, P4, P5;
+    execution cloud|local; stack comma-separated kebab-case names (no "stack:" prefix);
     contract-version a number or dotted version; updated YYYY-MM-DD.
+    Old forms give a warning, not a problem: phase P1 (now P1a/P1b) and modifiers
+    (replaced by traits: +commerce -> payments, +community -> user-content).
+    A value that still contains a template placeholder ("{{...}}") gives a warning
+    and is not validated further.
   state.md body sections: Routing decision, Gate progress, Decisions, Open questions.
   Gate items in "## Gate progress": "- [ ] **G-...**" (open), "- [x] **G-...**" (done) and
   "- [-] **G-...**" (waived or not applicable; the reason goes under "## Decisions").
+  The parentheses after the ID name the verifiers: owner, CI, reviewer, plus the marks
+  preview and one-way, e.g. "- [ ] **G-P1b-03** (owner, preview) ...". The old verifiers
+  user and agent give a warning; other words give a warning too.
 
-Output: {"ok", "stateFile", "category", "profile", "modifiers", "persistence", "phase",
+Output: {"ok", "stateFile", "pluginVersion", "category", "profile", "traits", "modifiers",
+  "persistence", "phase",
   "execution", "stack", "contractVersion", "updated", "openGates", "doneGates", "waivedGates",
   "problems", "warnings"}.
 
@@ -34,14 +45,21 @@ Exit status: 0 valid (warnings allowed), 1 invalid or missing, 2 bad usage.`;
 const CATEGORIES = ["showcase", "content", "utility", "data-app", "ai-app"];
 const MODIFIERS = ["+commerce", "+community"];
 const PERSISTENCE = ["L0", "L1", "L2", "L3", "L4"];
-const PHASES = ["P0", "P1", "P2", "P3", "P4", "P2-spike"];
+const PHASES = ["P0", "P1a", "P1b", "P2", "P2-spike", "P3", "P4", "P5"];
+const OLD_PHASES = { P1: "P1 is the old name; use P1a (explore) or P1b (frontend)" };
+const TRAITS = ["auth", "multi-user", "user-data", "ai", "payments", "user-content", "public-seo"];
+const VERIFIERS = ["owner", "CI", "reviewer"];
+const GATE_MARKS = ["one-way", "preview"];
+const OLD_VERIFIERS = { user: "owner", agent: "reviewer or CI" };
+const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const EXECUTION = ["cloud", "local"];
 const SECTIONS = ["Routing decision", "Gate progress", "Decisions", "Open questions"];
 const KNOWN_KEYS = [
-  "web-coding-state", "category", "profile", "modifiers", "persistence", "phase",
+  "web-coding-state", "plugin-version", "category", "profile", "traits", "modifiers", "persistence", "phase",
   "execution", "stack", "contract-version", "updated",
 ];
-const REQUIRED_KEYS = KNOWN_KEYS.filter((k) => k !== "profile" && k !== "modifiers");
+const OPTIONAL_KEYS = ["profile", "modifiers", "traits", "plugin-version"];
+const REQUIRED_KEYS = KNOWN_KEYS.filter((k) => !OPTIONAL_KEYS.includes(k));
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function parseArgs(argv) {
@@ -118,9 +136,15 @@ function splitList(v) {
   return v.split(",").map((s) => s.trim()).filter(Boolean);
 }
 
-function checkFrontmatter(fm, problems, warnings) {
+function checkFrontmatter(fmAll, problems, warnings) {
   for (const k of REQUIRED_KEYS) {
-    if (!(k in fm)) problems.push(`frontmatter is missing "${k}"`);
+    if (!(k in fmAll)) problems.push(`frontmatter is missing "${k}"`);
+  }
+  // Values that still hold a template placeholder are reported once and not validated.
+  const fm = {};
+  for (const [k, v] of Object.entries(fmAll)) {
+    if (v.includes("{{")) warnings.push(`${k}: placeholder not filled ("${v}")`);
+    else fm[k] = v;
   }
   for (const k of Object.keys(fm)) {
     if (!KNOWN_KEYS.includes(k)) warnings.push(`frontmatter has unknown key "${k}"`);
@@ -135,10 +159,22 @@ function checkFrontmatter(fm, problems, warnings) {
   }
   oneOf("category", CATEGORIES);
   oneOf("persistence", PERSISTENCE);
-  oneOf("phase", PHASES);
+  if (fm.phase in OLD_PHASES) warnings.push(OLD_PHASES[fm.phase]);
+  else oneOf("phase", PHASES);
   oneOf("execution", EXECUTION);
-  if (fm.phase === "P2-spike" && fm.category && fm.category !== "ai-app") {
-    warnings.push(`phase P2-spike is meant for ai-app, category is ${fm.category}`);
+  const traits = fm.traits ? splitList(fm.traits) : [];
+  for (const t of traits) {
+    if (!TRAITS.includes(t)) problems.push(`trait "${t}" is not one of: ${TRAITS.join(", ")}`);
+  }
+  if (new Set(traits).size !== traits.length) warnings.push("traits lists a trait more than once");
+  if ("modifiers" in fm) {
+    warnings.push('"modifiers" is replaced by "traits" (+commerce -> payments, +community -> user-content)');
+  }
+  if ("plugin-version" in fm && fm["plugin-version"] !== "" && !SEMVER.test(fm["plugin-version"])) {
+    problems.push(`plugin-version "${fm["plugin-version"]}" is not a semver version (x.y.z)`);
+  }
+  if (fm.phase === "P2-spike" && fm.category && fm.category !== "ai-app" && !traits.includes("ai")) {
+    warnings.push(`phase P2-spike is meant for ai-app or the ai trait, category is ${fm.category}`);
   }
   if (fm.profile && !KEBAB.test(fm.profile)) {
     problems.push(`profile "${fm.profile}" must be empty or kebab-case`);
@@ -191,9 +227,18 @@ function gateItems(lines, warnings) {
   const done = [];
   const waived = [];
   for (const line of lines) {
-    const m = /^\s*[-*]\s+\[([ xX-])\]\s+\*\*(G-[A-Za-z0-9-]+)\*\*/.exec(line);
+    const m = /^\s*[-*]\s+\[([ xX-])\]\s+\*\*(G-[A-Za-z0-9-]+)\*\*(?:\s+\(([^)]*)\))?/.exec(line);
     if (!m) continue;
     const id = m[2];
+    if (m[3] === undefined) warnings.push(`gate ${id} names no verifier, e.g. "(owner)", "(CI)", "(reviewer)"`);
+    else {
+      const words = m[3].split(",").map((w) => w.trim()).filter(Boolean);
+      for (const w of words) {
+        if (w in OLD_VERIFIERS) warnings.push(`gate ${id}: verifier "${w}" is the old name; use ${OLD_VERIFIERS[w]}`);
+        else if (!VERIFIERS.includes(w) && !GATE_MARKS.includes(w)) warnings.push(`gate ${id}: unknown verifier or mark "${w}" (use ${[...VERIFIERS, ...GATE_MARKS].join(", ")})`);
+      }
+      if (!words.some((w) => VERIFIERS.includes(w) || w in OLD_VERIFIERS)) warnings.push(`gate ${id} names no verifier (owner, CI or reviewer)`);
+    }
     if (open.includes(id) || done.includes(id) || waived.includes(id)) warnings.push(`gate ${id} is listed more than once`);
     (m[1] === " " ? open : m[1] === "-" ? waived : done).push(id);
   }
@@ -215,7 +260,7 @@ function main() {
   const problems = [];
   const warnings = [];
   const summary = {
-    ok: false, stateFile, category: null, profile: null, modifiers: [], persistence: null,
+    ok: false, stateFile, pluginVersion: null, category: null, profile: null, traits: [], modifiers: [], persistence: null,
     phase: null, execution: null, stack: [], contractVersion: null, updated: null,
     openGates: [], doneGates: [], waivedGates: [], problems, warnings,
   };
@@ -228,6 +273,8 @@ function main() {
     checkFrontmatter(fm, problems, warnings);
     summary.category = fm.category ?? null;
     summary.profile = fm.profile || null;
+    summary.pluginVersion = fm["plugin-version"] || null;
+    summary.traits = fm.traits ? splitList(fm.traits) : [];
     summary.modifiers = fm.modifiers ? splitList(fm.modifiers) : [];
     summary.persistence = fm.persistence ?? null;
     summary.phase = fm.phase ?? null;

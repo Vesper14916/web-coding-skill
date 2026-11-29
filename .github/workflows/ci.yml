@@ -15,6 +15,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       SKILL_DIR: plugins/web-coding/skills/web-coding
     steps:
@@ -54,3 +55,61 @@ jobs:
 
       - name: Hook template syntax
         run: bash -n "$SKILL_DIR/assets/templates/session-start.sh.tmpl"
+
+      - name: Script syntax (node --check)
+        run: for f in "$SKILL_DIR"/scripts/*.mjs; do node --check "$f"; done
+
+      - name: Guard hook template syntax
+        run: bash -n "$SKILL_DIR/assets/templates/guard-push.sh.tmpl"
+
+      - name: Guard hook tests
+        run: node "$SKILL_DIR/scripts/test-guard-push.mjs"
+
+      - name: wc-check lists its checks
+        run: node "$SKILL_DIR/scripts/wc-check.mjs" --list
+
+      - name: wc-check on fixtures (template project passes, planted violations fail)
+        run: |
+          set -euo pipefail
+          T="$GITHUB_WORKSPACE/$SKILL_DIR/assets/templates"
+          W="$GITHUB_WORKSPACE/$SKILL_DIR/scripts/wc-check.mjs"
+          tmp=$(mktemp -d); cd "$tmp"
+          git init -q .
+          mkdir -p .github/workflows .claude/hooks src/server
+          cp "$T/ci.yml.tmpl" .github/workflows/ci.yml
+          cp "$T/main-guard.yml.tmpl" .github/workflows/main-guard.yml
+          cp "$T/e2e/e2e-ci.yml.tmpl" .github/workflows/e2e.yml
+          cp "$T/claude-settings.json.tmpl" .claude/settings.json
+          cp "$T/guard-push.sh.tmpl" .claude/hooks/guard-push.sh
+          echo 22 > .nvmrc
+          echo '{"name":"fixture","scripts":{"check":"true"}}' > package.json
+          echo '{}' > package-lock.json
+          printf 'NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SECRET_KEY=
+' > .env.example
+          printf 'import "server-only";
+export const db = 1;
+' > src/server/db.ts
+          git add -A
+          node "$W"
+          echo "export const x = 1;" > src/server/leak.ts
+          echo "NEXT_PUBLIC_API_SECRET=" >> .env.example
+          echo "      - run: npm install" >> .github/workflows/ci.yml
+          git add -A
+          if out=$(node "$W" --json); then echo "::error::wc-check passed on planted violations"; exit 1; fi
+          for id in server-only-import public-secret-names ci-npm-ci; do
+            node -e 'const r=JSON.parse(process.argv[1]); const c=r.checks.find(c=>c.id===process.argv[2]); if(!c||c.status!=="fail"){console.error("expected "+process.argv[2]+" to fail");process.exit(1)}' "$out" "$id"
+          done
+
+      - name: Pitfall query budget
+        run: |
+          set -euo pipefail
+          P="$SKILL_DIR/scripts/pitfalls.mjs"
+          out=$(node "$P" query --phase P2 --limit 3)
+          echo "$out"
+          [ "$(printf '%s\n' "$out" | grep -c '^WC')" -eq 3 ] || { echo "::error::expected 3 entries"; exit 1; }
+          printf '%s\n' "$out" | tail -n 1 | grep -Eq '^\(\+[0-9]+ omitted; run with --all\)$' || { echo "::error::missing omitted line"; exit 1; }
+          node "$P" query --phase P2 --limit 3 --format json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(j.entries.length!==3||!(j.omitted>0)||!/omitted; run with --all/.test(j.omittedNote))process.exit(1)})'
+          if node "$P" query --phase P2 --all | grep -q 'omitted; run with --all'; then echo "::error::--all still omits"; exit 1; fi
+          node "$P" query --phase P1 --limit 1 >/dev/null
+          node "$P" query --phase P1b --limit 1 >/dev/null
