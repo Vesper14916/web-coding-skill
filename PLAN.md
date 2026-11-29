@@ -93,8 +93,8 @@ A module is an ordinary Agent Skill. To be picked up by the core it needs two th
    ```json
    {
      "modules": [
-       { "skill": "wc-db-supabase", "slots": ["stack:supabase", "phase:P3"] },
-       { "skill": "frontend-design", "slots": ["concern:visual-design"], "source": "anthropics/skills" }
+       { "skill": "wc-db-supabase:wc-db-supabase", "slots": ["stack:supabase", "phase:P3"] },
+       { "skill": "frontend-design:frontend-design", "slots": ["concern:visual-design"], "source": "anthropics/claude-plugins-official" }
      ]
    }
    ```
@@ -114,8 +114,13 @@ them with its own.
 - A project enables it in its committed `.claude/settings.json` (so cloud sessions get it too).
 - Third-party modules are their own plugins or plain skills; adding them = install + one line in
   `modules.json`.
-- To verify in M0: marketplace install from a private GitHub repo inside a cloud session;
-  `metadata` keys tolerated by Claude Code's skill loader; invoking a skill from another plugin.
+- **M0 result** ([`docs/m0-findings.md`](docs/m0-findings.md)): a committed `.claude/settings.json`
+  does *not* auto-install plugins in a fresh cloud session. The project template therefore ships
+  a **SessionStart hook** that, in cloud sessions only, adds this marketplace and installs the
+  core and the modules in `modules.json`; `settings.json` keeps the declarations for local use.
+  Fallbacks: claude.ai plugin sync, or a vendored copy in `.claude/skills/`.
+  `metadata` in frontmatter is accepted; cross-plugin invocation works; `modules.json` uses
+  fully qualified `plugin:skill` names.
 
 ## 4. Routing
 
@@ -263,7 +268,7 @@ web-coding-skill/
 
 ## 9. Milestones
 
-- **M0 · Verify (short).** Marketplace install from this private repo in a cloud session;
+- **M0 · Verify (short). Done 2026-11-29, see `docs/m0-findings.md`.** Marketplace install from this private repo in a cloud session;
   `metadata` keys accepted; cross-plugin skill invocation; `skills-ref validate` available.
   Adjust section 3 if anything fails.
 - **M1 · Core + data-app.** Marketplace and plugin skeleton; `SKILL.md`; module contract and
