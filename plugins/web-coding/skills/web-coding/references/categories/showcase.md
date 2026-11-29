@@ -109,6 +109,9 @@ reference sites in the brief.
      `visibility: hidden`. Otherwise different text lengths push the layers apart.
    - Per-frame work stays out of React: keep animation state in refs, write CSS variables
      and `clip-path` directly, cap the canvas device pixel ratio.
+   - Adaptive quality is required: measure frame time and step the render scale and the
+     effect level down after sustained slow frames. Machines without a GPU (and CI runners)
+     render WebGL in software and otherwise freeze; run WebGL e2e with one worker in CI.
    - Text effects keep line width stable (same-case random letters for a decode effect).
    - Reduced motion freezes time but keeps the interaction; the controls work by keyboard
      (a slider role with arrow keys) and have a stable accessible name.
