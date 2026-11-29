@@ -16,6 +16,8 @@ test("AC-01 paper desk with the rift waiting at the edge, no errors", async ({ p
   const { errors } = await open(page);
   await expect(page.locator(".spread--paper .duo__face--paper h1")).toContainText("The world is too interesting");
   await expect(page.locator(".rift__handle")).toBeVisible();
+  // The WebGL path is active (software WebGL in CI); the CSS fallback is not in use.
+  await expect(page.locator(".rift--css")).toHaveCount(0);
   expect(await nightShare(page)).toBeLessThan(10);
   expect(errors).toEqual([]);
 });

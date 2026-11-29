@@ -5,7 +5,7 @@ category: showcase
 profile: ""
 traits: ""
 persistence: L1
-phase: P0
+phase: P4
 execution: cloud
 stack: "nextjs, json-in-git, vercel"
 contract-version: "1.0.0"
@@ -62,18 +62,52 @@ waived is `[-]`, with a dated reason under `## Decisions`.
 
 - [x] **G-P0-01** (owner) Acceptance criteria AC-01…AC-12 accepted. — owner (delegated to the agent, 2026-11-29; re-check list in Open questions)
 - [x] **G-P0-02** (owner, reviewer) Routing summary accepted; state.md records category, traits, persistence, stack, plugin-version. — owner (delegated, 2026-11-29); reviewer pass 2026-11-29 (Haiku reviewer, item 1)
-- [ ] **G-P0-03** (reviewer) `SPEC.md` complete and in the owner's language.
-- [ ] **G-P0-04** (reviewer) Data: who reads and writes each entity, invariants.
-- [ ] **G-P0-05** (CI) Contract tests pass (valid fixtures parse, invalid ones fail).
+- [x] **G-P0-03** (reviewer) `SPEC.md` complete and in the owner's language. — reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff)
+- [x] **G-P0-04** (reviewer) Data: who reads and writes each entity, invariants. — reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff)
+- [x] **G-P0-05** (CI) Contract tests pass (valid fixtures parse, 18 invalid ones fail). — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
 - [-] **G-P0-06** (reviewer) No optional helper skills used. See Decisions.
-- [ ] **G-P0-07** (CI) `wc-check` passes in CI; the skill copy is committed at `.agents/skills/web-coding/`.
-- [ ] **G-P0-08** (CI, reviewer) `npm ci && npm run check` green; CI runs exactly `check` (+ wc-check).
-- [ ] **G-P0-09** (reviewer, one-way) `.env.example` lists every env var (none); no secret values in the diff.
+- [x] **G-P0-07** (CI) `wc-check` passes in CI; the skill copy is committed at `.agents/skills/web-coding/`. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
+- [x] **G-P0-08** (CI, reviewer) `npm ci && npm run check` green; CI runs exactly `check` (+ wc-check, e2e). — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e); reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff)
+- [x] **G-P0-09** (reviewer, one-way) `.env.example` lists every env var (one, test-only); no secret values in the diff. — reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff): failed (missing `E2E_BROWSER_PATH`), fixed in cb6ba6e
 - [-] **G-P0-10** (CI, owner, preview) No Vercel preview yet. See Decisions.
 - [-] **G-P0-11** (CI, reviewer) `main` protection for a subdirectory site. See Decisions.
 - [-] **G-P0-12** (CI, reviewer, one-way) L3–L4 only; this site is L1.
-- [ ] **G-P0-13** (CI, reviewer) DAL in `server/dal/` with the skeleton page reading through it; layer lint test rejects `ui/` → `server/`.
+- [x] **G-P0-13** (CI, reviewer) DAL in `server/dal/` with the page reading through it; layer lint test rejects `ui/` → `server/` (alias and relative). — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e); reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff)
 - [-] **G-P0-14** (owner) Supabase only; not used.
+
+### P1a Explore
+
+- [-] **G-P1A-01** (owner, preview) Waived: the owner brought the design (see Decisions).
+- [-] **G-P1A-02** (CI, reviewer) Waived with P1a.
+- [-] **G-P1A-03** (reviewer) Waived with P1a.
+
+### P1b Frontend
+
+- [x] **G-P1B-01** (CI, reviewer) The one page and the 404 are in the e2e spec. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
+- [-] **G-P1B-02** (CI) No runtime data views: content is prerendered at build. See Decisions.
+- [x] **G-P1B-03** (owner, preview) Clicked through at 375 px and 1440 px; it does what SPEC asks and looks right. — owner (delegated), agent on headless screenshots, three review rounds (commits 5d2612c, 671ab29, 63a9828)
+- [x] **G-P1B-04** (CI) Smoke and acceptance e2e pass at phone and desktop widths against the built site. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
+- [x] **G-P1B-05** (CI) Layer rule lint test. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
+- [x] **G-P1B-06** (CI) Unknown URL → 404 page (AC-12). Forced-error half waived: no runtime data path can throw. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
+- [x] **G-P1B-07** (CI, reviewer) axe scan on both sides; reviewer confirmed focus, names, reduced motion and the token contrast table. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e); reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff): failed (footer opacity, slider orientation, toggle name), fixed in cb6ba6e
+- [x] **G-P1B-08** (CI, one-way) `bundle-secrets` in wc-check finds nothing. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
+- [x] **G-P1B-09** (reviewer) Contract frozen at 1.0.0; fixtures extended after review. — reviewer pass 2026-11-29 (Haiku reviewer on the P0→P1b diff): partial, fixed in cb6ba6e
+- [x] **G-P1B-10** (CI) `npm run check` passes. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
+- [x] **G-P1B-SHOW-01** (CI, preview) Performance budget (first-load JS) and accessibility audit run in CI. — CI run 8 of `site-reality-rift.yml` (commit cb6ba6e)
+
+### P4 Launch
+
+- [ ] **G-P4-01** (CI, owner, one-way) Production on the custom domain over HTTPS. — waits for the owner: Vercel import and domain (see README "Deploy")
+- [ ] **G-P4-02** (CI) Smoke e2e against the production URL. — waits for G-P4-01 (`E2E_BASE_URL` run)
+- [-] **G-P4-03** (CI, one-way) No env module: the site has no runtime env vars or secrets.
+- [ ] **G-P4-04** (reviewer, one-way) Rollback plan (README): Vercel instant rollback; no database, migrations or env vars to undo.
+- [ ] **G-P4-05** (owner) Error alerts. — owner decision at launch: a static page with no server code; Vercel's deployment status is the signal for now
+- [ ] **G-P4-06** (CI) Production smoke asserts the security headers. — the built-site e2e (`AC-10`) asserts them now; the production run waits for G-P4-01
+- [-] **G-P4-07** (CI, owner) Not a private site: no login.
+- [-] **G-P4-08** (owner) L1: the data is `data/content.json` in the repository; a clone is the export.
+- [ ] **G-P4-09** (reviewer) `README.md` describes the site, commands, data updates and deploy.
+- [ ] **G-P4-10** (reviewer) Retro done: lessons became checks or `WCL` entries.
+- [-] **G-P4-11** (CI) Supabase only; not used.
 
 ## Decisions
 
@@ -89,6 +123,7 @@ Dated log, newest last. Superseded entries stay; mark them `(superseded YYYY-MM-
 | 2026-11-29 | G-P0-11 waived: the site is a subdirectory of a private GitHub Free repository; `main-guard.yml` and the guard hook apply to the repository root, which is the skill repository. Work goes only to the session branch. Revisit when the site gets its own repository. | active |
 | 2026-11-29 | G-P0-06 waived: no optional helper skill; the rift's design comes from the owner's brief. | active |
 | 2026-11-29 | P1a waived: the owner brought the design (The Reality Rift). P1b runs three self-review rounds with screenshots instead. | active |
+| 2026-11-29 | G-P1B-02 and the forced-error half of G-P1B-06 waived: a single static page with build-time data has no loading, empty or error states and no runtime path that can throw. | active |
 | 2026-11-29 | `.nvmrc` is `22` (not `lts/*`) to match `@types/node` 22, which Vitest 5 requires. | active |
 | 2026-11-29 | No PRs: the session can push only to its own branch of the skill repository, so each phase is a series of commits titled `P<n>: …`; the reviewer reads the diff of the phase's commit range. | active |
 
