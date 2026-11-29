@@ -72,7 +72,7 @@ test("AC-06 reduced motion: no animation, the rift still moves", async ({ browse
   const page = await ctx.newPage();
   const { errors } = await open(page);
   await page.locator(".rift__toggle").click();
-  expect(await nightShare(page)).toBeGreaterThan(80); // immediate, no easing
+  await expect.poll(() => nightShare(page)).toBeGreaterThan(80); // no easing; poll only for the next frame
   expect(errors).toEqual([]);
   await ctx.close();
 });

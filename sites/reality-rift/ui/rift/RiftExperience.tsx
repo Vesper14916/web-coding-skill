@@ -52,8 +52,8 @@ export function RiftExperience({ site }: { site: SiteContent }) {
     // software WebGL), so the page stays responsive.
     renderScale: 1,
     quality: 1,
-    frameEma: 1 / 60,
-    slowFrames: 0,
+    slowTime: 0,
+    lastRaw: 0,
   });
 
   const nextThought = useCallback(() => {
@@ -176,6 +176,7 @@ export function RiftExperience({ site }: { site: SiteContent }) {
     const scrambleState = new WeakMap<Element, { shown: boolean; timer?: number }>();
     const scrambleTargets = Array.from(night.querySelectorAll<HTMLElement>("[data-scramble]"));
 
+    if (typeof navigator !== "undefined" && (navigator.hardwareConcurrency || 8) <= 2) s.renderScale = 0.5;
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.75) * s.renderScale;
       size = { w: window.innerWidth, h: window.innerHeight, dpr };
@@ -215,12 +216,14 @@ export function RiftExperience({ site }: { site: SiteContent }) {
       if (!s.reduced) s.time += dt;
       s.clock += dt;
 
-      // Step quality down after sustained slow frames (below ~30 fps), never back up.
-      s.frameEma += (dt - s.frameEma) * 0.1;
-      if (s.clock > 1 && rendererRef.current) {
-        s.slowFrames = s.frameEma > 1 / 30 ? s.slowFrames + 1 : 0;
-        if (s.slowFrames > 20) {
-          s.slowFrames = 0;
+      // Step quality down once slow frames (below ~30 fps) add up to 0.6 s; never back up.
+      // Time-based, so a device that needs seconds per frame (software WebGL) adapts at once.
+      const rawDt = s.lastRaw ? (now - s.lastRaw) / 1000 : 0;
+      s.lastRaw = now;
+      if (rendererRef.current && rawDt > 1 / 30) s.slowTime += rawDt;
+      if (rendererRef.current) {
+        if (s.slowTime > 0.6) {
+          s.slowTime = 0;
           if (s.renderScale > 0.36) {
             s.renderScale = Math.max(0.35, s.renderScale * 0.7);
             resize();
