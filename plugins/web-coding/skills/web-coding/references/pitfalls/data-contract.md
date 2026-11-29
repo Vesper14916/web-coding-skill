@@ -251,14 +251,6 @@ storage. Entry format: see `CONTRIBUTING.md`.
 - check: grep: sql-interpolation; no `prepare|query|execute|raw(` or `$queryRawUnsafe(` called with a template literal containing `${`
 - source: WCS-01 §3.4
 
-### WC-DATA-032 · Row-by-row writes hit platform limits
-- applies: data-app, ai-app · phase: P3 · stack: d1, sqlite · severity: P2
-- symptom: bulk imports fail part way with query-count or timeout errors
-- cause: one statement per row inside a loop
-- rule: Batch writes within the platform's per-request statement, parameter and size limits (check current platform docs), and index columns used in frequent filters.
-- check: import test with the largest expected batch on a preview database
-- source: WCS-01 §3.4
-
 ### WC-DATA-033 · Read replicas return stale data after a write
 - applies: data-app, ai-app · phase: P3 · stack: d1, supabase · severity: P2
 - symptom: a user saves and the next page still shows the old value
