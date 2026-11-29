@@ -3,149 +3,230 @@
 ## Purpose
 
 Fix what the site is for, what it will not do, and the shape of its data before any UI
-exists. P0 produces the **contract** (zod types plus fixtures) that P1 builds on and P2
-implements, the routing decision, the module selection, and a green CI skeleton on `main`.
-Keep it short: P0 is done when the decisions that two people would otherwise make
-incompatibly are written down, not when every field is final.
+exists. P0 produces the routing decision and traits, `SPEC.md` in the owner's language, the
+**contract** (zod schemas plus fixtures), the **data access layer (DAL) interface** with a
+fixture implementation, and a **walking skeleton**: a repository built from the templates,
+CI green and a Vercel preview URL live on day one. The contract and the DAL are the parts
+that stay; the UI built on them later is disposable. P0 is done when the decisions two
+people would otherwise make incompatibly are written down, not when every field is final.
 
 ## Inputs
 
-- The user's description of the site, in their own words.
-- An empty or new GitHub repository (or an existing site, for continuing work).
-- The routing decision from [../categories/README.md](../categories/README.md): category,
-  modifiers, profile, persistence level, default stack. If it is not made yet, make it first.
-- The execution profile ([../profiles/cloud.md](../profiles/cloud.md) in cloud sessions).
+- The owner's description of the site, in their own words.
+- A GitHub repository. If it is empty, ask the owner to create it with a README (GitHub's
+  "Add a README" option), so `main` exists and the first change can go through a PR.
+- The execution profile: [../profiles/cloud.md](../profiles/cloud.md) or
+  [../profiles/local.md](../profiles/local.md).
 
 ## Steps
 
-1. **Record the routing decision.** Copy `assets/templates/state.md` to `.web-coding/state.md`
-   and fill the frontmatter (`category`, `profile`, `modifiers`, `persistence`, `stack`,
-   `execution`, `phase: P0`, `contract-version: "0"`). Write the reasons under
-   `## Routing decision`.
-2. **Interview, then write `SPEC.md`.** Ask until you could write the spec, then fill
-   [../../assets/templates/SPEC.md](../../assets/templates/SPEC.md):
-   - goal (one paragraph: who uses it and what they get);
-   - pages (one line each: route, purpose, main action);
-   - acceptance criteria, numbered `AC-01`, `AC-02`, … in EARS form: normal behaviour as
-     `WHEN <trigger>, THE SITE SHALL <response>`, error paths as
-     `IF <unwanted condition>, THEN THE SITE SHALL <response>`;
-   - non-goals (what is explicitly out of scope, including "no multi-user" for a personal
-     system);
-   - open questions.
-3. **Walk the user through each acceptance criterion.** Read them back one by one; the user
-   says yes, changes it, or drops it. Record the confirmation date in `state.md`.
-4. **Write the one-page data model** (a section of `SPEC.md` or `docs/data-model.md`):
-   entities, relations, who owns each entity, **who may read and who may write it**
-   (visitor, owner, AI agent, script), and every invariant ("an entry's body never changes
-   after it is written"). The permission model is mandatory here; adding it in P3 breaks
-   the design.
-5. **Write the contract.** In the contract module (for example `core/contract/`):
-   - a zod schema per entity and per API input/output, every object `.strict()`, every
+1. **Route.** Ask the routing questions from `SKILL.md` section 3.1 and decide with
+   [../categories/README.md](../categories/README.md): category (a preset), the traits that
+   are on (`auth`, `multi-user`, `user-data`, `ai`, `payments`, `user-content`,
+   `public-seo`), the profile if any (`personal-system`), the persistence level and the
+   stack. Traits decide which rules apply; there are no modifiers. Tell the owner the
+   decision in three plain lines (what kind of site, what it keeps and who writes it, what
+   it is built with) and ask for a yes.
+2. **Initialise the state.** Copy the templates listed in `SKILL.md` section 3.3, plus:
+
+   | Source (in this skill) | Destination |
+   |---|---|
+   | `assets/templates/guard-push.sh.tmpl` | `.claude/hooks/guard-push.sh` (executable) |
+   | `assets/templates/main-guard.yml.tmpl` | `.github/workflows/main-guard.yml` |
+   | `assets/templates/verify-skill.md.tmpl` | `.claude/skills/verify/SKILL.md` |
+   | `scripts/wc-check.mjs` | `scripts/wc-check.mjs` |
+
+   Fill `.web-coding/state.md`: `category`, `profile`, `traits`, `persistence`, `stack`,
+   `execution`, `phase: P0`, `contract-version: "0"`, and `plugin-version` from this
+   plugin's `.claude-plugin/plugin.json`. Write the reasons under `## Routing decision`.
+   Replace every `{{…}}` placeholder; `grep -rn '{{' .` prints nothing before the first
+   commit.
+3. **Interview, then write `SPEC.md`** from
+   [../../assets/templates/SPEC.md](../../assets/templates/SPEC.md), **in the owner's
+   language**. Ask until you could fill it: goal, who uses it, pages, acceptance criteria,
+   non-goals, data (what is stored, who writes it), taste notes, open questions.
+   - Number acceptance criteria `AC-01`, `AC-02`, …, one behaviour each, testable, with
+     the error paths ("if the code is wrong, the page says so and keeps what was typed").
+   - Write them in plain sentences the owner can judge. The EARS form
+     (`WHEN … THE SITE SHALL …`, `IF … THEN THE SITE SHALL …`) is fine where it reads
+     naturally in the owner's language; clarity wins over form.
+   - Non-goals rule things out explicitly ("no accounts" for a personal system).
+   - Taste notes: sites, apps or objects the owner likes or dislikes, and the words they
+     use for the feel. P1a starts from them.
+4. **Read the acceptance criteria back** one by one in plain words; the owner says yes,
+   changes or drops each. Record the date under `## Decisions`.
+5. **Data and permissions.** In `SPEC.md` (data section) or `docs/data-model.md`: entities,
+   relations, who owns each, **who may read and who may write it** (visitor, owner, the
+   owner's agents, scripts), and every invariant ("an entry's body never changes after it
+   is written"). Adding permissions in P3 breaks the design; decide them now.
+6. **L3–L4 only: schema first.** Before the zod contract, write:
+   - the initial SQL schema as the first migration (Supabase migrations folder);
+   - a permission matrix: one row per table and operation (select, insert, update,
+     delete), one column per role (anonymous, signed-in owner of the row, other signed-in
+     user, server with the privileged key), each cell allow or deny with the condition;
+   - the generated TypeScript types from that schema, committed, with a CI step that
+     regenerates them and fails on a diff (check current Supabase docs for the command).
+
+   Then write the zod contract aligned to the generated types (a type-level test that the
+   contract's inferred types are assignable to the row types). Tell the owner, in plain
+   words, what Supabase's free plan means for this site: a limit on active projects, a
+   pause after a period without use, no automatic backups. Check the current terms for the
+   details; do not quote numbers from memory. P3 and P4 add the export or backup that the
+   free plan needs.
+7. **Write the contract** (`core/contract/`):
+   - a zod schema per entity and per input and output, every object `.strict()`, every
      text field and list with an upper bound;
-   - dataset-level rules (unique ids, references exist) in `superRefine`;
-   - a `CONTRACT_VERSION` constant and a changelog section in the data model doc;
-   - inferred TypeScript types exported from the schemas (no hand-written duplicates).
-6. **Write fixtures.** One realistic fixture set the UI will render in P1, plus one fixture
-   per screen state: `empty`, `typical`, `large` (long text, many items), `error`. Add at
-   least one invalid fixture per schema (extra field, whitespace-only text, value over the
-   limit). Tests parse every valid fixture and expect every invalid one to fail.
-7. **Note optional helpers.** If the site needs a helper skill (e.g. `frontend-design` for a
-   showcase), name it under `## Decisions` in `state.md`. Never install anything without the
-   owner's yes; without the helper, use the built-in guidance.
-8. **Set up the repository skeleton** from `assets/templates/`: `AGENTS.md`, `CLAUDE.md`
-   (imports `@AGENTS.md`), `.nvmrc`, `.env.example` (names only, no values), CI workflow,
-   PR template, `.claude/settings.json`, session-start hook. Add the `npm run check` script
-   (validate → typecheck → lint → test → build) and make CI run exactly that after `npm ci`.
-9. **List external services and hosts.** In `state.md` under `## Decisions`, list every
-   service the site will use (hosting, database, auth, AI provider), the hosts the cloud
-   environment must allow, and the env var names each needs. Ask the user to allow the hosts
-   now, not when a request fails.
-10. **Connect preview deploys.** Connect the hosting platform's Git integration so every PR
-    gets a preview URL. The agent does not need to reach the platform's API for this.
-11. **Protect `main`.** Ask the user to require the CI check and forbid force pushes on
-    `main`. Verify through the GitHub REST API (`gh api repos/<owner>/<repo>/branches/main/protection`
-    or the GitHub tools) where the profile allows it.
-12. **Open the P0 PR** (`P0: define`), wait for CI and the preview, merge, run
-    [../../scripts/check-state.mjs](../../scripts/check-state.mjs), tick the gate.
+   - dataset rules (unique ids, references exist) in `superRefine`;
+   - a `CONTRACT_VERSION` constant and a changelog in the data model doc;
+   - TypeScript types inferred from the schemas, never written twice by hand.
+8. **Write fixtures** (`core/fixtures/` or `tests/fixtures/`): one realistic set built from
+   the owner's real copy and examples, plus one set per screen state: `empty`, `typical`,
+   `large` (long text, many items), `error`. At least one **invalid** fixture per schema
+   (extra field, whitespace-only text, value over the limit). Tests parse every valid
+   fixture and expect every invalid one to fail. Fixtures hold no real personal data.
+9. **Define the DAL interface** in `server/dal/`:
+   - one module per area (`server/dal/entries.ts`, …) exporting typed functions such as
+     `listEntries()`, `getEntry(id)`, `addEntry(input)`; inputs and outputs are contract
+     types;
+   - a fixture implementation behind it that returns the P0 fixtures (and a way to pick a
+     fixture set for previews and tests, for example `?fixture=empty`, ignored in
+     production);
+   - each DAL entry file starts with `import "server-only"`;
+   - the ESLint layer rule: `ui/` imports only `core/`; only `app/` and `server/` import
+     `server/dal/`.
+
+   With the App Router, most reads do **not** go through `/api`: a Server Component
+   calls the DAL function directly and passes the result to `ui/` components as props.
+   Never fetch your own `/api` from a Server Component. Route Handlers exist for callers
+   outside the page render (agents, scripts, webhooks, client-side fetches); writes from
+   pages use Server Actions or Route Handlers that call the DAL. For L2 (browser storage)
+   the DAL is a client module with the same function shapes that parses every stored value
+   with the contract.
+10. **Walking skeleton.** Create the Next.js App Router app with TypeScript and Tailwind
+    (check current Next.js docs for the create command and the installed major version;
+    `middleware.ts` vs `proxy.ts` depends on it). One page that renders a fixture through
+    the DAL, the not-found and error pages, the security headers in the framework config.
+    No UI kit and no visual design yet. Add the `npm run check` script (validate →
+    typecheck → lint → test → build); CI runs exactly that after `npm ci`.
+11. **Connect Vercel.** Ask the owner to import the repository in Vercel (Git integration),
+    so every PR gets a preview URL. The agent does not need the Vercel API for this.
+12. **Protect `main`.** Decide with the facts, once, and record it under `## Decisions`:
+    - **public repository, or GitHub Pro or higher**: a ruleset on `main` that requires the
+      CI check and a PR, and blocks force pushes and deletion;
+    - **private repository on GitHub Free** (the owner's case today): rulesets are not
+      available, so rely on three layers: the guard hook (`.claude/hooks/guard-push.sh`,
+      registered as a PreToolUse hook by the settings template), the rule in `AGENTS.md`,
+      and the detection job (`.github/workflows/main-guard.yml`) that fails when a commit
+      on `main` did not come from a PR.
+13. **List services and hosts.** Under `## Decisions`: every service (Vercel, Supabase, AI
+    provider, error tracking), the hosts the cloud environment must allow, and the env var
+    names each needs. `.env.example` gets the names, never values. Ask for host access and
+    keys now, through the environment's settings, not when a request fails.
+14. **Optional helpers.** If a helper skill would help (for example
+    `frontend-design:frontend-design` for P1a), name it by its fully qualified name under
+    `## Decisions` and ask the owner. Nothing is installed without the owner's yes; without
+    the helper, use the built-in guidance.
+15. **Open the P0 PR** (`P0: define`). Run
+    `node <this-skill>/scripts/check-state.mjs` and `npm run check`, write the diff to a
+    file (`git diff origin/main...HEAD > /tmp/p0.diff`), and hand the gate checklist and the
+    diff path to the reviewer. Collect the owner's answers and the CI result, then set the
+    gate items with who verified each.
 
 Reorders:
 
-- **Data-model-first** when data already exists (CSV, an old system, research files) or the
-  database is the source of truth (types generated from the database): import a sample of
-  the real data in P0 and derive the fixtures from it.
-- **Backend spike first** for ai-app or a site that depends on a third-party API: P0 still
-  writes the contract, then a P2 spike validates the API before P1 (see
+- **Data first** when data already exists (CSV, an old system, research files): import a
+  sample in P0 and derive the fixtures from it, with personal details replaced.
+- **Spike first** for trait `ai` or a site that depends on a third-party API: P0 still
+  writes the contract and the DAL, then a P2 spike proves the service before P1a (see
   [p2-backend.md](p2-backend.md)).
 
 ## Outputs
 
-- `.web-coding/state.md` with the routing decision and `phase: P0`.
-- `SPEC.md`: goal, pages, numbered acceptance criteria, non-goals, open questions.
-- Data model (one page) with permissions and invariants.
-- Contract module: strict zod schemas, `CONTRACT_VERSION`, fixtures, contract tests.
-- Repository skeleton: `AGENTS.md`, `CLAUDE.md`, `.nvmrc`, `.env.example`, CI workflow,
-  PR template, `.claude/settings.json`, session-start hook, `npm run check`.
-- A preview URL on the P0 PR; branch protection on `main`.
+- `.web-coding/state.md` with routing decision, traits, `plugin-version` and `phase: P0`.
+- `SPEC.md` in the owner's language: goal, users, pages, numbered acceptance criteria,
+  non-goals, data, taste notes, open questions.
+- Data model with permissions and invariants; for L3–L4 the first migration, the
+  permission matrix and generated types.
+- Contract module: strict zod schemas, `CONTRACT_VERSION`, valid and invalid fixtures,
+  contract tests.
+- DAL interface in `server/dal/` with the fixture implementation; layer lint rule.
+- Walking skeleton: templates copied, guard hook, detection job, `verify` skill,
+  `wc-check`, `npm run check`, CI green, preview URL on the P0 PR.
 
 ## Pitfalls to load
 
-Run before starting and again before the P0 PR:
+Run before starting and again before the P0 PR (add `--files <changed paths>` then):
 
 ```
-node <skill-dir>/scripts/pitfalls.mjs query --category <c> --phase P0 --stack <s> .web-coding
+node <this-skill>/scripts/pitfalls.mjs query --category <c> --phase P0 --stack <s1,s2> .web-coding
 ```
 
-Add each active module's `references/` directory to the command. Topics that matter most here:
+Topics that matter most here:
 
 - [../pitfalls/data-contract.md](../pitfalls/data-contract.md): strict schemas, limits,
-  null vs empty string, invariants that exist only in docs, contract churn from UI-shaped
-  fields.
-- [../pitfalls/ci-testing.md](../pitfalls/ci-testing.md): CI that does not run the same
+  null vs empty string, invariants that live only in docs, UI-shaped contract fields.
+- [../pitfalls/ci-testing.md](../pitfalls/ci-testing.md): CI that runs a different
   command, missing negative tests, `npm install` in CI.
 - [../pitfalls/remote-workflow.md](../pitfalls/remote-workflow.md): unpushed work, blocked
-  hosts, branch protection.
-- [../pitfalls/docs-process.md](../pitfalls/docs-process.md): stale specs that mislead
-  agents, rules defined in two places.
+  hosts, protecting `main`.
+- [../pitfalls/docs-process.md](../pitfalls/docs-process.md): stale specs, rules defined in
+  two places.
 
 ## Category notes
 
-- **showcase**: light P0. `SPEC.md` has goal, pages, acceptance criteria and non-goals;
-  the "contract" is the content model of the page (sections, copy, image list) as a typed
-  object. No permission model (L0). Add brand references the user likes, and a decision on
-  visual direction (or a plan to try two or three directions in parallel in P1).
-- **content**: the content schema *is* the contract. Define collections (frontmatter or
-  JSON schema) with required fields, slugs, dates and tags; validation runs in CI on every
-  content file. Adding a post must mean adding one file. Decide comments and newsletters
-  are third-party, not backend.
-- **utility**: the contract is the input and output types of the core logic. Write the
-  logic as pure functions in their own module; P0 fixtures are input/expected-output pairs
-  that become unit tests. If anything is stored, it is in the visitor's browser (L2): plan
-  export and import now.
-- **data-app**: full P0. Permissions and invariants are mandatory in the data model. For
-  the `personal-system` profile write non-goals that rule out accounts, teams and
-  multi-tenancy; plan the four layers, the access gate and append-only rules now (see
-  [../categories/data-app.md](../categories/data-app.md)). For multi-user (L4) write the
-  row-level policy for every table in plain words ("a user reads and writes only rows where
-  they are the owner").
-- **ai-app**: add an evaluation set to the spec: 5–10 fixed inputs with acceptance rules
-  for the output. Keys are server-side only; write the cost ceiling and timeout budget as
-  requirements. The contract covers the request, the streamed response and stored
-  conversations. Next phase is a P2 spike, not P1.
-- **+commerce**: payments go through a hosted checkout; no card data on your servers.
-  Check the hosting plan's terms for commercial use before choosing it.
-- **+community**: forces data-app with multi-user auth and row-level policies; add
-  moderation, reporting and abuse limits to the acceptance criteria.
+- **showcase** (light P0): `SPEC.md` has goal, pages, acceptance criteria, non-goals and
+  taste notes. The contract is the page content model (sections, copy, image list, links)
+  as a typed object with limits; the DAL returns it. No permission model (L0): G-P0-04 is
+  one line, "no stored data; forms are third-party".
+- **content**: the content schema *is* the contract. Collections (posts, publications,
+  talks) with required fields, slugs, dates and tags; every content file is validated in
+  CI. The DAL reads the content files, so in this category the fixture implementation and
+  the real one are the same files. Adding a post means adding one file.
+- **utility**: the contract is the input and output types of the core logic, written as
+  pure functions in `core/`; fixtures are input → expected-output pairs that become unit
+  tests. If anything is stored it is L2: plan export and import now.
+- **data-app**: full P0. Permissions and invariants are mandatory. `personal-system`:
+  non-goals rule out accounts, teams and tenants; record the four layers, the access gate
+  and the append-only rules (see [../categories/data-app.md](../categories/data-app.md)).
+  Trait `multi-user` (L4): the permission matrix is the row-level policy in plain words
+  for every table.
+- **trait `ai`** (ai-app, or a data-app with AI): add an evaluation set to `SPEC.md`
+  (5–10 fixed inputs from real use with acceptance rules for the output), the cost ceiling
+  and the time budget as requirements. Keys are server-side only. The next phase is the P2
+  spike.
+- **trait `payments`**: a hosted checkout only, no card data on your servers; check the
+  hosting plan's terms for commercial use before choosing it.
+- **trait `user-content`**: implies `auth` and `multi-user`; add moderation, reporting and
+  abuse limits to the acceptance criteria.
+- **trait `public-seo` off**: write "not meant to be found" as a non-goal; P4 adds
+  `noindex`.
 
 ## Gate
 
-- [ ] **G-P0-01** (user) Every acceptance criterion in `SPEC.md` was read back and confirmed; the confirmation date is in `state.md`.
-- [ ] **G-P0-02** (user) The routing decision (category, modifiers, profile, persistence level, stack) is confirmed and recorded in `state.md`.
-- [ ] **G-P0-03** (agent) `SPEC.md` has goal, pages, numbered acceptance criteria with error paths, and non-goals.
-- [ ] **G-P0-04** (agent) The data model names, for every entity, who may read it and who may write it, and lists its invariants.
+- [ ] **G-P0-01** (owner) You read every acceptance criterion in `SPEC.md` and said yes to each: this is what the site should do. The date is under `## Decisions`.
+- [ ] **G-P0-02** (owner, reviewer) You said yes to the short summary: what kind of site this is, what it keeps and who writes it. `state.md` records category, profile, traits, persistence, stack and `plugin-version`.
+- [ ] **G-P0-03** (reviewer) `SPEC.md` is in the owner's language and has goal, users, pages, numbered acceptance criteria with error paths, non-goals, data and taste notes.
+- [ ] **G-P0-04** (reviewer) The data model names, for every entity, who may read it and who may write it, and lists its invariants.
 - [ ] **G-P0-05** (CI) Contract tests pass: every valid fixture parses and every invalid fixture is rejected.
-- [ ] **G-P0-06** (agent) Optional helper skills, if any, are named under `## Decisions` with their fully qualified `plugin:skill` names; nothing was installed without the owner's yes.
-- [ ] **G-P0-07** (agent) `node <skill-dir>/scripts/check-state.mjs` reports no errors.
-- [ ] **G-P0-08** (CI) `npm ci && npm run check` is green on `main`, and CI runs exactly the `check` script.
-- [ ] **G-P0-09** (agent) `.env.example` names every planned env var with no values; required hosts and services are listed in `state.md`.
-- [ ] **G-P0-10** (agent, preview) The P0 PR received a preview URL from the hosting platform.
-- [ ] **G-P0-11** (user, agent) `main` requires the CI check and forbids force pushes (confirmed in settings or through the REST API).
+- [ ] **G-P0-06** (reviewer) Optional helper skills, if any, are named under `## Decisions` by their fully qualified `plugin:skill` names with the owner's answer; the settings file enables nothing that is not recorded there.
+- [ ] **G-P0-07** (CI) `scripts/wc-check.mjs` runs inside `npm run check` and passes.
+- [ ] **G-P0-08** (CI, reviewer) `npm ci && npm run check` is green on the P0 PR and on `main` after merge, and the CI workflow runs exactly the `check` script.
+- [ ] **G-P0-09** (reviewer, one-way) `.env.example` names every planned env var with no values; no value of a secret appears anywhere in the diff; required hosts and services are listed under `## Decisions`.
+- [ ] **G-P0-10** (CI, owner, preview) The Vercel deployment check on the P0 PR succeeded, and you opened the preview link on your phone.
+- [ ] **G-P0-11** (CI, reviewer) `main` is protected as recorded under `## Decisions`: a ruleset (public repository or GitHub Pro), or on private GitHub Free the guard hook registered in `.claude/settings.json`, the `AGENTS.md` rule, and `main-guard.yml` green on the merge of the P0 PR.
+- [ ] **G-P0-12** (CI, reviewer, one-way) L3–L4 only: the first migration, the permission matrix and the generated types are committed; CI regenerates the types without a diff; the zod contract's types match the generated row types (type test).
+- [ ] **G-P0-13** (CI, reviewer) The DAL interface exists in `server/dal/` with a fixture implementation; the skeleton page reads through it from a Server Component; the layer lint rule fails on a sample `ui/` file that imports `server/`.
+- [ ] **G-P0-14** (owner) L3 or higher on Supabase's free plan: you heard in plain words that the free database can pause when unused and keeps no automatic backups, and you agreed to the export the site will add.
+
+## ID changes from earlier versions
+
+| Old (v0.2) | Now | Change |
+|---|---|---|
+| G-P0-01 | G-P0-01 | verifier `user` → `owner` |
+| G-P0-02 | G-P0-02 | `modifiers` → `traits`; adds `plugin-version`; `owner, reviewer` |
+| G-P0-03, -04, -06 | same IDs | `agent` → `reviewer` |
+| G-P0-07 | G-P0-07 | `check-state` by the agent → `wc-check` in CI |
+| G-P0-09 | G-P0-09 | `agent` → `reviewer`, marked `one-way` |
+| G-P0-10 | G-P0-10 | `agent` → `CI, owner` |
+| G-P0-11 | G-P0-11 | branch protection → the recorded protection layers |
+| — | G-P0-12, -13, -14 | new: L3–L4 schema first, DAL interface, free-plan limits |
