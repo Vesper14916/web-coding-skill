@@ -1,67 +1,83 @@
 # Categories and routing
 
-Route before you build. The category decides the default stack, which phases run, and which
-gates and pitfalls apply. The deciding question is: **where does the data live, and who
-writes it?**
+Route before you build. A category is a **preset**: a template variant plus default traits.
+The **traits** decide which rules, gates and pitfalls apply; a project switches more traits
+on as it grows. The deciding question is: **where does the data live, and who writes it?**
 
 ## Categories
 
-| Category | Typical sites | Default stack | Persistence | Phases |
+| Category | Typical sites | Default traits | Persistence | Phases |
 |---|---|---|---|---|
-| **showcase** | Homepage, portfolio, landing page, visual experiment | Astro, static output | L0 | P0 (light) → P1 → P4 |
-| **content** | Blog, docs, academic page, knowledge base | Astro Content Collections, content in git | L1 | P0 (content schema) → P1 → P4 |
-| **utility** | Calculator, converter, single-page tool | Vite + React + TypeScript, browser storage | L0 or L2 | P0 → P1 (+ logic unit tests) → P4 |
-| **data-app** | Dashboard, personal system, CRUD app | Next.js + zod contract; storage steps up: JSON-in-git → SQLite/D1 → Supabase | L1 to L4 | P0 → P1 → P2 → P3 → P4 |
-| **ai-app** | Chat, document Q&A, generation tool | Next.js, keys server-side only | L0 when stateless; L2 to L4 when it stores anything | P0 → P2 spike → P1 → P2 → P3 → P4 |
+| **showcase** | Homepage, portfolio, landing page, visual experiment | `public-seo` | L0 | P0 (light) → P1a → P1b → P4 |
+| **content** | Blog, docs, academic page, knowledge base | `public-seo` | L1 | P0 (light) → P1a → P1b → P4 |
+| **utility** | Calculator, converter, single-page tool | `public-seo` (L2 if it saves in the browser) | L0–L2 | P0 → P1a (waivable) → P1b (+ logic unit tests) → P4; P2–P3 only with `user-data` |
+| **data-app** | Dashboard, personal system, CRUD app | `user-data` (+ `auth`; + `multi-user` at L4) | L1–L4 | P0 → P1a → P1b → P2 → P3 → P4 |
+| **ai-app** | Chat, document Q&A, generation tool | `ai` | L0–L4 | P0 → P2 spike → P1a → P1b → P2 → P3 → P4 |
 
-Stacks are defaults. Check current docs for framework versions.
+Any category with trait `ai` takes the ai-app phase order. After P4 every site is in P5
+(operate): recurring checks, new work through the `feature`, `redesign` and `bugfix` modes.
 
-### Modifiers
+## Stack (one supported path)
 
-Modifiers stack on any category and add risks and steps without changing the phase spine.
+Every category uses the same golden path: Next.js App Router + TypeScript + Tailwind, a zod
+contract, a data access layer (`server/dal/`), data in git (L0–L1) or Supabase (L3–L4),
+Vercel with a preview per PR, GitHub Actions, Playwright headless. Showcase and content
+sites use Next.js's default rendering on Vercel, which prerenders static pages; never set
+`output: 'export'` on Vercel (it turns off `headers()`, `redirects()` and image
+optimisation, so the template's security headers stop working). Read the installed Next.js
+major version before relying on version-specific files (`middleware.ts` vs `proxy.ts`), and
+check current docs for versions.
 
-- **`+commerce`**: payments through a hosted checkout; never handle card data. Not on hosts
-  whose terms exclude commercial use (check the current terms of the chosen host and plan).
-  Adds webhook verification in P2 and a live purchase test in P4.
-- **`+community`**: user-generated content from many people. Forces **data-app** with
-  multi-user auth and row-level security (L4). Adds moderation, reporting, abuse rate
-  limits and a privacy note.
+Other stacks (Astro, Vite, SQLite, D1, other hosts) are allowed but unsupported: say so
+once, and expect the templates and pitfall checks not to fit.
 
-AI used as a side feature of another category is not a modifier: route by the main purpose,
-and apply the ai-app notes in the phase files to the AI part (keys server-side, a small
-evaluation set, cost ceiling).
+## Traits
+
+| Trait | Means | Switch on when |
+|---|---|---|
+| `auth` | Access is gated: a single-owner access gate or real logins | Anything is private, or anyone signs in |
+| `multi-user` | Several people log in and see different data (row-level isolation, L4) | Two people must not see each other's data |
+| `user-data` | The site stores data that visitors or the owner write at runtime | Anything is saved beyond the git repository |
+| `ai` | The site calls an AI model | Any model call at runtime |
+| `payments` | The site takes money | Any checkout or paid unlock (not on Vercel Hobby or GitHub Pages: check current terms) |
+| `user-content` | Visitors publish content others see | Comments, posts, uploads shown to others; implies `auth` and `multi-user` |
+| `public-seo` | Meant to be found: metadata, Open Graph images, sitemap, indexing | Public sites; off means `noindex` |
+
+AI as a side feature of another category is not a category change: route by the main
+purpose and switch on trait `ai` (a data-app with AI is `data-app` + `ai`).
 
 ### Persistence levels
 
 Record the level with the category in `.web-coding/state.md` (`persistence:`).
 
-| Level | Data | Typical implementation | Backend / database |
-|---|---|---|---|
-| **L0** | None, or fixed in code | Static pages | Neither |
-| **L1** | Author-maintained content, read at build time | Markdown, MDX, JSON or JSONL in git, validated in CI | Neither: git is the database, CI is the constraint |
-| **L2** | The visitor's own data, in their browser only | localStorage, IndexedDB, file import/export | Neither; provide export, browsers can evict storage |
-| **L3** | Server-kept, one user or one admin writes | SQLite-compatible hosted database or a small Postgres, simple auth | Both |
-| **L4** | Many users, different people see different things | Postgres with row-level security and an auth provider | Both, and access policies are the main risk |
+| Level | Data | Implementation on the golden path |
+|---|---|---|
+| **L0** | None, or fixed in code | Typed content object in the repository |
+| **L1** | Author-maintained content, read at build time | Markdown, MDX, JSON or JSONL in git, validated in CI |
+| **L2** | The visitor's own data, in their browser only | Browser storage behind a client DAL; export and import |
+| **L3** | Server-kept, one owner writes | Supabase (Postgres) with the server-side session check |
+| **L4** | Many users, different people see different things | Supabase with Auth and row-level security |
+
+Prefer L1 for personal sites; step up to L3 only when the data needs it. Supabase's free
+plan has limits that matter for someone with many sites (active project cap, pause after
+inactivity, no automatic backups: check current terms); P0 tells the owner, P3 and P4 add
+the backup.
 
 ### Profiles
 
-A profile is a named variant inside a category, recorded as `profile:` in `state.md`.
-This release defines two, both inside data-app:
-
-- **`personal-system`**: single user, mostly written by the owner's agents or scripts;
-  JSON-in-git first, access gate, four layers, zod contract, append-only checks.
-- **`multi-user`**: accounts, per-user data, row-level security (L4).
-
-Details: [data-app.md](data-app.md).
+A profile is a named variant inside a category, recorded as `profile:` in `state.md`. One
+exists: **`personal-system`** inside data-app (single owner, mostly written by the owner's
+agents or scripts; `auth` as a single-owner gate, no `public-seo`; JSON in git first, four
+layers, zod contract, append-only checks). Details: [data-app.md](data-app.md).
 
 ## Routing questions
 
-Ask at most five, in this order, as multiple choice with an "I'm not sure" option. Stop as
-soon as the category is clear.
+Ask at most five, in this order, as multiple choice with an "I'm not sure" option, in the
+owner's language. Stop as soon as the category and traits are clear.
 
 1. **Do visitors save anything?**
    No → showcase, content or utility. Yes, only on their own device → utility (L2). Yes,
-   and it must follow them across devices or be seen by others → data-app.
+   and it must follow them across devices or be seen by others → data-app (`user-data`).
 2. **Who writes the content, and how often does it change?**
    The owner, regularly, as articles or records → content (L1), or data-app
    `personal-system` when the records are structured and updated by agents or scripts.
@@ -70,10 +86,11 @@ soon as the category is clear.
    Read → showcase or content. Use (enter something, get a result) → utility, or data-app
    when results are stored on a server.
 4. **Do they log in, and do different people see different things?**
-   Yes → data-app, L4, row-level security mandatory. Only the owner logs in → data-app
-   `personal-system`, L3 or L1 with an access gate.
+   Only the owner → `auth` (single-owner gate), data-app `personal-system`, L1 or L3.
+   Different people see different things → `auth` + `multi-user`, L4.
 5. **Does it call AI or take payments?**
-   AI is the main value → ai-app. Payments → add `+commerce`.
+   AI is the main value → ai-app; AI is a side feature → trait `ai` on the category.
+   Payments → trait `payments`.
 
 ## Boundary rules
 
@@ -82,44 +99,46 @@ soon as the category is clear.
 - **content vs data-app**: content is prose or pages one author publishes. Structured
   records with invariants, status changes or machine writers make it a data-app
   `personal-system`, even if it is still JSON in git.
-- **data-app vs ai-app**: if removing the AI leaves a useful app, it is a data-app with an
-  AI feature. If nothing useful is left, it is an ai-app.
+- **data-app vs ai-app**: if removing the AI leaves a useful app, it is a data-app with
+  trait `ai`. If nothing useful is left, it is an ai-app.
 - **showcase vs content**: if adding a page should mean adding one file without touching
   layout code, it is content.
 
 ## Decision procedure
 
-1. Ask the routing questions; map answers with the table and boundary rules.
-2. **When unsure, choose the lower category** (showcase → content → utility → data-app) and
-   the lower persistence level. Building less first is cheaper than removing a backend
-   nobody needed.
-3. Write the decision in `state.md` under `## Routing decision`: category, modifiers,
-   profile, persistence level, stack, and one line on why for each.
-4. Tell the user in three lines (category and modifiers, persistence level, stack) and ask
-   for confirmation before initialising.
+1. Ask the routing questions; map answers with the tables and boundary rules.
+2. **When unsure, choose the lower category** (showcase → content → utility → data-app),
+   the lower persistence level and fewer traits. Building less first is cheaper than
+   removing a backend nobody needed.
+3. Write the decision in `state.md`: frontmatter `category`, `profile`, `traits`,
+   `persistence`, `stack`; under `## Routing decision` one line on why for each.
+4. Tell the owner in three plain lines (what kind of site, what it keeps and who writes it,
+   what it is built with) and ask for a yes before initialising.
 
 ## Upgrade path
 
-Upgrades are a documented path, not a rewrite. Each step adds one phase or one layer:
+Upgrades are a documented path, not a rewrite. Each step adds traits, a phase or a layer;
+the contract and the DAL interface stay, only the DAL implementation changes:
 
 | From → to | Trigger | What to add |
 |---|---|---|
-| showcase → content | Pages start being added regularly | Content collections with a schema and CI validation |
+| showcase → content | Pages start being added regularly | Content files with a schema and CI validation |
 | content → utility | Visitors need to compute or enter something | Pure logic module with unit tests; browser storage with export |
-| utility → data-app | Data must follow the user across devices, or be shared | Contract for stored data, P2 (API, auth), P3 (storage) |
-| data-app L1 → L3 → L4 | Storage signals (see [data-app.md](data-app.md)) | Storage step-up; for L4 auth provider and row-level security |
-| any → ai-app | AI becomes the main value | P2 spike, evaluation set, cost ceiling |
+| utility → data-app | Data must follow the user across devices, or be shared | `user-data`; contract for stored data; P2 (real DAL, auth), P3 (storage) |
+| data-app L1 → L3 → L4 | Storage signals (see [data-app.md](data-app.md)) | Supabase behind the same DAL; for L4 `multi-user` and row-level security |
+| any → trait `ai` | The site starts calling a model | P2 spike, evaluation set, cost ceiling |
+| any → trait `payments` | The site takes money | Hosted checkout, webhook verification, a live purchase test in P4 |
 
-Record each upgrade under `## Decisions` in `state.md` with the date and the trigger, change
-`category:` and `persistence:`, and re-enter the first phase the new category adds.
+Record each upgrade under `## Decisions` with the date and the trigger, update `category:`,
+`traits:` and `persistence:`, and re-enter the first phase the change adds.
 
 ## Category files
 
-Each category has a detailed file: [showcase.md](showcase.md), [content.md](content.md),
+Each category has a file: [showcase.md](showcase.md), [content.md](content.md),
 [utility.md](utility.md), [data-app.md](data-app.md), [ai-app.md](ai-app.md). Each covers
-what belongs in the category and the boundary cases, default stack and alternatives,
-persistence, what each phase means there, gate additions, upgrade path, modifiers and the
-pitfall query. The "Category notes" section of each phase file summarises the same
-trimming: [p0-define.md](../phases/p0-define.md), [p1-frontend.md](../phases/p1-frontend.md),
-[p2-backend.md](../phases/p2-backend.md), [p3-database.md](../phases/p3-database.md),
-[p4-launch.md](../phases/p4-launch.md).
+what belongs in it and the boundary cases, the golden-path specifics, persistence, what
+each phase means there, gate additions, traits and the upgrade path. The "Category notes"
+section of each phase file summarises the same trimming:
+[p0-define.md](../phases/p0-define.md), [p1a-explore.md](../phases/p1a-explore.md),
+[p1b-frontend.md](../phases/p1b-frontend.md), [p2-backend.md](../phases/p2-backend.md),
+[p3-database.md](../phases/p3-database.md), [p4-launch.md](../phases/p4-launch.md).
