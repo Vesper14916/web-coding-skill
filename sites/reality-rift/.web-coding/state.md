@@ -127,6 +127,11 @@ Dated log, newest last. Superseded entries stay; mark them `(superseded YYYY-MM-
 | 2026-11-29 | `.nvmrc` is `22` (not `lts/*`) to match `@types/node` 22, which Vitest 5 requires. | active |
 | 2026-11-29 | No PRs: the session can push only to its own branch of the skill repository, so each phase is a series of commits titled `P<n>: …`; the reviewer reads the diff of the phase's commit range. | active |
 
+## Pitfalls checked
+
+- P0, P1b 2026-11-29: not run at the time (dogfood D-23); the reviewer, CI and the e2e suite covered the same ground (see Gate progress).
+- P4 2026-11-29 (run late, honestly): WC-SEC-032 and WC-CI-023 (`npm audit`: 0 vulnerabilities), WC-REM-001 (pushed), WC-SEC-030 (headers on every route, no API routes), WC-CI-029 (no grep gates; wc-check is tested), WC-DEP-004 (no platform limits in use), WC-DEP-006 and WC-FE-046 (noindex on every route), WC-DEP-009 (no env vars), WC-DOC-001 (README rewritten), WCM-E2E-002/004/006 (preinstalled browser path, headless, built app), WC-REM-003 (one session branch), WC-REM-009 (no parallel sessions). 43 lower-priority entries omitted by the budget.
+
 ## Open questions
 
 Owner re-check list (items decided for the owner):
