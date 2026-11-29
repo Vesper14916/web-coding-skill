@@ -84,12 +84,8 @@ jobs:
           echo 22 > .nvmrc
           echo '{"name":"fixture","scripts":{"check":"true"}}' > package.json
           echo '{}' > package-lock.json
-          printf 'NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SECRET_KEY=
-' > .env.example
-          printf 'import "server-only";
-export const db = 1;
-' > src/server/db.ts
+          printf 'NEXT_PUBLIC_SUPABASE_ANON_KEY=\nSUPABASE_SECRET_KEY=\n' > .env.example
+          printf 'import "server-only";\nexport const db = 1;\n' > src/server/db.ts
           git add -A
           node "$W"
           echo "export const x = 1;" > src/server/leak.ts

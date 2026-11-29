@@ -63,13 +63,23 @@ Field rules (enforced by `scripts/pitfalls.mjs lint`):
 - **applies**: `any`, or a comma-separated list of `showcase`, `content`, `utility`, `data-app`,
   `ai-app`, optionally with modifiers `+commerce`, `+community`, or the profile
   `data-app/personal-system`.
-- **phase**: comma-separated from `P0`…`P4`, or `any`.
+- **phase**: comma-separated from `P0`, `P1a`, `P1b`, `P2`, `P3`, `P4`, `P5`, or `any`. `P1`
+  (the name before the split) is still accepted and matches both `P1a` and `P1b`.
 - **stack**: `any`, or comma-separated slot names without the `stack:` prefix
   (`nextjs`, `astro`, `vite-react`, `supabase`, `json-in-git`, `sqlite`, `d1`, `vercel`, …).
 - **severity**: `P0` (security, data loss, or site down) · `P1` (wrong behaviour users will hit)
   · `P2` (quality, maintainability) · `P3` (polish).
 - **check**: something a person, CI or the agent can actually run or look at. Prefer a command,
-  a test case or a named CI step over "review carefully".
+  a test case or a named CI step over "review carefully". It may start with its kind:
+  - `ci: <step name>` — a named step in the project CI template (`assets/templates/*.yml.tmpl`);
+  - `test: <path>` — a test shipped in `assets/templates/`;
+  - `grep: <id>[, <id>…]` — a check in `scripts/wc-check.mjs` (`--list` shows the IDs);
+  - `review: …` — the reviewer judges; `owner: …` — the owner judges on the preview.
+
+  No prefix counts as `review:` for now. A note may follow the reference after `; `. Lint
+  rejects any other `<word>:` prefix and, for core entries, a step, test or wc-check ID that
+  does not exist. Use `ci`, `test` or `grep` only when the template or `wc-check` really
+  implements the check: phase queries leave these entries out, because CI enforces them.
 - **source**: where the lesson came from. `Atlas <commit|audit id|patch>`, `user guide <id>`,
   `research <report>`, `WCS-0N <section>`, or a public URL. Several sources joined by ` · `.
 
