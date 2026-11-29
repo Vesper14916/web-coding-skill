@@ -2,7 +2,7 @@
 
 Verified in Claude Code 2.1.332, in cloud sessions on this repository. The probe plugins
 (`m0-probe-a`, `m0-probe-b`, `m0-probe-project`) lived on the build branch in commits
-`3c1c0ad`/`b2eb6e3` and were removed afterwards.
+`ff63012` and `b2eb6e3` and were removed afterwards.
 
 ## Results
 
