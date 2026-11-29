@@ -184,7 +184,9 @@ For the current phase:
 2. **Load pitfalls.**
    `node <this-skill>/scripts/pitfalls.mjs query --category <c> --traits <t1,t2> --phase <P> --stack <s1,s2> .web-coding`
    (category, traits and stack from `state.md`)
-   returns a short checklist (machine-checked entries are left to CI). Before a PR, add
+   returns a short checklist (machine-checked entries are left to CI). Record the IDs you
+   checked under `## Pitfalls checked` in `state.md` (`check-state` warns without it; the
+   reviewer verifies it at the gate). Before a PR, add
    `--files <changed paths>`. If the output says entries were omitted and the change is in
    the strict zone, run it again with `--all`.
 3. **Work in slices.** One branch = one PR = one job; PR title starts with the phase (`P1b: …`).
