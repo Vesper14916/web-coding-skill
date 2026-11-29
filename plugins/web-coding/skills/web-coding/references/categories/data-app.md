@@ -18,9 +18,8 @@ If none of these holds, route lower (see [README.md](README.md)).
 - Next.js (App Router) + TypeScript, zod contract, Tailwind; hosted with preview deploys
   per PR. Check current docs for versions and platform limits.
 - Storage by persistence level, stepping up only on a signal (see "Storage step-up path").
-- Modules: `stack:nextjs`, `stack:<storage>`, `stack:<host>`, `concern:security`,
-  `concern:e2e-testing`. First-party: `wc-data-json-in-git:wc-data-json-in-git` for
-  `stack:json-in-git` (see [../modules.md](../modules.md)).
+- JSON-in-git storage: [../json-in-git/README.md](../json-in-git/README.md). Headless e2e:
+  [../e2e/README.md](../e2e/README.md).
 
 ## Persistence levels in data-app
 

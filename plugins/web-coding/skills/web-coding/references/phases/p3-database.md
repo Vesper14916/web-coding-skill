@@ -14,8 +14,8 @@ from the repository alone.
   configured.
 - Data model with permissions and invariants (P0), contract v1 (P1).
 - The storage choice for the persistence level, from
-  [../categories/data-app.md](../categories/data-app.md) (step-up path) and the
-  `stack:<storage>` module in `.web-coding/modules.json`.
+  [../categories/data-app.md](../categories/data-app.md) (step-up path); for JSON-in-git,
+  [../json-in-git/README.md](../json-in-git/README.md).
 
 ## Steps
 

@@ -51,9 +51,6 @@ Boundary cases:
   | Next.js with MDX | The site will grow into a data-app | More moving parts; keep it static until P2 is needed |
   | A git-backed CMS on top of Astro | A non-technical co-author edits in a browser | It commits to the repository: same schema, same CI |
 
-- Modules: `stack:astro`, `stack:<host>`, `concern:visual-design` (layout and typography,
-  usually `frontend-design:frontend-design`), `concern:a11y`, `concern:e2e-testing`. See
-  [../modules.md](../modules.md).
 
 ## Persistence
 

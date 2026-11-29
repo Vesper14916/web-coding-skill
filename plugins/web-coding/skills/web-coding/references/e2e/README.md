@@ -1,37 +1,26 @@
----
-name: wc-e2e-headless
-description: Headless browser testing with Playwright for websites built in cloud containers, where there is no display and the user cannot open localhost. Covers using the preinstalled browser, a smoke spec that opens every route at phone and desktop width and fails on console errors, uncaught exceptions and HTTP errors, screenshots for the user's review, runs against the preview URL, Playwright in CI, mocking the AI model and external APIs, and flaky-test rules. Use when a web-coding project fills the concern:e2e-testing slot, when writing or fixing e2e or smoke tests, when taking screenshots of a site from a cloud session, or when Playwright fails to launch in a container.
-license: MIT
-metadata:
-  web-coding-module: "1"
-  web-coding-slots: "concern:e2e-testing, phase:P1, phase:P4"
-  web-coding-categories: "showcase, content, utility, data-app, ai-app"
----
-
-# Headless e2e for cloud containers (web-coding module)
+# Headless e2e for cloud containers
 
 The agent works in a container with no screen; the user works on the preview URL. This
-module makes browser checks fit that split: Playwright runs headless with the browser the
+page makes browser checks fit that split: Playwright runs headless with the browser the
 container already has, against a server started in the same command or against the
 deployed preview, and CI is the referee. Screenshots are the agent's evidence; the user's
 click-through on the preview is the approval.
 
-The web-coding core calls this module for the `concern:e2e-testing` slot: in P1 (smoke e2e,
-gate G-P1-04), when P2 adds flows that hit the server, and in P4 (smoke against production,
-gate G-P4-02). It works on its own as well. Ideas adapted from Anthropic's `webapp-testing`
+Read this in P1 (smoke e2e, gate G-P1-04), when P2 adds flows that hit the server, and in
+P4 (smoke against production, gate G-P4-02). Ideas adapted from Anthropic's `webapp-testing`
 skill (Apache-2.0), rewritten for cloud sessions and TypeScript.
 
-Files in this skill:
+Files:
 
 | File | Read when |
 |---|---|
-| [`references/environments.md`](references/environments.md) | Before the first run in a session; when the browser will not launch; before running against a preview |
-| [`references/mocking.md`](references/mocking.md) | Before writing flows that touch the server, the model or a third-party API |
-| [`references/pitfalls.md`](references/pitfalls.md) | At phase entry and before each PR that touches e2e, CI or mocks |
-| `assets/playwright.config.ts.tmpl` | Setting up Playwright (copy to `playwright.config.ts`) |
-| `assets/fixtures.ts.tmpl` | Setting up the guards every spec uses (copy to `e2e/fixtures.ts`) |
-| `assets/smoke.spec.ts.tmpl` | Setting up the smoke spec (copy to `e2e/smoke.spec.ts`) |
-| `assets/e2e-ci.yml.tmpl` | Adding e2e to CI and the preview job (copy to `.github/workflows/e2e.yml`) |
+| [`environments.md`](environments.md) | Before the first run in a session; when the browser will not launch; before running against a preview |
+| [`mocking.md`](mocking.md) | Before writing flows that touch the server, the model or a third-party API |
+| [`../pitfalls/e2e-headless.md`](../pitfalls/e2e-headless.md) | At phase entry and before each PR that touches e2e, CI or mocks |
+| `assets/templates/e2e/playwright.config.ts.tmpl` | Setting up Playwright (copy to `playwright.config.ts`) |
+| `assets/templates/e2e/fixtures.ts.tmpl` | Setting up the guards every spec uses (copy to `e2e/fixtures.ts`) |
+| `assets/templates/e2e/smoke.spec.ts.tmpl` | Setting up the smoke spec (copy to `e2e/smoke.spec.ts`) |
+| `assets/templates/e2e/e2e-ci.yml.tmpl` | Adding e2e to CI and the preview job (copy to `.github/workflows/e2e.yml`) |
 
 ## Hard rules
 
@@ -54,14 +43,8 @@ Files in this skill:
 
 ## 1. Load the pitfalls
 
-Read every entry in `references/pitfalls.md` whose phase matches the current phase (or
-`any`). With the core available, merge them into the query:
-
-```
-node <core-skill-dir>/scripts/pitfalls.mjs query --category <c> --phase <P> .web-coding <this-skill-dir>/references
-```
-
-Keep the IDs; they go into the PR description. The core's `ci-testing` and `frontend`
+The `WCM-E2E` entries in `../pitfalls/e2e-headless.md` are part of the pitfall base and
+come back from the normal phase query. Keep the IDs; they go into the PR description. The `ci-testing` and `frontend`
 topics hold related entries (hydration errors, fonts in screenshots, contrast checks).
 
 ## 2. Check the browser (every new session)
@@ -80,12 +63,12 @@ the version; do not pin to what the container has). Do not add a browser downloa
 
 One PR titled `P1: smoke e2e`:
 
-1. Copy `assets/playwright.config.ts.tmpl` to `playwright.config.ts`. Edit only CONFIG:
+1. Copy `assets/templates/e2e/playwright.config.ts.tmpl` to `playwright.config.ts`. Edit only CONFIG:
    the start command of the built app, the port, the mock switches in `SERVER_ENV`, and the
-   phone and desktop viewports from `SPEC.md` (the core's P1 gate uses 375 px for phones).
-2. Copy `assets/fixtures.ts.tmpl` to `e2e/fixtures.ts`. Leave `MOCKS`, `ALLOWED_HOSTS` and
+   phone and desktop viewports from `SPEC.md` (the P1 gate uses 375 px for phones).
+2. Copy `assets/templates/e2e/fixtures.ts.tmpl` to `e2e/fixtures.ts`. Leave `MOCKS`, `ALLOWED_HOSTS` and
    `IGNORED_CONSOLE` empty until a test needs an entry.
-3. Copy `assets/smoke.spec.ts.tmpl` to `e2e/smoke.spec.ts`. Fill `ROUTES` with every page in
+3. Copy `assets/templates/e2e/smoke.spec.ts.tmpl` to `e2e/smoke.spec.ts`. Fill `ROUTES` with every page in
    `SPEC.md` (with fixture ids for dynamic routes), keep the missing-page entry (it checks
    the custom 404), set `READY` to a landmark every page renders.
 4. Scripts in `package.json`: `"e2e": "playwright test --trace off"` and
@@ -93,7 +76,7 @@ One PR titled `P1: smoke e2e`:
    `test-results/` and `playwright-report/` to `.gitignore`. Exclude `e2e/` and the config
    from the app's build but include them in typecheck and lint.
 5. Decide with the user whether `npm run check` includes `npm run e2e` or CI runs it as a
-   separate job (`assets/e2e-ci.yml.tmpl`). The separate job is the default: it caches
+   separate job (`assets/templates/e2e/e2e-ci.yml.tmpl`). The separate job is the default: it caches
    browsers and uploads artifacts. Record the choice under `## Decisions` in `state.md`.
 6. Run `npm run build && npm run e2e` in the container. Then prove the guards work: add a
    `console.error` to one page, run, expect a failure naming it; revert. Put both results in
@@ -115,7 +98,7 @@ would. Import `test` and `expect` from `./fixtures`, never from `@playwright/tes
 - **AI apps**: a streamed reply renders incrementally, stop keeps the partial text, each
   failure fixture shows its message, injection fixtures execute nothing.
 - **Writes**: each test creates its own data; nothing depends on test order.
-- **Accessibility**: where the core's P1 gate asks for it, run an axe scan in the same
+- **Accessibility**: where the P1 gate asks for it, run an axe scan in the same
   specs (check current docs for the Playwright integration).
 
 ## 5. Screenshots for review
@@ -144,10 +127,10 @@ Follow environments section 4:
 
 ## 7. CI
 
-Use `assets/e2e-ci.yml.tmpl`, and see environments section 3. In short: `npm ci`, cache the
+Use `assets/templates/e2e/e2e-ci.yml.tmpl`, and see environments section 3. In short: `npm ci`, cache the
 browser folder keyed by the Playwright version, install the browser with OS dependencies
 only in CI, build, run, upload `playwright-report/` and `test-results/` even on failure.
-Pin action references to commit SHAs per the core's CI pitfalls. The e2e job needs no
+Pin action references to commit SHAs per the CI pitfalls. The e2e job needs no
 secrets; the preview job needs only the bypass secret.
 
 ## 8. Flaky tests
@@ -163,10 +146,10 @@ secrets; the preview job needs only the bypass secret.
 - Do not quarantine with `test.skip` without an issue link in the skip reason, and never
   leave `test.only` (the config forbids it in CI).
 
-## 9. Gate items this module adds
+## 9. Gate items for headless e2e
 
 Add these to `## Gate progress` in `.web-coding/state.md` when the phase starts. They back
-the core's G-P1-04 and G-P4-02; they do not replace them.
+G-P1-04 and G-P4-02; they do not replace them.
 
 - [ ] **G-P1-E2E-01** (CI) The smoke spec lists every page in `SPEC.md` plus the missing-page route, and runs in the phone and desktop projects.
 - [ ] **G-P1-E2E-02** (agent) A deliberate `console.error`, a missing asset and an unmocked external request each made the smoke spec fail (results in the PR description).
@@ -174,8 +157,3 @@ the core's G-P1-04 and G-P4-02; they do not replace them.
 - [ ] **G-P1-E2E-04** (agent, user, preview) Phone and desktop screenshots were shared and the user confirmed the pages on the preview URL.
 - [ ] **G-P2-E2E-01** (CI) Every server-side external dependency has a mock mode used by e2e, and a unit test shows mock mode refuses to start in a production deployment.
 - [ ] **G-P4-E2E-01** (CI, agent) The smoke spec passed against the preview of the release commit and against the production URL.
-
-## 10. Without the core
-
-Used alone, skip the state-file steps: follow sections 2 to 8, treat the gate items as a
-checklist in the PR description, and keep the pitfall IDs there.

@@ -51,9 +51,6 @@ Boundary cases:
   | Next.js static export | The site will grow into a data-app soon | Export mode drops server features; do not use them "for later" |
   | Plain HTML and CSS | One page, no build wanted | Still keep CI, a preview and the P4 checks |
 
-- Modules: `concern:visual-design` (first choice `frontend-design:frontend-design`),
-  `stack:astro`, `stack:<host>`, `concern:a11y`, `concern:e2e-testing`. See
-  [../modules.md](../modules.md) for resolution.
 
 ## Persistence
 
@@ -80,10 +77,10 @@ analytics or a newsletter tool keeps its own data outside the site; list each on
 
 ### P1 Frontend (main phase)
 
-1. **Visual direction through `concern:visual-design`.** Invoke the module from
-   `modules.json` (normally `frontend-design:frontend-design`): it asks for theme,
+1. **Visual direction.** If installed, invoke the optional helper
+   `frontend-design:frontend-design`: it asks for theme,
    audience and main task, writes a token plan before code and checks the plan against
-   stock AI looks. If the module is not installed, say so and use the fallback below.
+   stock AI looks. If it is not installed, say so and use the fallback below.
 2. **Directions in parallel.** When the user has no clear preference, build two or three
    directions as static pages on the real copy, screenshot each at phone and desktop width,
    and let the user pick. Record the choice and the user's words under `## Decisions`.

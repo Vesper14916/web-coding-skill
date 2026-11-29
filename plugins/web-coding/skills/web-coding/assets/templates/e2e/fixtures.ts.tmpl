@@ -1,7 +1,7 @@
 /**
  * Shared e2e fixture: every test fails on console errors, uncaught page exceptions,
  * HTTP responses >= 400 from the app, failed app requests, and unexpected external requests.
- * Template from the wc-e2e-headless module. Copy to e2e/fixtures.ts and edit the CONFIG
+ * Template from the web-coding skill (references/e2e). Copy to e2e/fixtures.ts and edit the CONFIG
  * section only. Specs import { test, expect } from "./fixtures" instead of "@playwright/test".
  *
  *   E2E_BYPASS_HEADER / E2E_BYPASS_VALUE  optional: header for a protected preview. Sent only
@@ -18,7 +18,7 @@ type Mock = { url: RegExp; status?: number; json?: unknown; body?: string; conte
 
 /**
  * Browser-side mocks for external APIs the page calls directly. The model and server-side
- * APIs are mocked in the app's own mock mode instead (see the module's references/mocking.md).
+ * APIs are mocked in the app's own mock mode instead (see the skill's references/mocking.md).
  */
 const MOCKS: Mock[] = [
   // { url: /^https:\/\/api\.example\.com\/v1\/weather\b/, json: { tempC: 21 } },

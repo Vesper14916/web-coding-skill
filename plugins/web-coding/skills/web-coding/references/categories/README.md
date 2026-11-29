@@ -14,8 +14,7 @@ writes it?**
 | **data-app** | Dashboard, personal system, CRUD app | Next.js + zod contract; storage steps up: JSON-in-git → SQLite/D1 → Supabase | L1 to L4 | P0 → P1 → P2 → P3 → P4 |
 | **ai-app** | Chat, document Q&A, generation tool | Next.js, keys server-side only | L0 when stateless; L2 to L4 when it stores anything | P0 → P2 spike → P1 → P2 → P3 → P4 |
 
-Stacks are defaults, not requirements. A module in `.web-coding/modules.json` may replace
-any of them (see [../modules.md](../modules.md)). Check current docs for framework versions.
+Stacks are defaults. Check current docs for framework versions.
 
 ### Modifiers
 

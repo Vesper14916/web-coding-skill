@@ -50,8 +50,6 @@ Boundary cases:
   | Astro with one interactive island | The tool sits inside a content site | Keep the logic module framework-free |
   | Next.js | A server route or sync is likely soon | Avoid server features until the upgrade |
 
-- Modules: `stack:vite-react`, `stack:<host>`, `concern:visual-design`, `concern:a11y`,
-  `concern:e2e-testing`. See [../modules.md](../modules.md).
 
 ## Persistence
 

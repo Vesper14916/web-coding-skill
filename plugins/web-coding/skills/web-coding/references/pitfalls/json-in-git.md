@@ -1,6 +1,6 @@
 # Pitfalls: JSON-in-git storage
 
-Module pitfall pack for `wc-data-json-in-git`. Entries follow the web-coding pitfall format
+Pitfalls for JSON-in-git storage (`references/json-in-git/`). Entries follow the web-coding pitfall format
 (see the repository's `CONTRIBUTING.md`); IDs are `WCM-JIG-NNN` and are never reused.
 The core merges these with its own base when the project's stack includes `json-in-git`.
 

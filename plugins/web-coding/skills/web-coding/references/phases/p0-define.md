@@ -49,10 +49,9 @@ incompatibly are written down, not when every field is final.
    per screen state: `empty`, `typical`, `large` (long text, many items), `error`. Add at
    least one invalid fixture per schema (extra field, whitespace-only text, value over the
    limit). Tests parse every valid fixture and expect every invalid one to fail.
-7. **Choose modules.** Read [../modules.md](../modules.md). For each slot the stack needs
-   (`stack:*`, `concern:*`, phase slots), propose a module from
-   `registry/known-modules.json` or the built-in fallback. Ask before installing anything.
-   Write `.web-coding/modules.json` with fully qualified `plugin:skill` names.
+7. **Note optional helpers.** If the site needs a helper skill (e.g. `frontend-design` for a
+   showcase), name it under `## Decisions` in `state.md`. Never install anything without the
+   owner's yes; without the helper, use the built-in guidance.
 8. **Set up the repository skeleton** from `assets/templates/`: `AGENTS.md`, `CLAUDE.md`
    (imports `@AGENTS.md`), `.nvmrc`, `.env.example` (names only, no values), CI workflow,
    PR template, `.claude/settings.json`, session-start hook. Add the `npm run check` script
@@ -81,7 +80,6 @@ Reorders:
 ## Outputs
 
 - `.web-coding/state.md` with the routing decision and `phase: P0`.
-- `.web-coding/modules.json`.
 - `SPEC.md`: goal, pages, numbered acceptance criteria, non-goals, open questions.
 - Data model (one page) with permissions and invariants.
 - Contract module: strict zod schemas, `CONTRACT_VERSION`, fixtures, contract tests.
@@ -145,7 +143,7 @@ Add each active module's `references/` directory to the command. Topics that mat
 - [ ] **G-P0-03** (agent) `SPEC.md` has goal, pages, numbered acceptance criteria with error paths, and non-goals.
 - [ ] **G-P0-04** (agent) The data model names, for every entity, who may read it and who may write it, and lists its invariants.
 - [ ] **G-P0-05** (CI) Contract tests pass: every valid fixture parses and every invalid fixture is rejected.
-- [ ] **G-P0-06** (agent) `.web-coding/modules.json` lists a fully qualified module or the built-in fallback for every slot the stack needs.
+- [ ] **G-P0-06** (agent) Optional helper skills, if any, are named under `## Decisions` with their fully qualified `plugin:skill` names; nothing was installed without the owner's yes.
 - [ ] **G-P0-07** (agent) `node <skill-dir>/scripts/check-state.mjs` reports no errors.
 - [ ] **G-P0-08** (CI) `npm ci && npm run check` is green on `main`, and CI runs exactly the `check` script.
 - [ ] **G-P0-09** (agent) `.env.example` names every planned env var with no values; required hosts and services are listed in `state.md`.

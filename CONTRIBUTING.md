@@ -1,7 +1,6 @@
 # Contributing and conventions
 
-These conventions bind every file in this repository: the core plugin, first-party modules,
-and anything sent upstream from a project's `.web-coding/pitfalls.local.md`.
+These conventions bind every file in this repository: the `web-coding` plugin and anything sent upstream from a project's `.web-coding/pitfalls.local.md`.
 
 ## Language and style
 
@@ -21,9 +20,9 @@ All paths below are relative to `plugins/web-coding/skills/web-coding/`.
 | `references/phases/p<N>-<name>.md` | `p0-define`, `p1-frontend`, `p2-backend`, `p3-database`, `p4-launch` | ≤ 300 lines |
 | `references/pitfalls/<topic>.md` | Pitfall entries, format below | no limit; grep-friendly |
 | `references/profiles/<profile>.md` | `cloud`, `local` execution profiles | ≤ 200 lines |
-| `references/modules.md` | Slots, module contract, resolution order | ≤ 200 lines |
+| `references/json-in-git/`, `references/e2e/` | Golden-path topics (storage in git, headless e2e) | ≤ 300 lines per file |
 | `references/review-kit.md` | Audit ledger method | ≤ 200 lines |
-| `registry/known-modules.json` | Vetted modules suggested during P0 | — |
+| `agents/` (plugin root) | Plugin subagents, e.g. the reviewer | — |
 | `assets/templates/` | Files copied into a new project | — |
 | `scripts/` | `pitfalls.mjs` (`lint`, `query`), `check-state.mjs`; each supports `--help`, no interactive prompts, no dependencies beyond Node ≥ 20 or Python ≥ 3.11 standard library | — |
 
@@ -58,8 +57,9 @@ Field rules (enforced by `scripts/pitfalls.mjs lint`):
   | `remote-workflow.md` | `REM` |
   | `docs-process.md` | `DOC` |
 
-  Modules use their own prefix: `WCM-<MODULE>-<NNN>` (e.g. `WCM-JIG-001`). Project-local
-  entries use `WCL-<NNN>`.
+  `json-in-git.md` and `e2e-headless.md` keep their earlier IDs `WCM-JIG-<NNN>` and
+  `WCM-E2E-<NNN>` (former modules; IDs are never renumbered). Project-local entries use
+  `WCL-<NNN>`.
 - **applies**: `any`, or a comma-separated list of `showcase`, `content`, `utility`, `data-app`,
   `ai-app`, optionally with modifiers `+commerce`, `+community`, or the profile
   `data-app/personal-system`.
@@ -119,20 +119,11 @@ updated: "2026-11-29"
 Body sections: `## Routing decision`, `## Gate progress` (gate IDs with `[x]`), `## Decisions`
 (dated log), `## Open questions`.
 
-## Modules
+## Optional helpers
 
-A module is an Agent Skill whose `SKILL.md` frontmatter has only the six spec fields. Extra
-data goes in `metadata`, all values quoted strings:
-
-```yaml
-metadata:
-  web-coding-module: "1"
-  web-coding-slots: "stack:json-in-git, phase:P3"
-  web-coding-categories: "data-app"
-```
-
-Projects select modules in `.web-coding/modules.json` with fully qualified names
-(`<plugin>:<skill>`). See `plugins/web-coding/skills/web-coding/references/modules.md`.
+There is no module system. A helper skill from another plugin is referenced by its fully
+qualified `plugin:skill` name in an adapter card under `references/adapters/` (when to use
+it, what to ignore, the inline fallback, pinned commit or tag, licence, review date).
 
 ## Commits
 

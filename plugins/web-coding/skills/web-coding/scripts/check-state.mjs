@@ -1,18 +1,17 @@
 #!/usr/bin/env node
-// check-state: validate a web-coding project's .web-coding/state.md and modules.json.
+// check-state: validate a web-coding project's .web-coding/state.md.
 // Node >= 20, standard library only. Non-interactive. Prints one JSON object on stdout.
 
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-const HELP = `Usage: check-state.mjs [path] [--modules <file>] [--help]
+const HELP = `Usage: check-state.mjs [path] [--help]
 
 Validates the web-coding project state and prints a JSON summary on stdout.
 
 Arguments:
   path              .web-coding/state.md, the .web-coding directory, or the project root.
                     Default: .web-coding/state.md under the current directory.
-  --modules <file>  modules.json to check. Default: modules.json next to state.md.
   --help, -h        Show this help.
 
 Checks:
@@ -25,13 +24,10 @@ Checks:
   state.md body sections: Routing decision, Gate progress, Decisions, Open questions.
   Gate items in "## Gate progress": "- [ ] **G-...**" (open), "- [x] **G-...**" (done) and
   "- [-] **G-...**" (waived or not applicable; the reason goes under "## Decisions").
-  modules.json: parses; "modules" is an array; every "skill" is a fully qualified
-    "plugin:skill" name (bare names only with "source": "project"); every slot is
-    phase:P0-P4, stack:<name>, concern:<name> or pitfalls:<pack>.
 
 Output: {"ok", "stateFile", "category", "profile", "modifiers", "persistence", "phase",
   "execution", "stack", "contractVersion", "updated", "openGates", "doneGates", "waivedGates",
-  "modules", "problems", "warnings"}.
+  "problems", "warnings"}.
 
 Exit status: 0 valid (warnings allowed), 1 invalid or missing, 2 bad usage.`;
 
@@ -47,20 +43,13 @@ const KNOWN_KEYS = [
 ];
 const REQUIRED_KEYS = KNOWN_KEYS.filter((k) => k !== "profile" && k !== "modifiers");
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const QUALIFIED = /^[a-z0-9]+(?:-[a-z0-9]+)*:[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const SLOT = /^(?:phase:P[0-4]|(?:stack|concern|pitfalls):[a-z0-9]+(?:-[a-z0-9]+)*)$/;
 
 function parseArgs(argv) {
-  const opts = { path: null, modules: null };
+  const opts = { path: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--help" || a === "-h") return { help: true };
-    if (a === "--modules") {
-      if (i + 1 >= argv.length) return { error: "--modules needs a file" };
-      opts.modules = argv[++i];
-    } else if (a.startsWith("--modules=")) {
-      opts.modules = a.slice("--modules=".length);
-    } else if (a.startsWith("-")) {
+    if (a.startsWith("-")) {
       return { error: `unknown option ${a}` };
     } else if (opts.path === null) {
       opts.path = a;
@@ -211,63 +200,6 @@ function gateItems(lines, warnings) {
   return { open, done, waived };
 }
 
-function checkModules(file, problems, warnings) {
-  const result = { file, count: 0, skills: [] };
-  if (!existsSync(file)) {
-    problems.push(`modules file not found: ${file}`);
-    return result;
-  }
-  let j;
-  try {
-    j = JSON.parse(readFileSync(file, "utf8"));
-  } catch (e) {
-    problems.push(`modules.json does not parse: ${e.message}`);
-    return result;
-  }
-  if (j === null || typeof j !== "object" || Array.isArray(j)) {
-    problems.push("modules.json must be a JSON object");
-    return result;
-  }
-  if (j["web-coding-modules"] === undefined) warnings.push('modules.json has no "web-coding-modules" version');
-  else if (j["web-coding-modules"] !== "1") problems.push(`modules.json version "${j["web-coding-modules"]}" is not supported (expected "1")`);
-  if (!Array.isArray(j.modules)) {
-    problems.push('modules.json "modules" must be an array');
-    return result;
-  }
-  const seen = new Set();
-  j.modules.forEach((m, i) => {
-    const at = `modules[${i}]`;
-    if (m === null || typeof m !== "object" || Array.isArray(m)) {
-      problems.push(`${at} must be an object`);
-      return;
-    }
-    const isProject = m.source === "project";
-    if (typeof m.skill !== "string" || m.skill === "") {
-      problems.push(`${at}.skill is missing`);
-    } else if (isProject ? !(KEBAB.test(m.skill) || QUALIFIED.test(m.skill)) : !QUALIFIED.test(m.skill)) {
-      problems.push(isProject
-        ? `${at}.skill "${m.skill}" is not a valid skill name`
-        : `${at}.skill "${m.skill}" is not fully qualified ("plugin:skill"); bare names need "source": "project"`);
-    } else {
-      if (seen.has(m.skill)) warnings.push(`${at}.skill "${m.skill}" is listed more than once`);
-      seen.add(m.skill);
-      result.skills.push(m.skill);
-    }
-    if (!Array.isArray(m.slots) || m.slots.length === 0) {
-      problems.push(`${at}.slots must be a non-empty array`);
-    } else {
-      for (const s of m.slots) {
-        if (typeof s !== "string" || !SLOT.test(s)) problems.push(`${at}.slots: "${s}" is not a valid slot`);
-      }
-    }
-    if (m.source !== undefined && (typeof m.source !== "string" || m.source === "")) {
-      problems.push(`${at}.source must be a non-empty string when present`);
-    }
-  });
-  result.count = j.modules.length;
-  return result;
-}
-
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
@@ -285,7 +217,7 @@ function main() {
   const summary = {
     ok: false, stateFile, category: null, profile: null, modifiers: [], persistence: null,
     phase: null, execution: null, stack: [], contractVersion: null, updated: null,
-    openGates: [], doneGates: [], waivedGates: [], modules: null, problems, warnings,
+    openGates: [], doneGates: [], waivedGates: [], problems, warnings,
   };
 
   if (!existsSync(stateFile)) {
@@ -318,9 +250,6 @@ function main() {
       }
     }
   }
-
-  const modulesFile = opts.modules ? resolve(opts.modules) : join(dirname(stateFile), "modules.json");
-  summary.modules = checkModules(modulesFile, problems, warnings);
 
   summary.ok = problems.length === 0;
   process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);

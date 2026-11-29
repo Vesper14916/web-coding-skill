@@ -1,32 +1,22 @@
----
-name: wc-data-json-in-git
-description: Stores a site's data as JSON or JSONL files in the git repository, with a zod contract as the single source of truth, validation before every build, append-only checks on history, and safe commit-based writes. Use when a web-coding project's stack lists json-in-git, when a data-app or personal system keeps its records in the repository, when agents, scripts or a voice assistant write data by committing, or when deciding whether such a site should move to SQLite, D1 or Supabase.
-license: MIT
-metadata:
-  web-coding-module: "1"
-  web-coding-slots: "stack:json-in-git, phase:P2, phase:P3"
-  web-coding-categories: "data-app"
----
+# JSON-in-git storage
 
-# JSON-in-git storage (web-coding module)
-
-The repository is the database. This module tells you how to lay out the data files,
+The repository is the database. This page tells you how to lay out the data files,
 make the zod contract the only definition of their shape, stop bad data from deploying,
 stop history from being rewritten, and let agents or a server route write safely. It is
 distilled from Atlas, a single-user personal system written by AI agents through commits.
 
-The web-coding core calls this module for the `stack:json-in-git` slot in P2 and P3; the
-P0 contract work uses section 3 of the pattern guide. It works on its own as well.
+Read this for data-app projects at L1 (often profile `personal-system`): in P0 for the
+contract (section 3), in P3 for storage and checks, in P2 if a server route writes data.
 
-Files in this skill:
+Files:
 
 | File | Read when |
 |---|---|
-| [`references/pattern-guide.md`](references/pattern-guide.md) | Before designing the data layout or a writer; when a step below says so |
-| [`references/pitfalls.md`](references/pitfalls.md) | At phase entry and before each PR that touches data, the contract or a writer |
-| `assets/contract-schema.ts.tmpl` | Starting the contract (P0) |
-| `assets/validate-data.ts.tmpl` | Setting up build-time validation (P3, or P0 if data exists) |
-| `assets/check-append-only.ts.tmpl` | Setting up the history check (P3) |
+| [`pattern-guide.md`](pattern-guide.md) | Before designing the data layout or a writer; when a step below says so |
+| [`../pitfalls/json-in-git.md`](../pitfalls/json-in-git.md) | At phase entry and before each PR that touches data, the contract or a writer |
+| `assets/templates/json-in-git/contract-schema.ts.tmpl` | Starting the contract (P0) |
+| `assets/templates/json-in-git/validate-data.ts.tmpl` | Setting up build-time validation (P3, or P0 if data exists) |
+| `assets/templates/json-in-git/check-append-only.ts.tmpl` | Setting up the history check (P3) |
 
 ## 1. Check that the pattern fits
 
@@ -40,14 +30,13 @@ per-user private data, concurrent writers or indexed queries.
 
 ## 2. Load the pitfalls
 
-Read every entry in `references/pitfalls.md` whose phase matches the current phase (or
-`any`). If the core's pitfall script is available, pass this skill's `references/`
-directory to its query so the entries merge with the core base. Keep the IDs; they go into
+The `WCM-JIG` entries in `../pitfalls/json-in-git.md` are part of the pitfall base and come
+back from the normal phase query. Keep the IDs; they go into
 each PR description.
 
-## 3. P0 touch points (with the core's define phase)
+## 3. P0 touch points (with the define phase)
 
-1. Write the contract module from `assets/contract-schema.ts.tmpl` (for example
+1. Write the contract module from `assets/templates/json-in-git/contract-schema.ts.tmpl` (for example
    `core/contract/schema.ts`): strict objects, limits on every field, refine-not-transform
    for non-empty text, `null` as the only unset value, dataset rules in one refinement,
    audit fields on history records, provenance levels if AI writes data.
@@ -61,21 +50,21 @@ each PR description.
 
 Set these up in one PR titled `P3: …`:
 
-1. Copy `assets/validate-data.ts.tmpl` to `scripts/validate-data.ts`. Edit only its CONFIG
+1. Copy `assets/templates/json-in-git/validate-data.ts.tmpl` to `scripts/validate-data.ts`. Edit only its CONFIG
    section: map every data file to a schema, set the size budget (pick the number after
    checking current platform docs; never copy one from another project), list extra
    secret patterns. Add `"validate"` to `package.json`.
 2. Make the build validate first: `"build": "npm run validate && <framework build>"`.
-3. Copy `assets/check-append-only.ts.tmpl` to `scripts/check-append-only.ts`. Edit only
+3. Copy `assets/templates/json-in-git/check-append-only.ts.tmpl` to `scripts/check-append-only.ts`. Edit only
    its CONFIG section: one rule per collection with its id key and field policy
    (`NOTHING` for history). Add `"check:append-only"` and include it in `"check"`.
 4. Make sure CI checks out full history and passes the PR base as `DATA_BASE_REF` (the
-   core's CI template does both). An explicit base that does not exist must fail.
+   CI template does both). An explicit base that does not exist must fail.
 5. Add the store module (pattern guide section 4): one `read()` interface, parsed once,
    deep-frozen, server-only, read through one cached accessor per render.
 6. Add the tests from pattern guide section 9: contract negatives, frozen snapshot for
    content, rule tests on live data, unit tests for the append-only diff function.
-7. Add the data section of the project's `AGENTS.md` (the core's template has it): data
+7. Add the data section of the project's `AGENTS.md` (the template has it): data
    commits only touch data files and use `data:`; code commits leave data untouched;
    replay on a rejected push; never force-push.
 8. Run `npm run check`; then break one fixture on purpose and confirm `npm run build`
@@ -103,7 +92,7 @@ phone shortcut, a model). Read pattern guide section 6 first, then:
 Check current GitHub docs for contents API size limits and rate limits before relying on
 this path; if the expected write rate is close to them, step up instead (section 1).
 
-## 6. Gate items this module adds
+## 6. Gate items for JSON-in-git
 
 Add these to `## Gate progress` in `.web-coding/state.md` when the phase starts:
 
@@ -117,11 +106,4 @@ Add these to `## Gate progress` in `.web-coding/state.md` when the phase starts:
 
 Re-check pattern guide section 8 at every phase exit and at P4. When a step-up signal
 appears, tell the user, record it under `## Open questions`, and propose the migration
-path: keep the zod contract, idempotent import, swap only the store module. The database
-module for the next level (for example a Supabase or SQLite module) takes over the
-`stack:` slot in `.web-coding/modules.json`.
-
-## 8. Without the core
-
-Used alone, skip the state file references: follow sections 3 to 5, treat the gate items
-as a checklist in the PR description, and keep the pitfall IDs in the PR description.
+path: keep the zod contract, idempotent import, swap only the store module. On the golden path the next level is Supabase (plan §5).

@@ -12,8 +12,6 @@ what P2 implements.
 
 - P0 gate passed: `SPEC.md` with confirmed acceptance criteria, data model, contract with
   fixtures, green CI on `main`, preview deploys working.
-- `.web-coding/modules.json` entries for `concern:visual-design`, `stack:<frontend>` and
-  `concern:a11y`, or the built-in fallbacks.
 
 ## Steps
 

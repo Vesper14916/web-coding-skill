@@ -27,15 +27,14 @@ jobs:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v6
 
-      - name: Lint pitfall base (core and modules)
-        run: node "$SKILL_DIR/scripts/pitfalls.mjs" lint "$SKILL_DIR/references/pitfalls" plugins/wc-data-json-in-git/skills/wc-data-json-in-git/references plugins/wc-e2e-headless/skills/wc-e2e-headless/references
+      - name: Lint pitfall base
+        run: node "$SKILL_DIR/scripts/pitfalls.mjs" lint "$SKILL_DIR/references/pitfalls"
 
       - name: Check the state template
         run: |
           tmp=$(mktemp -d)
           mkdir -p "$tmp/.web-coding"
           cp "$SKILL_DIR/assets/templates/state.md" "$tmp/.web-coding/state.md"
-          cp "$SKILL_DIR/assets/templates/modules.json" "$tmp/.web-coding/modules.json"
           (cd "$tmp" && node "$GITHUB_WORKSPACE/$SKILL_DIR/scripts/check-state.mjs")
 
       - name: Validate skills against the Agent Skills spec

@@ -2,10 +2,11 @@
 # web-coding SessionStart hook.
 # Copy to .claude/hooks/web-coding-session-start.sh and make it executable.
 #
-# In Claude Code cloud sessions (CLAUDE_CODE_REMOTE=true) only: adds the web-coding-skill
-# marketplace and installs the web-coding core plus every module in .web-coding/modules.json
-# that comes from that marketplace. Cloud sessions do not install plugins from
-# .claude/settings.json on their own, so this hook does it.
+# In Claude Code cloud sessions (CLAUDE_CODE_REMOTE=true) only: makes sure the web-coding
+# plugin is available. If it is already there (for example synced from the owner's
+# claude.ai plugin settings as web-coding@synced), it does nothing. Otherwise it adds the
+# web-coding-skill marketplace and installs the plugin. Cloud sessions do not install
+# plugins from .claude/settings.json on their own, so this hook does it.
 #
 # Guarantees: idempotent (skips what is already there), never fails the session (always
 # exits 0), prints exactly one status line, writes details to a log file, prints no
@@ -39,7 +40,6 @@ command -v claude >/dev/null 2>&1 || status "claude CLI not found; plugins not i
 command -v node >/dev/null 2>&1 || status "node not found; plugins not installed"
 
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$PWD}"
-MODULES_FILE="$PROJECT_DIR/.web-coding/modules.json"
 log "session start in $PROJECT_DIR"
 
 # Reads JSON on stdin and runs a small node program on it. Prints nothing on bad input.
@@ -56,7 +56,18 @@ json() {
   ' "$@" 2>>"$LOG_FILE"
 }
 
-# 1. Marketplace.
+installed_ids() {
+  claude plugin list --json </dev/null 2>>"$LOG_FILE" |
+    json 'const a = Array.isArray(j) ? j : (j.installed || []);
+          return a.map((p) => p && p.id).filter(Boolean);'
+}
+
+# 1. Already there (installed from the marketplace, or synced from claude.ai)?
+if installed_ids | grep -qxF -e "$CORE_PLUGIN@$MARKETPLACE_NAME" -e "$CORE_PLUGIN@synced"; then
+  status "ready (already present)"
+fi
+
+# 2. Marketplace.
 has_marketplace=$(claude plugin marketplace list --json </dev/null 2>>"$LOG_FILE" |
   json 'const a = Array.isArray(j) ? j : (j.marketplaces || []);
         return a.some((m) => m && m.name === args[0]) ? "yes" : "";' "$MARKETPLACE_NAME")
@@ -64,61 +75,12 @@ has_marketplace=$(claude plugin marketplace list --json </dev/null 2>>"$LOG_FILE
 if [ "$has_marketplace" != "yes" ]; then
   if ! run claude plugin marketplace add "$MARKETPLACE_URL"; then
     log "marketplace add failed"
-    status "could not add marketplace $MARKETPLACE_REPO. If that repository is private, add it as a second repository of this cloud session (or enable the marketplace through claude.ai plugin sync), then start a new session. Details: $LOG_FILE"
+    status "could not add marketplace $MARKETPLACE_REPO. If that repository is private, add it to your claude.ai plugin settings, or add it as a second repository of this cloud session, then start a new session. Details: $LOG_FILE"
   fi
 fi
 
-# 2. What is installed, and what the marketplace offers.
-installed=$(claude plugin list --json </dev/null 2>>"$LOG_FILE" |
-  json 'const a = Array.isArray(j) ? j : (j.installed || []);
-        return a.map((p) => p && p.id).filter(Boolean);')
-
-available=$(claude plugin list --available --json </dev/null 2>>"$LOG_FILE" |
-  json 'return (j.available || []).filter((p) => p && p.marketplaceName === args[0]).map((p) => p.name);' \
-    "$MARKETPLACE_NAME")
-
-# 3. Wanted plugins: the core, plus modules from this marketplace.
-#    A module counts when its "source" is missing or names this marketplace; bare names
-#    and "source": "project" are project skills and need no install.
-modules=""
-if [ -f "$MODULES_FILE" ]; then
-  modules=$(json 'const out = [];
-    for (const m of (j.modules || [])) {
-      if (!m || typeof m.skill !== "string" || !m.skill.includes(":")) continue;
-      const src = m.source;
-      if (src && src !== args[0] && src !== args[1]) continue;
-      out.push(m.skill.split(":")[0]);
-    }
-    return out;' "$MARKETPLACE_REPO" "$MARKETPLACE_NAME" <"$MODULES_FILE")
-  [ -n "$modules" ] || log "no marketplace modules in $MODULES_FILE (or it does not parse)"
+# 3. Install.
+if run claude plugin install "$CORE_PLUGIN@$MARKETPLACE_NAME"; then
+  status "ready (installed $CORE_PLUGIN)"
 fi
-
-wanted=$(printf '%s\n%s\n' "$CORE_PLUGIN" "$modules" | awk 'NF && !seen[$0]++')
-
-ok=0
-present=0
-failed=""
-skipped=""
-for plugin in $wanted; do
-  if printf '%s\n' "$installed" | grep -qxF -e "$plugin@$MARKETPLACE_NAME" -e "$plugin@synced"; then
-    present=$((present + 1))
-    continue
-  fi
-  if [ -n "$available" ] && ! printf '%s\n' "$available" | grep -qxF "$plugin"; then
-    log "skip $plugin: not offered by marketplace $MARKETPLACE_NAME"
-    skipped="$skipped $plugin"
-    continue
-  fi
-  if run claude plugin install "$plugin@$MARKETPLACE_NAME"; then
-    ok=$((ok + 1))
-  else
-    failed="$failed $plugin"
-  fi
-done
-
-if [ -n "$failed" ]; then
-  status "install failed for:$failed (installed $ok, already present $present). Details: $LOG_FILE"
-fi
-msg="ready (installed $ok, already present $present)"
-[ -n "$skipped" ] && msg="$msg; not in marketplace:$skipped"
-status "$msg"
+status "install failed for $CORE_PLUGIN. Details: $LOG_FILE"

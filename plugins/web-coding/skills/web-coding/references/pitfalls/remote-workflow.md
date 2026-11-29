@@ -224,8 +224,8 @@ current Claude Code and GitHub docs. Entry format: see `CONTRIBUTING.md`.
 - applies: any · phase: P0 · stack: any · severity: P2
 - symptom: the wrong skill runs once several plugins are installed
 - cause: bare skill names resolve only while they are unique
-- rule: Reference plugin skills by fully qualified `plugin:skill` names in configuration such as `modules.json`; bare names only for project-level skills.
-- check: `rg -n '"skill":\s*"[^":]+"' .web-coding/modules.json` prints nothing
+- rule: Reference plugin skills by fully qualified `plugin:skill` names in adapter cards and project instructions; bare names only for project-level skills.
+- check: review: every skill named in `references/adapters/` and `AGENTS.md` has the form `plugin:skill`
 - source: research m0-findings 3b · research m0-findings consequence 3
 
 ### WC-REM-029 · Changes far beyond the task

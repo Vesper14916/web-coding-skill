@@ -1,22 +1,12 @@
 {
   "name": "web-coding-skill",
   "owner": { "name": "Vesper14916" },
-  "description": "Web Coding Skill: a core that routes a website project, walks it through gated phases and applies a pitfall base, plus first-party modules.",
+  "description": "Web Coding Skill: a personal production line for websites built by AI coding agents.",
   "plugins": [
     {
       "name": "web-coding",
       "source": "./plugins/web-coding",
-      "description": "Core: routing, phases P0-P4 with gates, pitfall and review base, module resolution."
-    },
-    {
-      "name": "wc-data-json-in-git",
-      "source": "./plugins/wc-data-json-in-git",
-      "description": "Module: JSON files in git as the data store, validated by a zod contract at build time."
-    },
-    {
-      "name": "wc-e2e-headless",
-      "source": "./plugins/wc-e2e-headless",
-      "description": "Module: headless Playwright smoke and flow checks for cloud containers, against the built app or the preview URL, with mocked AI and external APIs."
+      "description": "Routes a website project, walks it through gated phases on one supported stack, and applies a pitfall base with checks in CI."
     }
   ]
 }

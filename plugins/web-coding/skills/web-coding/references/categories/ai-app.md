@@ -48,9 +48,6 @@ Boundary cases:
   context sizes and prices, never hard-code them.
 - **Alternatives**: Astro or Vite front end with one serverless route (for a stateless
   tool); a hosted vector store instead of Postgres (record why).
-- Modules: `stack:nextjs`, `stack:<host>`, `stack:<storage>`, `concern:ai-streaming`,
-  `concern:security`, `concern:visual-design`, `concern:e2e-testing`. See
-  [../modules.md](../modules.md).
 
 ## Persistence
 

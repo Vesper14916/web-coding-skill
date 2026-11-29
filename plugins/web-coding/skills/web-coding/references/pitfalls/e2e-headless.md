@@ -1,9 +1,8 @@
 # Pitfalls: headless e2e in cloud containers
 
-Module pitfall pack for `wc-e2e-headless`. Entries follow the web-coding pitfall format
+Pitfalls for headless e2e (`references/e2e/`). Entries follow the web-coding pitfall format
 (see the repository's `CONTRIBUTING.md`); IDs are `WCM-E2E-NNN` and are never reused.
-Entries use `stack: any` because the concern applies to every stack; the core merges them
-when `concern:e2e-testing` is served by this module.
+Entries use `stack: any` because the concern applies to every stack.
 
 ### WCM-E2E-001 · Browser download in a container that already has one
 - applies: any · phase: P1, P4 · stack: any · severity: P2

@@ -91,8 +91,8 @@ Verified for this repository (see `docs/m0-findings.md` in `web-coding-skill`):
 - A committed `.claude/settings.json` that declares the marketplace and enabled plugins
   does **not** install them in a fresh cloud session. Keep the declarations for local use.
 - A **SessionStart hook** committed to the project works: in cloud sessions only
-  (`CLAUDE_CODE_REMOTE=true`), it adds this marketplace and installs the core plus every
-  plugin named in `.web-coding/modules.json`. The template is
+  (`CLAUDE_CODE_REMOTE=true`), it adds this marketplace and installs the `web-coding`
+  plugin. The template is
   `assets/templates/session-start.sh.tmpl`.
 - While `web-coding-skill` is private, the hook can clone it only if the session also has
   that repository attached. Tell the user once, at init, to add it as a second repository

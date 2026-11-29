@@ -14,7 +14,6 @@ service works at an acceptable cost.
 - P1 gate passed: contract frozen at v1, pages on fixtures, smoke e2e green.
 - Data model with the permission model (who reads, who writes).
 - `.env.example` with the planned variable names; hosts allowed in the cloud environment.
-- Modules for `stack:<backend>`, `concern:security` (or fallbacks).
 
 ## Steps
 
