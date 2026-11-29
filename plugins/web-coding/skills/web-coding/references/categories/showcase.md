@@ -111,7 +111,9 @@ reference sites in the brief.
      and `clip-path` directly, cap the canvas device pixel ratio.
    - Adaptive quality is required: measure frame time and step the render scale and the
      effect level down after sustained slow frames. Machines without a GPU (and CI runners)
-     render WebGL in software and otherwise freeze; run WebGL e2e with one worker in CI.
+     render WebGL in software and otherwise freeze. In CI run the behaviour e2e on the fallback
+     (a flag such as `E2E_WEBGL=0` adding `?nowebgl`) and keep one dedicated WebGL test with a
+     long timeout; run everything on WebGL locally.
    - Text effects keep line width stable (same-case random letters for a decode effect).
    - Reduced motion freezes time but keeps the interaction; the controls work by keyboard
      (a slider role with arrow keys) and have a stable accessible name.
