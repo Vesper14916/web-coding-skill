@@ -1,6 +1,6 @@
 # Design review 01 · Narrowing proposal
 
-Status: **proposal, not decided.** Drafted 2026-11-29. To be read together with the external
+Status: **merged into plan v0.3** (2026-11-29). Drafted 2026-11-29. To be read together with the external
 AI review the user is running; nothing in the repository changes until the user decides.
 
 ## 1. Why narrow

@@ -10,7 +10,9 @@ Scheduled resume tasks read this file first.
 | M0 Verify | Done 2026-11-29 ([findings](m0-findings.md)) |
 | M1 Core + data-app | Done 2026-11-29 |
 | M2 Breadth | Done 2026-11-29 |
-| M3 Prove it | Routing evals done; real site blocked on the user |
+| M3 Prove it | Routing evals done; real site deferred to M5 |
+| M4 Restructure to plan v0.3 | Not started (see `PLAN.md` §11) |
+| M5 Dogfood | The owner's next real project |
 
 ## M1 checklist
 
@@ -40,16 +42,19 @@ Scheduled resume tasks read this file first.
 ## Decided
 
 - Licence: MIT (2026-11-29).
+- Plan v0.3 (2026-11-29): narrow, agent-neutral, GitHub Free → `main` guard layers.
 - Visibility: stays private until the user decides to release (2026-11-29). Projects add this
   repo as a second repository on their cloud session.
 
 ## Waiting on the user
 
-- How to run the M3 end-to-end check: a small new site, or a replay against the Atlas repository.
+- Nothing blocking. Defaults in `PLAN.md` §12 can still be changed by the owner.
 
 ## Design review
 
-- `design-review/01-narrowing-proposal.md`: narrow to one stack, drop module machinery, traits, CI checks, creativity zones. Proposal; waits for the user and the external review.
+- `design-review/01-narrowing-proposal.md`: narrow to one stack, drop module machinery, traits, CI checks, creativity zones. Merged into plan v0.3.
+
+- `design-review/02-external-review-triage.md`: external review sorted against the repo; merged into plan v0.3.
 
 ## Open design notes
 
