@@ -142,8 +142,9 @@ test("AC-12 unknown URL shows the 404 page", async ({ page }) => {
   await expect(page.locator("h1")).toContainText("fell through the rift");
 });
 
-test("WebGL path starts, renders and adapts its quality", async ({ page, isMobile }) => {
+test("WebGL path starts, renders and adapts its quality", async ({ page, isMobile }, info) => {
   test.skip(isMobile, "one run is enough");
+  test.skip(!WEBGL && info.project.name !== "webgl", "runs in the webgl project in CI");
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));

@@ -172,6 +172,7 @@ export function RiftExperience({ site }: { site: SiteContent }) {
     let raf = 0;
     let lastMajority: boolean | null = null;
     let lastPercent = -1;
+    let lastClipKey = "";
     let size = { w: 0, h: 0, dpr: 1 };
     const scrambleState = new WeakMap<Element, { shown: boolean; timer?: number }>();
     const scrambleTargets = Array.from(night.querySelectorAll<HTMLElement>("[data-scramble]"));
@@ -258,25 +259,34 @@ export function RiftExperience({ site }: { site: SiteContent }) {
       const targetPull = s.dragging ? 0 : gravityPull(pointerCross, base, 220, 46);
       s.pull += (targetPull - s.pull) * (s.reduced ? 1 : 1 - Math.pow(0.002, dt));
 
+      // Without WebGL, or at the lowest quality, the seam stops wobbling and the clip is only
+      // rewritten when something moved: a moving clip repaints the whole night layer, which
+      // is expensive without a GPU.
+      const lite = !rendererRef.current || s.quality <= 0.2;
       const seam: SeamState = {
         base,
         time: s.time,
-        amp: (s.reduced ? 0 : 5 + 7 * s.energy) * s.reveal,
+        amp: s.reduced || lite ? 0 : (5 + 7 * s.energy) * s.reveal,
         pointerAlong,
-        pull: s.reduced ? 0 : s.pull,
+        pull: s.reduced || lite ? 0 : s.pull,
         wellWidth: 120,
       };
 
       const rect = night.getBoundingClientRect();
-      night.style.clipPath = clipPolygon(
-        s.orientation,
-        seam,
-        { width: size.w, height: size.h },
-        { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-      );
-
-      root.style.setProperty("--seam", `${base.toFixed(1)}px`);
-      root.style.setProperty("--energy", s.energy.toFixed(3));
+      const clipKey = lite
+        ? `${s.orientation}|${base.toFixed(1)}|${rect.left.toFixed(0)}|${rect.top.toFixed(0)}|${rect.width.toFixed(0)}|${rect.height.toFixed(0)}`
+        : "";
+      if (!lite || clipKey !== lastClipKey) {
+        lastClipKey = clipKey;
+        night.style.clipPath = clipPolygon(
+          s.orientation,
+          seam,
+          { width: size.w, height: size.h },
+          { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+        );
+        root.style.setProperty("--seam", `${base.toFixed(1)}px`);
+      }
+      if (!lite) root.style.setProperty("--energy", s.energy.toFixed(3));
 
       rendererRef.current?.render({
         width: size.w,
