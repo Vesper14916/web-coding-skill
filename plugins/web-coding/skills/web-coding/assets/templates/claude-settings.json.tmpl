@@ -1,0 +1,26 @@
+{
+  "extraKnownMarketplaces": {
+    "web-coding-skill": {
+      "source": {
+        "source": "github",
+        "repo": "Vesper14916/web-coding-skill"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "web-coding@web-coding-skill": true
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/web-coding-session-start.sh\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

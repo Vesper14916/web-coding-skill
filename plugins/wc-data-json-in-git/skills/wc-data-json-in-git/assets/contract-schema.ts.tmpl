@@ -1,0 +1,121 @@
+/**
+ * Data contract: the single source of truth for the shape of everything under data/.
+ * Template from the wc-data-json-in-git module. Copy to core/contract/schema.ts and replace
+ * the example collections with your own.
+ *
+ * Rules this file follows (see the module's pattern guide):
+ * - strict objects: unknown keys are errors;
+ * - limits on every text field and array (numbers are per project);
+ * - non-empty text via refine, never via a .trim() transform (keeps write-back byte-identical);
+ * - null is the only "not set" value;
+ * - dataset rules (unique ids across collections, references exist) in one superRefine;
+ * - no imports from Node, the framework or React: this module runs everywhere.
+ */
+import { z } from "zod";
+
+export const CONTRACT_VERSION = "1";
+
+const nonEmpty = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .refine((s) => s.trim().length > 0, { message: "must not be blank" });
+
+const isoDateTime = z
+  .string()
+  .max(40)
+  .refine((s) => !Number.isNaN(Date.parse(s)), { message: "must be an ISO date-time" });
+
+const id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "id must be kebab-case, max 64 chars");
+
+/** How much a record can be trusted. AI-inferred data never overwrites confirmed data. */
+export const Provenance = z.enum(["confirmed", "user_reported", "ai_inferred"]);
+
+/** Current-state collection: fields may change within the append-only allowlist. */
+export const Item = z
+  .object({
+    id,
+    title: nonEmpty(200),
+    status: z.enum(["active", "paused", "done"]),
+    note: nonEmpty(2000).nullable(),
+    provenance: Provenance,
+    source_ids: z.array(id).max(20),
+  })
+  .strict();
+
+/** History record: immutable once written. Corrections are new records. */
+export const LogEntry = z
+  .object({
+    id,
+    item_id: id,
+    createdAt: isoDateTime,
+    actor: nonEmpty(80), // which writer: "user", "agent:claude-code", "script:import" …
+    text: nonEmpty(4000),
+    provenance: Provenance,
+  })
+  .strict();
+
+export const Source = z
+  .object({
+    id,
+    title: nonEmpty(300),
+    locator: nonEmpty(500), // URL, file path + page, message id …
+  })
+  .strict();
+
+/** The whole dataset as the store returns it. */
+export const Dataset = z
+  .object({
+    contract_version: z.literal(CONTRACT_VERSION),
+    items: z.array(Item).max(1000),
+    sources: z.array(Source).max(1000),
+    log: z.array(LogEntry).max(100000),
+  })
+  .strict()
+  .superRefine((d, ctx) => {
+    // One id namespace across every collection.
+    const seen = new Map<string, string>();
+    const collections = { items: d.items, sources: d.sources, log: d.log } as const;
+    for (const [name, rows] of Object.entries(collections)) {
+      rows.forEach((row, i) => {
+        const prev = seen.get(row.id);
+        if (prev) {
+          ctx.addIssue({ code: "custom", path: [name, i, "id"], message: `duplicate id "${row.id}" (also in ${prev})` });
+        } else {
+          seen.set(row.id, name);
+        }
+      });
+    }
+    const itemIds = new Set(d.items.map((x) => x.id));
+    const sourceIds = new Set(d.sources.map((x) => x.id));
+    d.items.forEach((item, i) => {
+      if (new Set(item.source_ids).size !== item.source_ids.length) {
+        ctx.addIssue({ code: "custom", path: ["items", i, "source_ids"], message: "repeated source id" });
+      }
+      for (const s of item.source_ids) {
+        if (!sourceIds.has(s)) {
+          ctx.addIssue({ code: "custom", path: ["items", i, "source_ids"], message: `unknown source "${s}"` });
+        }
+      }
+      // Example invariant: a confirmed item cites at least one source.
+      if (item.provenance === "confirmed" && item.source_ids.length === 0) {
+        ctx.addIssue({ code: "custom", path: ["items", i, "provenance"], message: "confirmed items need a source" });
+      }
+    });
+    let last = -Infinity;
+    d.log.forEach((e, i) => {
+      if (!itemIds.has(e.item_id)) {
+        ctx.addIssue({ code: "custom", path: ["log", i, "item_id"], message: `unknown item "${e.item_id}"` });
+      }
+      const t = Date.parse(e.createdAt);
+      if (t < last) {
+        ctx.addIssue({ code: "custom", path: ["log", i, "createdAt"], message: "log must be in time order" });
+      }
+      last = Math.max(last, t);
+    });
+  });
+
+export type Item = z.infer<typeof Item>;
+export type LogEntry = z.infer<typeof LogEntry>;
+export type Source = z.infer<typeof Source>;
+export type Dataset = z.infer<typeof Dataset>;

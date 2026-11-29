@@ -1,0 +1,282 @@
+{
+  "web-coding-registry": "1",
+  "updated": "2026-11-29",
+  "notes": [
+    "Vetted modules the core may SUGGEST during P0. Never install one without the user's yes.",
+    "Resolution per slot: project .web-coding/modules.json, then this registry (suggestion only), then the core's built-in fallback.",
+    "skill is the fully qualified plugin:skill name to write into modules.json. verified=false means the qualified name or the install route was not confirmed in a session; confirm it (install, then check the skill list) before writing it into modules.json.",
+    "Plugin names marked verified were seen in the Anthropic plugin directory listing (claude plugin list --available) on 2026-11-29; skill names come from reading each SKILL.md (docs/research/01-existing-skills.md).",
+    "Third-party skills keep their own licences. Reference them; do not vendor copies.",
+    "Versions, pins and install commands change: check the source repository's README before installing."
+  ],
+  "modules": [
+    {
+      "id": "wc-data-json-in-git",
+      "skill": "wc-data-json-in-git:wc-data-json-in-git",
+      "verified": true,
+      "firstParty": true,
+      "slots": [
+        "stack:json-in-git",
+        "phase:P2",
+        "phase:P3"
+      ],
+      "categories": [
+        "data-app"
+      ],
+      "profiles": [
+        "personal-system"
+      ],
+      "source": "Vesper14916/web-coding-skill",
+      "marketplace": "web-coding-skill",
+      "install": "Installed by the project's session-start hook in cloud sessions; locally: claude plugin install wc-data-json-in-git@web-coding-skill",
+      "licence": "see repository",
+      "verdict": "reuse",
+      "fallback": "Core data-app guidance: zod contract, validate script run before build, no runtime writes."
+    },
+    {
+      "id": "frontend-design",
+      "skill": "frontend-design:frontend-design",
+      "verified": true,
+      "slots": [
+        "concern:visual-design",
+        "phase:P1"
+      ],
+      "categories": [
+        "showcase",
+        "content",
+        "utility",
+        "data-app",
+        "ai-app"
+      ],
+      "source": "anthropics/claude-plugins-official",
+      "install": "Install the frontend-design plugin from the official Anthropic marketplace (anthropics/claude-plugins-official); use the marketplace name that claude plugin marketplace list shows.",
+      "licence": "Apache-2.0",
+      "verdict": "reuse",
+      "fallback": "Core P1 checklist: write a token plan (colours, type, spacing) before code, avoid stock AI looks, keep focus visible and respect reduced motion.",
+      "seenIn": "anthropic-plugin-directory"
+    },
+    {
+      "id": "webapp-testing",
+      "skill": "example-skills:webapp-testing",
+      "verified": false,
+      "slots": [
+        "concern:e2e-testing",
+        "phase:P1",
+        "phase:P4"
+      ],
+      "categories": [
+        "showcase",
+        "content",
+        "utility",
+        "data-app",
+        "ai-app"
+      ],
+      "source": "anthropics/skills",
+      "install": "Add the anthropics/skills marketplace and install the plugin that bundles webapp-testing; check the repository README for the plugin name.",
+      "licence": "Apache-2.0",
+      "verdict": "adapt",
+      "adaptation": "Written for a local machine. In cloud containers run Playwright headless against the preview URL or a server started in the same command; install the browser in the environment setup script.",
+      "fallback": "Core smoke e2e: one Playwright test per key flow, headless, run in CI against a built app; wait for network idle before asserting."
+    },
+    {
+      "id": "superpowers-brainstorming",
+      "skill": "superpowers:brainstorming",
+      "verified": true,
+      "slots": [
+        "phase:P0"
+      ],
+      "categories": [
+        "showcase",
+        "content",
+        "utility",
+        "data-app",
+        "ai-app"
+      ],
+      "source": "obra/superpowers",
+      "install": "Install the superpowers plugin from its marketplace (see obra/superpowers README) or from the Anthropic plugin directory.",
+      "licence": "MIT",
+      "verdict": "reuse",
+      "fallback": "Core P0 interview: up to five routing questions, then goal, users, pages, acceptance criteria and non-goals into SPEC.md.",
+      "seenIn": "anthropic-plugin-directory"
+    },
+    {
+      "id": "superpowers-writing-plans",
+      "skill": "superpowers:writing-plans",
+      "verified": true,
+      "slots": [
+        "phase:P0",
+        "concern:planning"
+      ],
+      "categories": [
+        "utility",
+        "data-app",
+        "ai-app"
+      ],
+      "source": "obra/superpowers",
+      "install": "Part of the superpowers plugin.",
+      "licence": "MIT",
+      "verdict": "reuse",
+      "adaptation": "Write plans under the project's docs or .web-coding/, not the plugin's default folder, and keep one plan per PR-sized job.",
+      "fallback": "Core slicing rule: one branch = one PR = one job; each task names files, test and acceptance criterion.",
+      "seenIn": "anthropic-plugin-directory"
+    },
+    {
+      "id": "superpowers-test-driven-development",
+      "skill": "superpowers:test-driven-development",
+      "verified": true,
+      "slots": [
+        "concern:tdd"
+      ],
+      "categories": [
+        "utility",
+        "data-app",
+        "ai-app"
+      ],
+      "source": "obra/superpowers",
+      "install": "Part of the superpowers plugin.",
+      "licence": "MIT",
+      "verdict": "reuse",
+      "fallback": "Core rule: contract tests and logic unit tests first; every schema has negative cases.",
+      "seenIn": "anthropic-plugin-directory"
+    },
+    {
+      "id": "superpowers-verification-before-completion",
+      "skill": "superpowers:verification-before-completion",
+      "verified": true,
+      "slots": [
+        "concern:verification"
+      ],
+      "categories": [
+        "showcase",
+        "content",
+        "utility",
+        "data-app",
+        "ai-app"
+      ],
+      "source": "obra/superpowers",
+      "install": "Part of the superpowers plugin.",
+      "licence": "MIT",
+      "verdict": "reuse",
+      "fallback": "Core rule: run npm run check and show the command and exit status before claiming done; verify the push with git ls-remote.",
+      "seenIn": "anthropic-plugin-directory"
+    },
+    {
+      "id": "superpowers-subagent-driven-development",
+      "skill": "superpowers:subagent-driven-development",
+      "verified": true,
+      "slots": [
+        "concern:implementation-discipline"
+      ],
+      "categories": [
+        "data-app",
+        "ai-app"
+      ],
+      "source": "obra/superpowers",
+      "install": "Part of the superpowers plugin.",
+      "licence": "MIT",
+      "verdict": "adapt",
+      "adaptation": "Its finishing step assumes local worktrees and local merges; in cloud sessions keep only push, PR, CI, review.",
+      "fallback": "Core rule: parallel work only when file boundaries do not overlap; merge foundations first, then grep for stale references.",
+      "seenIn": "anthropic-plugin-directory"
+    },
+    {
+      "id": "vercel-react-best-practices",
+      "skill": "agent-skills:react-best-practices",
+      "verified": false,
+      "slots": [
+        "stack:nextjs",
+        "concern:performance"
+      ],
+      "categories": [
+        "utility",
+        "data-app",
+        "ai-app"
+      ],
+      "source": "vercel-labs/agent-skills",
+      "install": "The repository documents installation with the skills CLI (npx skills add vercel-labs/agent-skills); a Claude Code plugin name was not confirmed.",
+      "licence": "MIT",
+      "verdict": "reuse",
+      "fallback": "Core P1 review: no request waterfalls, keep client bundles small, server components by default, avoid needless re-renders."
+    },
+    {
+      "id": "vercel-web-design-guidelines",
+      "skill": "agent-skills:web-design-guidelines",
+      "verified": false,
+      "slots": [
+        "concern:ui-review",
+        "concern:a11y"
+      ],
+      "categories": [
+        "showcase",
+        "content",
+        "utility",
+        "data-app",
+        "ai-app"
+      ],
+      "source": "vercel-labs/agent-skills",
+      "install": "Same repository as react-best-practices; check its README for the current install route.",
+      "licence": "MIT",
+      "verdict": "reuse",
+      "fallback": "Core P1 gate: WCAG AA contrast, visible focus, 24 px minimum targets, reduced motion, phone layout checked on the preview."
+    },
+    {
+      "id": "vercel-deploy",
+      "skill": "vercel:deploy-to-vercel",
+      "verified": false,
+      "slots": [
+        "stack:vercel",
+        "phase:P4"
+      ],
+      "categories": [
+        "showcase",
+        "content",
+        "utility",
+        "data-app",
+        "ai-app"
+      ],
+      "source": "vercel-labs/agent-skills",
+      "install": "A deploy-to-vercel skill exists in vercel-labs/agent-skills; a vercel plugin (vercel/vercel-plugin) is in the Anthropic plugin directory. Confirm which one carries the skill before use.",
+      "licence": "MIT",
+      "verdict": "adapt",
+      "adaptation": "Prefer the Vercel Git integration (push = preview deploy); the agent then needs no access to vercel.com from the cloud container.",
+      "fallback": "Core profile: connect the repository through the hosting platform's Git integration; set env vars per environment and redeploy after each change."
+    },
+    {
+      "id": "supabase",
+      "skill": "supabase:supabase",
+      "verified": false,
+      "slots": [
+        "stack:supabase",
+        "phase:P3"
+      ],
+      "categories": [
+        "data-app",
+        "ai-app"
+      ],
+      "source": "supabase/agent-skills",
+      "install": "Check supabase/agent-skills README. A different supabase plugin (supabase-community/supabase-plugin) is in the Anthropic plugin directory; do not assume they are the same.",
+      "licence": "MIT",
+      "verdict": "reuse",
+      "fallback": "Core P3 gate: migrations in the repository, RLS on every exposed table, policies tested as anonymous and as another user, secret key server-side only."
+    },
+    {
+      "id": "supabase-postgres-best-practices",
+      "skill": "supabase:supabase-postgres-best-practices",
+      "verified": false,
+      "slots": [
+        "stack:supabase",
+        "stack:postgres",
+        "phase:P3"
+      ],
+      "categories": [
+        "data-app",
+        "ai-app"
+      ],
+      "source": "supabase/agent-skills",
+      "install": "Same repository as the supabase skill.",
+      "licence": "MIT",
+      "verdict": "reuse",
+      "fallback": "Core P3 checklist: index foreign keys and filter columns, use the pooled connection from serverless functions, review query plans for hot paths."
+    }
+  ]
+}

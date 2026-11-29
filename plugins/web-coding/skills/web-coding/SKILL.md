@@ -126,8 +126,9 @@ For the current phase:
 7. **Exit.** All gate items `[x]` → run the retro (section 6), set the next `phase:` in
    `state.md`, commit, push.
 
-Do not start the next phase with open gate items. If the user wants to skip one, record the
-waiver with a date and reason under `## Decisions`.
+Do not start the next phase with open gate items. If the user wants to skip one, or an item
+does not apply (e.g. second-user tests below L4), mark it `- [-] **G-…**` in `## Gate progress`
+and record the waiver with a date and reason under `## Decisions`.
 
 ## 4. Hard rules
 
@@ -185,8 +186,8 @@ At the end of every phase, and after any bug fix that took more than one attempt
 
 ## 7. Reviews
 
-For a full-stack review (before launch, or when asked), use the audit ledger template
-`assets/templates/audit-ledger.md`: every finding gets an ID, severity P0–P3, location,
+For a full-stack review (before launch, or when asked), copy the audit ledger template
+`assets/templates/audit-ledger.md` to `.web-coding/audit-ledger.md`: every finding gets an ID, severity P0–P3, location,
 batch and commit. Fix in batches by severity, one PR per batch, and record errata when a
 finding turns out wrong. Use the full pitfall base as the review checklist:
 `pitfalls.mjs query --category <c> --phase any`.
