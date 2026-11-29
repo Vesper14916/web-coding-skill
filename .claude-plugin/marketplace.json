@@ -1,0 +1,9 @@
+{
+  "name": "web-coding-skill",
+  "owner": { "name": "Vesper14916" },
+  "description": "Web Coding Skill core and first-party modules.",
+  "plugins": [
+    { "name": "m0-probe-a", "source": "./plugins/m0-probe-a", "description": "M0 probe: skill with metadata frontmatter (temporary)." },
+    { "name": "m0-probe-b", "source": "./plugins/m0-probe-b", "description": "M0 probe: skill that invokes a skill from m0-probe-a (temporary)." }
+  ]
+}
