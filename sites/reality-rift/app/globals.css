@@ -637,6 +637,14 @@ html.is-dragging * {
 }
 
 @media (max-width: 767px) {
+  .rift__toggle {
+    left: auto;
+    right: 12px;
+    bottom: 12px;
+    padding: 0.5rem 0.8rem;
+    font-size: 0.64rem;
+  }
+
   .masthead {
     flex-direction: column;
     gap: 0.3rem;

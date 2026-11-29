@@ -38,18 +38,48 @@ float seamOffset(float along) {
   return uAmp * w + g;
 }
 
-// Rain: thin falling streaks in hashed columns, refracting a little light.
+// Rain: thin falling streaks in hashed columns, two depths (far: dense and dim, near:
+// sparse and bright), so the night side is evenly wet at every scroll position.
+float rainLayer(vec2 p, float colW, float density, float speedBase, float period, float seed) {
+  float col = floor(p.x / colW);
+  float h = hash(vec2(col, seed));
+  if (h > density) return 0.0;
+  float speed = speedBase * (0.7 + 0.6 * hash(vec2(col, seed + 1.0)));
+  float y = p.y + uScroll * 0.35 + uTime * speed + h * 977.0;
+  float len = period * (0.12 + 0.18 * hash(vec2(col, seed + 2.0)));
+  float seg = mod(y, period);
+  float streak = smoothstep(len, 0.0, seg) * smoothstep(0.0, 3.0, seg);
+  float x = abs(fract(p.x / colW) - 0.5) * colW;
+  return streak * smoothstep(1.0, 0.0, x);
+}
+
 float rain(vec2 p) {
-  float col = floor(p.x / 9.0);
-  float h = hash(vec2(col, 7.0));
-  if (h < 0.55) return 0.0;
-  float speed = 380.0 + 520.0 * h;
-  float y = p.y + uScroll * 0.35 + uTime * speed + h * 1000.0;
-  float len = 26.0 + 60.0 * hash(vec2(col, 3.0));
-  float seg = mod(y, 900.0 + 700.0 * h);
-  float streak = smoothstep(len, 0.0, seg) * smoothstep(0.0, 4.0, seg);
-  float x = abs(fract(p.x / 9.0) - 0.5) * 9.0;
-  return streak * smoothstep(1.1, 0.0, x) * (0.35 + 0.65 * h);
+  return rainLayer(p, 7.0, 0.32, 520.0, 260.0, 7.0) * 0.55
+       + rainLayer(p + vec2(3.5, 0.0), 13.0, 0.18, 820.0, 420.0, 31.0);
+}
+
+// Sparks: embers that leave the seam toward the night side, more of them while dragging.
+vec3 sparks(float along, float d) {
+  vec3 acc = vec3(0.0);
+  for (int k = 0; k < 2; k++) {
+    float cell = k == 0 ? 46.0 : 73.0;
+    float id = floor(along / cell);
+    for (int j = -1; j <= 1; j++) {
+      float cid = id + float(j);
+      float h = hash(vec2(cid, float(k) * 13.0 + 3.0));
+      float rate = 0.35 + 0.9 * h;
+      float phase = fract(uTime * rate * (0.25 + 0.75 * uEnergy) + h * 7.0);
+      float alive = step(0.55 - 0.45 * uEnergy, hash(vec2(cid, floor(uTime * rate + h * 7.0))));
+      float sAlong = (cid + 0.5) * cell + (h - 0.5) * cell * 0.8 + sin(phase * 6.0 + h * 20.0) * 6.0;
+      float sCross = phase * (60.0 + 140.0 * uEnergy) * (0.6 + 0.8 * h);
+      vec2 dv = vec2(along - sAlong, d - sCross);
+      float r = 1.1 + 1.4 * (1.0 - phase);
+      float glow = exp(-dot(dv, dv) / (r * r)) * (1.0 - phase) * alive;
+      vec3 tint = h > 0.5 ? vec3(1.0, 0.7, 0.35) : vec3(1.0, 0.35, 0.8);
+      acc += tint * glow;
+    }
+  }
+  return acc;
 }
 
 // Neon bokeh: soft discs on a coarse grid, slowly drifting.
@@ -83,7 +113,11 @@ void main() {
   // Gravity lens: the seam glows hotter and splits wider where the cursor pulls it.
   vec2 toPointer = frag - uPointer;
   float lens = exp(-dot(toPointer, toPointer) / (2.0 * 140.0 * 140.0));
-  float heat = 0.55 + 0.45 * uEnergy + 0.9 * lens * clamp(abs(uPull) / 30.0, 0.0, 1.0);
+  float breathe = 0.86 + 0.14 * sin(uTime * 1.3) + 0.06 * sin(uTime * 7.1) * sin(uTime * 0.37);
+  // Ignition: a bright pulse runs down the seam once when the page opens.
+  float viewAlong = mix(uRes.x, uRes.y, uVertical);
+  float ignite = exp(-pow((along - uReveal * viewAlong * 1.25) / 90.0, 2.0)) * (1.0 - uReveal) * 2.5;
+  float heat = (0.75 + 0.45 * uEnergy + 0.9 * lens * clamp(abs(uPull) / 30.0, 0.0, 1.0)) * breathe + ignite;
   float ca = 2.0 + 5.0 * uEnergy + 7.0 * lens;
 
   float core = exp(-abs(d) / 0.9) * 1.2;
@@ -104,24 +138,32 @@ void main() {
   vec3 col = seamCol;
   float a = seamA;
 
+  vec3 sp = sparks(along, d) * step(0.0, d);
+  col += sp;
+  a = max(a, clamp(max(max(sp.r, sp.g), sp.b), 0.0, 1.0));
+
   // Night side atmosphere, fading in away from the seam.
   float night = smoothstep(0.0, 18.0, d);
   if (night > 0.0) {
     float r = rain(frag);
     vec3 b = bokeh(frag);
-    vec3 atm = vec3(0.7, 0.85, 1.0) * r * 0.22 + b * 0.16;
-    float atmA = clamp(r * 0.22 + (b.r + b.g + b.b) * 0.06, 0.0, 0.5) * night;
+    vec3 atm = vec3(0.72, 0.86, 1.0) * r * 0.26 + b * 0.16;
+    float atmA = clamp(r * 0.26 + (b.r + b.g + b.b) * 0.06, 0.0, 0.5) * night;
     col += atm * night;
     a = max(a, atmA);
   }
 
-  // Paper side: a soft shadow where the page lifts at the tear.
+  // Paper side: a soft shadow where the page lifts at the tear, and warm light leaking
+  // through it near the cursor.
   float paper = smoothstep(0.0, -2.0, d) * exp(d / 26.0);
   col = mix(col, vec3(0.16, 0.12, 0.08), paper * 0.12 * (1.0 - a));
   a = max(a, paper * 0.12);
+  float leak = smoothstep(0.0, -1.0, d) * exp(d / 60.0) * lens * 0.35;
+  col += vec3(1.0, 0.55, 0.25) * leak * 0.6;
+  a = max(a, leak * 0.5);
 
-  a *= uReveal;
-  outColor = vec4(col * uReveal, a);
+  float fadeIn = smoothstep(0.0, 0.12, uReveal);
+  outColor = vec4(col * fadeIn, a * fadeIn);
 }
 `;
 
