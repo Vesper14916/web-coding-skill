@@ -12,8 +12,8 @@ Scheduled resume tasks read this file first.
 | M2 Breadth | Done 2026-11-29 |
 | M3 Prove it | Routing evals done; real site deferred to M5 |
 | M4a Minimum to dogfood | Done 2026-11-29 |
-| M5 Dogfood | In progress: Reality Rift in `sites/reality-rift/` ([log](m5-dogfood-log.md), [handoff](HANDOFF.md)) |
-| M4b Finish with evidence | After M5 |
+| M5 Dogfood | Built: Reality Rift in `sites/reality-rift/`, P0–P1b done, P4 waits for the owner (Vercel, domain, privacy review) ([log](m5-dogfood-log.md)) |
+| M4b Finish with evidence | In progress: batches 1–2 done (dogfood lessons, P5, upgrades, adapter card, taste profile, lessons inbox) |
 
 ## M1 checklist
 
