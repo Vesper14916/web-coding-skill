@@ -81,7 +81,8 @@ Copy from `assets/templates/` into the project, filling in the decision:
 | `claude-settings.json.tmpl` | `.claude/settings.json` (merge if it exists) |
 | `session-start.sh.tmpl` | `.claude/hooks/web-coding-session-start.sh` (make executable) |
 
-Then resolve modules (section 5) and write the result into `modules.json`. Record the
+Replace every `{{…}}` placeholder in the copied files (`grep -rn '{{' .` must print nothing
+before the first commit). Then resolve modules (section 5) and write the result into `modules.json`. Record the
 routing decision in `state.md` under `## Routing decision`, set `phase: P0`.
 
 The session-start hook installs this plugin and the listed modules in cloud sessions,

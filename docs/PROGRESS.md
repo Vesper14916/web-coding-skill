@@ -8,8 +8,8 @@ Scheduled resume tasks read this file first.
 | Milestone | Status |
 |---|---|
 | M0 Verify | Done 2026-11-29 ([findings](m0-findings.md)) |
-| M1 Core + data-app | In progress |
-| M2 Breadth | Not started |
+| M1 Core + data-app | Done 2026-11-29 |
+| M2 Breadth | In progress |
 | M3 Prove it | Not started |
 
 ## M1 checklist
@@ -19,9 +19,9 @@ Scheduled resume tasks read this file first.
 - [x] Phases P0–P4, `categories/README.md`, `categories/data-app.md`, `profiles/cloud.md`, `modules.md`
 - [x] Templates (incl. session-start hook), `check-state.mjs` (with waived gates `[-]`), `registry/known-modules.json`
 - [x] Module `wc-data-json-in-git`
-- [ ] Pitfall base (9 topic files + `pitfalls/README.md`) and `scripts/pitfalls.mjs` (`lint`, `query`) — agent running
-- [ ] Integration review: cross-links resolve; phase files' query commands match `pitfalls.mjs`; module pitfalls lint clean; repo CI green on the branch
-- [ ] End-to-end dry run: init a scratch project from the templates, run check-state and a pitfall query for data-app P1
+- [x] Pitfall base: 269 entries in 9 topic files + `pitfalls/README.md`; `scripts/pitfalls.mjs` (`lint`, `query`); module adds 21 (`WCM-JIG`)
+- [x] Integration review: links resolve, `claude plugin validate` passes for both plugins and the marketplace, lint clean, errata applied, no hidden Unicode (repo CI now also runs on `claude/**` pushes)
+- [x] End-to-end dry run: scratch project from the templates; check-state ok with 11 P0 gates; query data-app/personal-system P0 → 71 entries; hook silent outside cloud
 
 ## M2 plan (parallel agents, disjoint files)
 
@@ -34,9 +34,12 @@ Scheduled resume tasks read this file first.
 Routing evals with skill-creator / `claude plugin eval`; retro loop exercised; build one real site
 (needs the user's choice) and feed lessons back.
 
+## Decided
+
+- Licence: MIT (2026-11-29).
+
 ## Waiting on the user
 
-- Licence for the repository (plugin directory requires one).
 - Make the repository public before M3 (decided: private through M2).
 - Which real site to build in M3.
 

@@ -299,7 +299,8 @@ function loadAll(paths) {
 }
 
 function rel(f) {
-  return path.relative(process.cwd(), f) || f;
+  const r = path.relative(process.cwd(), f);
+  return !r || r.startsWith("..") ? f : r;
 }
 
 // ---------- matching ----------
