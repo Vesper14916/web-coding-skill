@@ -186,5 +186,6 @@ The project then gets one line in `.web-coding/modules.json`:
 | Module | Slots | Categories |
 |---|---|---|
 | `wc-data-json-in-git:wc-data-json-in-git` | `stack:json-in-git`, `phase:P2`, `phase:P3` | data-app |
+| `wc-e2e-headless:wc-e2e-headless` | `concern:e2e-testing`, `phase:P1`, `phase:P4` | all |
 
 Further modules and vetted external skills are listed in `registry/known-modules.json`.

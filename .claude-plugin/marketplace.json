@@ -12,6 +12,11 @@
       "name": "wc-data-json-in-git",
       "source": "./plugins/wc-data-json-in-git",
       "description": "Module: JSON files in git as the data store, validated by a zod contract at build time."
+    },
+    {
+      "name": "wc-e2e-headless",
+      "source": "./plugins/wc-e2e-headless",
+      "description": "Module: headless Playwright smoke and flow checks for cloud containers, against the built app or the preview URL, with mocked AI and external APIs."
     }
   ]
 }

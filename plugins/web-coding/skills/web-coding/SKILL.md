@@ -173,8 +173,10 @@ When a listed module cannot be invoked (not installed, or the plugin failed to l
 in one line, name the fallback you are using, and continue. Never skip a gate because a module
 is missing.
 
-First-party module in this release: `wc-data-json-in-git:wc-data-json-in-git`
-(`stack:json-in-git`, P2–P3, data-app).
+First-party modules in this release:
+- `wc-data-json-in-git:wc-data-json-in-git`: `stack:json-in-git`, P2–P3, data-app.
+- `wc-e2e-headless:wc-e2e-headless`: `concern:e2e-testing`, P1 and P4, every category;
+  headless browser checks in cloud containers and CI, the user verifies on the preview.
 
 ## 6. Retro loop
 

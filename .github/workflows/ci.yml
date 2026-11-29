@@ -28,7 +28,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
 
       - name: Lint pitfall base (core and modules)
-        run: node "$SKILL_DIR/scripts/pitfalls.mjs" lint "$SKILL_DIR/references/pitfalls" plugins/wc-data-json-in-git/skills/wc-data-json-in-git/references
+        run: node "$SKILL_DIR/scripts/pitfalls.mjs" lint "$SKILL_DIR/references/pitfalls" plugins/wc-data-json-in-git/skills/wc-data-json-in-git/references plugins/wc-e2e-headless/skills/wc-e2e-headless/references
 
       - name: Check the state template
         run: |
