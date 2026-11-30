@@ -1,0 +1,1521 @@
+{
+  "contractVersion": "2.0.0",
+  "desk": {
+    "kicker": "The Desk · the everyday, the rational",
+    "title": "One life runs on routine.",
+    "subtitle": "Markets, science and engineering, things I build, tools for thinking, method, and a body that keeps up."
+  },
+  "night": {
+    "kicker": "The Night · the emotional, the wild",
+    "title": "The world is too interesting to live only one life.",
+    "subtitle": "Travel first. Then frames and fictional worlds, music, and the big questions about intelligence and a life worth living."
+  },
+  "about": {
+    "short": "Curious about intelligence, markets, and the world beyond the screen.",
+    "title": "Two sides of one curious mind",
+    "desk": {
+      "title": "At the desk",
+      "paragraphs": [
+        "I enjoy exploring ideas at the intersection of technology, science, and human experience. I build small experiments to make abstract concepts tangible, and keep a growing collection of questions I have not yet answered.",
+        "I like asking why, questioning premises and explaining things by their mechanism rather than taking popular views on trust; technology, economics, society and physical constraints belong in one system."
+      ]
+    },
+    "night": {
+      "title": "At night",
+      "paragraphs": [
+        "I am interested in how the world works and how it feels to live in it. Some days that means exploring artificial intelligence or economics; other days it means a film, a book, a photograph, or an unfamiliar way of looking at the world.",
+        "I want more kinds of experience in one life: the creativity of digital worlds, and travel, film, nature and real conversation. Exploring is not credentials, and interests are not titles."
+      ]
+    },
+    "tags": {
+      "desk": [
+        "Economics & markets",
+        "Science & technology",
+        "Building",
+        "Mental models",
+        "Method",
+        "Training"
+      ],
+      "night": [
+        "Travel",
+        "Photography",
+        "Cinema",
+        "Games",
+        "Books",
+        "Music",
+        "AI & intelligence",
+        "Freedom",
+        "Curiosity"
+      ]
+    }
+  },
+  "groups": [
+    {
+      "id": "frames",
+      "title": "Frames & worlds",
+      "blurb": "Photographs, films, games, books and music: the world observed, and worlds worth stepping into."
+    },
+    {
+      "id": "mind",
+      "title": "Mind & meaning",
+      "blurb": "Intelligence, freedom and a garden of unfinished ideas."
+    }
+  ],
+  "pages": [
+    {
+      "slug": "markets",
+      "world": "desk",
+      "title": "Markets",
+      "kicker": "Desk · Economics, finance, markets",
+      "reel": "Economics is a way of thinking: prices, incentives, companies, timing, and why good ideas fail before their time.",
+      "intro": "Economics is a way of thinking. I enjoy understanding mechanisms and carrying them into real situations: why a price is what it is, why a business lasts, why the same idea can fail in one decade and win in the next. This is a page of interests and questions, not investment advice or a promise of returns.",
+      "sections": [
+        {
+          "id": "mechanisms",
+          "title": "Mechanisms",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Supply and demand, marginal analysis, opportunity cost, elasticity."
+            },
+            {
+              "title": "Incentives, transaction costs and information asymmetry."
+            },
+            {
+              "title": "How market mechanisms shape consumers, companies and society."
+            },
+            {
+              "title": "What information is hiding inside a price?"
+            }
+          ]
+        },
+        {
+          "id": "companies",
+          "title": "Companies and capital",
+          "kind": "cards",
+          "items": [
+            {
+              "title": "Business models",
+              "body": "Growth quality, competitive advantage, cost structure, unit economics. What makes a business durable when its underlying technology commoditises?"
+            },
+            {
+              "title": "Markets and expectations",
+              "body": "How company value forms, and how expectations move prices. Short-term moves are not a pattern that can be reliably predicted."
+            },
+            {
+              "title": "Technology, commercialised",
+              "body": "Fintech, how technology companies turn capability into revenue, the AI value chain and where capital gets allocated."
+            }
+          ]
+        },
+        {
+          "id": "timing",
+          "title": "Start-ups and timing",
+          "kind": "cards",
+          "items": [
+            {
+              "title": "Timing is a business variable",
+              "body": "The same idea can fail and later succeed as technology, costs and user needs move underneath it."
+            },
+            {
+              "title": "What decides the outcome",
+              "body": "User need, channels, pricing, moats, cost structure, unit economics: the unglamorous variables behind success and failure stories."
+            }
+          ]
+        },
+        {
+          "id": "bottlenecks",
+          "title": "Bottlenecks and distribution",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Compute, chips, energy and infrastructure as industrial bottlenecks."
+            },
+            {
+              "title": "How technological supply and productivity relate to the distribution of wealth."
+            },
+            {
+              "title": "How global markets and cross-border business work: institutions, technology, trade and friction costs."
+            }
+          ]
+        },
+        {
+          "id": "questions",
+          "title": "Open questions",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Why do some good ideas fail before their time and succeed later?"
+            },
+            {
+              "title": "When does a technological advantage become an economic moat?"
+            },
+            {
+              "title": "How much of a market outcome is explained by incentives rather than intentions?"
+            },
+            {
+              "title": "If intelligence becomes cheaper, what becomes more valuable?"
+            },
+            {
+              "title": "What makes a business durable when its underlying technology commoditises?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "science",
+      "world": "desk",
+      "title": "Science & engineering",
+      "kicker": "Desk · Science, engineering, technology",
+      "reel": "Knowledge that can be checked: AI meeting science, how information travels, robots in the physical world.",
+      "intro": "What pulls me in is science that changes what people can do: beating major diseases, creating new capabilities, pushing past the edge of an existing explanation. I like rational, verifiable knowledge with clear logic, which is not the same as liking every course or every calculation.",
+      "sections": [
+        {
+          "id": "ai-science",
+          "title": "AI meets science",
+          "kind": "cards",
+          "items": [
+            {
+              "title": "Discovery",
+              "body": "Biomolecules, scientific computing, original discovery, experimental validation and mathematical proof."
+            },
+            {
+              "title": "Proof versus experiment",
+              "body": "A formal proof and a repeatable experiment are different kinds of evidence. How do the feedback limits of the physical world shape what AI can do in science?"
+            }
+          ]
+        },
+        {
+          "id": "information",
+          "title": "How information travels",
+          "kind": "cards",
+          "items": [
+            {
+              "title": "Communication",
+              "body": "Wireless communication, spectrum, cellular networks, signal processing, information theory, how networks work."
+            },
+            {
+              "title": "AI and communication",
+              "body": "Vision-assisted communication, visual representations, task-oriented transmission, deep learning applied to moving information."
+            }
+          ]
+        },
+        {
+          "id": "physical",
+          "title": "Robots and the physical world",
+          "kind": "cards",
+          "items": [
+            {
+              "title": "From tokens to atoms",
+              "body": "How does digital intelligence become real productivity? Robots, energy and manufacturing all sit between a clever answer and a changed world.",
+              "maturity": "seed"
+            },
+            {
+              "title": "Real constraints",
+              "body": "Intelligence in the physical world has to respect engineering limits that a screen never shows."
+            }
+          ]
+        },
+        {
+          "id": "systems",
+          "title": "Systems and tools",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Quantum computing, scientific principles, mathematical modelling and cross-disciplinary problems."
+            },
+            {
+              "title": "Engineering systems and research tools: not only the result, but why a system works, how it is measured, how it is reproduced."
+            }
+          ]
+        },
+        {
+          "id": "boundary",
+          "title": "Where the interest stops",
+          "kind": "prose",
+          "items": [
+            {
+              "title": "Honest boundary",
+              "body": "I prefer principles that spark curiosity and real applications over learning by rote. I am not unconditionally in love with pure mathematics or classical physics, and none of this is a claim to be a mathematician, physicist or engineer by title."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "building",
+      "world": "desk",
+      "title": "Building",
+      "kicker": "Desk · Things I make",
+      "reel": "Small experiments in making ideas real: interfaces, workflows, visual studies. This site is one of them.",
+      "intro": "I am not satisfied with only watching technology improve. I like turning an idea in my head into a web page, a tool, an image or an interaction someone can actually use. These are directions of work, not finished products: no invented users, revenue or results.",
+      "sections": [
+        {
+          "id": "directions",
+          "title": "Directions",
+          "kind": "cards",
+          "items": [
+            {
+              "title": "Scientific visualisation",
+              "body": "Turning abstract science into interactive pages: exploring biological structures, maps of a scientific field."
+            },
+            {
+              "title": "Research workspace",
+              "body": "A digital workbench for reading, notes, tasks, experiment logs and cross-disciplinary knowledge."
+            },
+            {
+              "title": "Human–AI writing",
+              "body": "Skills and workflows for drafting, learning a style, generating ideas and editing together, where the person keeps the judgement."
+            },
+            {
+              "title": "Personal knowledge systems",
+              "body": "Knowledge and life records built on original material, exportable archives, human confirmation and traceable organisation."
+            },
+            {
+              "title": "AI-assisted web creation",
+              "body": "AI coding, interactive prototypes and real deployment to turn an idea into a working page quickly. This site is one."
+            },
+            {
+              "title": "Visual storytelling",
+              "body": "Storyboards, image prompts, posters, wallpapers and loops to explore a story's atmosphere."
+            },
+            {
+              "title": "Educational interaction",
+              "body": "Gamification, real-world scenarios, interactive learning material and language-learning experiences."
+            },
+            {
+              "title": "Technical exploration",
+              "body": "Combining AI with vision, information transmission, engineering systems and verifiable experiments."
+            }
+          ]
+        },
+        {
+          "id": "template",
+          "title": "How each piece is told",
+          "kind": "list",
+          "items": [
+            {
+              "title": "The question: why make it?"
+            },
+            {
+              "title": "The experiment: how did the idea become an experience?"
+            },
+            {
+              "title": "The design: which interaction or visual decision mattered most?"
+            },
+            {
+              "title": "The lesson: what did I learn, and what are the limits?"
+            },
+            {
+              "title": "What's next: what is still worth exploring?"
+            }
+          ]
+        },
+        {
+          "id": "view",
+          "title": "What I care about when making",
+          "kind": "prose",
+          "items": [
+            {
+              "title": "Taste and logic",
+              "body": "Originality, taste, imagination and execution. Good work does not rely on technical complexity alone; content and interaction need a clear logic between them. What I really enjoy is the path from a passing thought to a world someone can step into."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "models",
+      "world": "desk",
+      "title": "Mental models",
+      "kicker": "Desk · Tools for thinking",
+      "reel": "Tools for thinking, not rules for living: first principles, incentives, margins, systems, probabilities.",
+      "intro": "Tools for thinking, not rules for living. Each model below is a lens I reach for, with the kind of situation it fits. They get more useful when they meet real cases and counter-examples.",
+      "sections": [
+        {
+          "id": "lenses",
+          "title": "Fifteen lenses",
+          "kind": "models",
+          "items": [
+            {
+              "title": "First principles",
+              "body": "Strip away default assumptions; find the constraints, the goal and the mechanism.",
+              "uses": "Technology, life choices, product design"
+            },
+            {
+              "title": "Opportunity cost",
+              "body": "Every choice gives up other possibilities.",
+              "uses": "Time, business, life"
+            },
+            {
+              "title": "Incentives",
+              "body": "Behaviour is shaped by rewards, costs and constraints together.",
+              "uses": "Markets, platforms, institutions"
+            },
+            {
+              "title": "Marginal thinking",
+              "body": "Compare the extra benefit and cost of the next unit of a resource.",
+              "uses": "Investment research, efficiency, learning"
+            },
+            {
+              "title": "Transaction costs",
+              "body": "Beyond money there is time, friction and information cost.",
+              "uses": "Spending, business, adopting technology"
+            },
+            {
+              "title": "Elasticity",
+              "body": "Different things respond to change with different sensitivity.",
+              "uses": "Prices, demand, business models"
+            },
+            {
+              "title": "Systems thinking",
+              "body": "Interactions, feedback loops, bottlenecks and second-order effects.",
+              "uses": "AI, global industry, society"
+            },
+            {
+              "title": "Probabilistic thinking",
+              "body": "Separate hypotheses, evidence, probabilities and outcomes; accept uncertainty.",
+              "uses": "Markets, forecasts, technology trends"
+            },
+            {
+              "title": "Falsifiability",
+              "body": "Look for the evidence that could prove the idea wrong.",
+              "uses": "Science, technology, opinions"
+            },
+            {
+              "title": "Compounding",
+              "body": "Long accumulation and feedback can amplify small improvements.",
+              "uses": "Skills, knowledge, creation"
+            },
+            {
+              "title": "Diversification",
+              "body": "Do not bet every choice on a single assumption or path.",
+              "uses": "Career, learning, strategy"
+            },
+            {
+              "title": "Human moat",
+              "body": "Trust, responsibility, real situations and hands-on skill.",
+              "uses": "Building skills in the AI era"
+            },
+            {
+              "title": "AI leverage",
+              "body": "Use intelligent tools to widen what you can explore and execute.",
+              "uses": "Learning, research, creation"
+            },
+            {
+              "title": "Model vs. reality",
+              "body": "A model simplifies reality; it is not reality.",
+              "uses": "Mathematical modelling, AI, economics"
+            },
+            {
+              "title": "Prediction vs. explanation",
+              "body": "Predicting correctly does not mean understanding the cause.",
+              "uses": "AI, philosophy of science"
+            }
+          ]
+        },
+        {
+          "id": "loop",
+          "title": "The exploration loop",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Observe something."
+            },
+            {
+              "title": "Ask a question."
+            },
+            {
+              "title": "Take the mechanism apart."
+            },
+            {
+              "title": "Build a hypothesis."
+            },
+            {
+              "title": "Look for counter-examples."
+            },
+            {
+              "title": "Check the evidence."
+            },
+            {
+              "title": "Adjust the view."
+            },
+            {
+              "title": "Share something others can use."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "method",
+      "world": "desk",
+      "title": "Method",
+      "kicker": "Desk · How I learn and work",
+      "reel": "How I learn, research, read long-form and work with AI: questions first, evidence over polish.",
+      "intro": "The everyday mechanics behind the curiosity: how learning sticks, how research gets recorded, what deserves an hour of attention, and how AI fits in without taking over the judgement.",
+      "sections": [
+        {
+          "id": "learning",
+          "title": "Learning that lasts",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Interest-driven learning lasts longer than mechanically finishing tasks."
+            },
+            {
+              "title": "Understanding frontier research and the underlying mechanism is its own reward."
+            },
+            {
+              "title": "Not only using tools, but knowing why they work and where they fail."
+            },
+            {
+              "title": "Cross-disciplinary depth, real experience and feedback from action, not short-term metrics posing as ability."
+            },
+            {
+              "title": "Asking, verifying, refuting and revising is worth more than always appearing right."
+            }
+          ]
+        },
+        {
+          "id": "research",
+          "title": "Research and making",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Diverge across several directions first, then pick the questions worth keeping."
+            },
+            {
+              "title": "Brainstorm with independent judgement; do not let AI fix the answer in advance."
+            },
+            {
+              "title": "Track sources, original research and evidence quality; separate proven, speculative and marketing claims."
+            },
+            {
+              "title": "Care about real workflows and reproducibility, not beautiful demos with no real capability."
+            },
+            {
+              "title": "Keep structured notes and original material, separate originals from AI summaries, keep the edit history."
+            }
+          ]
+        },
+        {
+          "id": "long-form",
+          "title": "Long form over the feed",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Deep science explainers, technology, economics, history and culture."
+            },
+            {
+              "title": "Information-dense discussions, long essays and video worth the time."
+            },
+            {
+              "title": "Wary of empty feeds, mechanical repetition and low-quality entertainment, without denying that rest has value."
+            },
+            {
+              "title": "Consuming information is not the same as producing knowledge."
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "title": "Working with AI",
+          "kind": "cards",
+          "items": [
+            {
+              "title": "Leverage, not replacement",
+              "body": "Let AI widen the thinking and speed up the execution, while the judgement stays mine."
+            },
+            {
+              "title": "Keep options open",
+              "body": "In an AI era, communication, trust, solving real problems and technical understanding are all worth building."
+            }
+          ]
+        },
+        {
+          "id": "growth",
+          "title": "Growth is not one line",
+          "kind": "prose",
+          "items": [
+            {
+              "title": "A cross-disciplinary path",
+              "body": "Interests have stretched across literature, philosophy, economics, life sciences, engineering and artificial intelligence. Different stages can coexist; none of them has to become a single label."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "body",
+      "world": "desk",
+      "title": "Body",
+      "kicker": "Desk · Training and movement",
+      "reel": "Training, sport and simply moving: part of living a full life, not a project to optimise.",
+      "intro": "Fitness, sport and physical activity are part of what I am interested in, as part of experiencing a life rather than a number to optimise. No training plans, metrics, health details or schedules appear here, on purpose.",
+      "sections": [
+        {
+          "id": "why",
+          "title": "Why it matters",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Movement is part of the experience of being alive, not only a means to an end."
+            },
+            {
+              "title": "A good week has room for training next to thinking, films, books, friends, nature, games and making things."
+            },
+            {
+              "title": "The body is the one place where every other interest happens."
+            }
+          ]
+        },
+        {
+          "id": "rule",
+          "title": "House rule",
+          "kind": "prose",
+          "items": [
+            {
+              "title": "Nothing measurable",
+              "body": "This page will never show training programmes, body measurements, health information or a weekly routine. It is about why movement belongs in the life, not about the details of it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "travel",
+      "world": "night",
+      "title": "Travel",
+      "kicker": "Night · The most important door",
+      "reel": "Travel as a way of living other lives for a while. Latest departure: Tokyo.",
+      "intro": "A long-term ideal is to travel around the world: not to collect destinations, but to spend time inside other ways of living, notice the senses change, step into the unknown and bring back memories that keep paying out. Presence over checklists, conversations over souvenirs.",
+      "sections": [
+        {
+          "id": "departures",
+          "title": "Departures",
+          "kind": "board",
+          "items": [
+            {
+              "title": "TOKYO",
+              "status": "LANDED",
+              "body": "The most recent departure."
+            },
+            {
+              "title": "ANOTHER CITY AT NIGHT",
+              "status": "BOARDING",
+              "body": "See how another city spends its evenings."
+            },
+            {
+              "title": "A SECOND LANGUAGE",
+              "status": "ON TIME",
+              "body": "Order dinner in a language I am still learning."
+            },
+            {
+              "title": "THE PRICE BEHIND THE PRICE",
+              "status": "GATE OPEN",
+              "body": "Find the economics hidden in a street market."
+            },
+            {
+              "title": "SUNSET, EXTENDED",
+              "status": "DELAYED · GOOD",
+              "body": "Watch a sunset with nowhere else to be."
+            },
+            {
+              "title": "THE EDGE OF THE MAP",
+              "status": "BOARDING",
+              "body": "Stand somewhere that makes me feel very small."
+            },
+            {
+              "title": "AROUND THE WORLD",
+              "status": "SCHEDULED",
+              "body": "The long ideal: a lap of the planet, slowly."
+            },
+            {
+              "title": "HOME, REVISED",
+              "status": "LAST CALL",
+              "body": "Come home and see home differently."
+            }
+          ]
+        },
+        {
+          "id": "field-notes",
+          "title": "Field notes",
+          "kind": "route",
+          "items": [
+            {
+              "title": "Not more places. Other ways of living.",
+              "kicker": "Field note 01 · Why travel",
+              "body": "Travel is not a count of destinations. It is a few days inside someone else's ordinary: how they eat, wait, argue, rest and celebrate. The checklist can stay at home.",
+              "stamp": "NO CHECKLIST",
+              "ticket": {
+                "from": "THE FAMILIAR",
+                "to": "ANOTHER LIFE",
+                "gate": "∞",
+                "seat": "WINDOW"
+              }
+            },
+            {
+              "title": "The point is being there",
+              "kicker": "Field note 02 · Presence",
+              "body": "The senses reset in a new place: different light, different sounds, the small thrill of not knowing what is around the corner. Photos come later. Attention comes first.",
+              "stamp": "ARRIVED"
+            },
+            {
+              "title": "A language is a door, not a phrasebook",
+              "kicker": "Field note 03 · Language",
+              "body": "Even a little of another language changes the room. Strangers become people, and stories open that no translation carries. Cross-cultural conversation is the best souvenir.",
+              "stamp": "ENTRY GRANTED"
+            },
+            {
+              "title": "The economics you can only see by walking",
+              "kicker": "Field note 04 · Markets on the road",
+              "body": "A street market explains incentives faster than a textbook: why prices move, what a visitor pays for, which convenience a city is willing to buy.",
+              "stamp": "FIELD RESEARCH"
+            },
+            {
+              "title": "Places that make you small, in a good way",
+              "kicker": "Field note 05 · Scale",
+              "body": "Landscapes, sunsets, a sky without light pollution. Standing in front of something much larger than a life resets the size of daily worries.",
+              "stamp": "ALTITUDE"
+            },
+            {
+              "title": "Around the world, slowly",
+              "kicker": "Field note 06 · The long ideal",
+              "body": "A journey measured in conversations, meals, sunsets and changed opinions rather than stamps. The value of an experience keeps paying out, in memory and in how the next choice gets made.",
+              "stamp": "OPEN RETURN",
+              "maturity": "seed",
+              "ticket": {
+                "from": "HERE",
+                "to": "EVERYWHERE",
+                "gate": "OPEN",
+                "seat": "ANY TABLE"
+              }
+            }
+          ]
+        },
+        {
+          "id": "language",
+          "title": "Language is a door",
+          "kind": "cards",
+          "items": [
+            {
+              "title": "In the original",
+              "body": "Reading or listening in the original language opens a narrative and a culture from the inside."
+            },
+            {
+              "title": "Real conversation",
+              "body": "Academic English is useful; real conversation across cultures is where the world gets bigger."
+            },
+            {
+              "title": "Open and closed worlds",
+              "body": "Different language worlds are open to each other to very different degrees. Noticing that is part of travelling."
+            }
+          ]
+        },
+        {
+          "id": "how",
+          "title": "How I want to travel",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Experience other ways of living and observe other cultures, not just reach more places."
+            },
+            {
+              "title": "Presence, changing senses, the unknown, and memories."
+            },
+            {
+              "title": "Cross-cultural exchange, language and a more open global view."
+            },
+            {
+              "title": "Travel as a way to make life richer, not a list to tick off."
+            },
+            {
+              "title": "Field notes keep the feeling, not the coordinates: no routes, dates or whereabouts beyond the departures board."
+            }
+          ]
+        },
+        {
+          "id": "photos",
+          "title": "From the road",
+          "kind": "gallery",
+          "items": [],
+          "lede": "Photos will appear here once I add them.",
+          "gallery": "travel"
+        }
+      ],
+      "feature": true
+    },
+    {
+      "slug": "photography",
+      "world": "night",
+      "title": "Photography",
+      "kicker": "Night · Frames",
+      "reel": "The world, observed rather than explained. Light, cities, scale, quiet moments.",
+      "intro": "Photography as a way of observing the world and keeping an experience, not only taking technically correct pictures. Composition borrowed from film posters, independent cinema and art-travel magazines.",
+      "sections": [
+        {
+          "id": "frame",
+          "title": "What makes a frame",
+          "kind": "list",
+          "items": [
+            {
+              "title": "A clear visual anchor, natural layers of near, middle and far, room to breathe, contrast of scale, a little suspense."
+            },
+            {
+              "title": "A figure seen from behind, natural light, architecture and space can make a picture about a person and the world."
+            },
+            {
+              "title": "Real colour and simple frames; no heavy filters, meaningless clutter or over-processing."
+            },
+            {
+              "title": "The hazy memory of an old digital camera is welcome, as long as the subject stays recognisable."
+            },
+            {
+              "title": "Camera position, parallax, depth and a first-person sense of being there."
+            }
+          ]
+        },
+        {
+          "id": "light-shadow",
+          "title": "Light & Shadow",
+          "kind": "gallery",
+          "items": [],
+          "gallery": "light-shadow"
+        },
+        {
+          "id": "cities",
+          "title": "Cities & Atmosphere",
+          "kind": "gallery",
+          "items": [],
+          "gallery": "cities-atmosphere"
+        },
+        {
+          "id": "nature",
+          "title": "Nature & Scale",
+          "kind": "gallery",
+          "items": [],
+          "gallery": "nature-scale"
+        },
+        {
+          "id": "quiet",
+          "title": "Quiet Moments",
+          "kind": "gallery",
+          "items": [],
+          "gallery": "quiet-moments"
+        },
+        {
+          "id": "other-worlds",
+          "title": "Other Worlds",
+          "kind": "gallery",
+          "items": [],
+          "gallery": "other-worlds"
+        }
+      ],
+      "group": "frames"
+    },
+    {
+      "slug": "film",
+      "world": "night",
+      "title": "Film & series",
+      "kicker": "Night · Frames",
+      "reel": "High-quality cinema, series from abroad, science fiction and worlds you want to live inside.",
+      "intro": "I love high-quality film, series from abroad, science fiction, visual storytelling and immersive worlds. The science fiction I care about is less about spectacle and more about people inside a technological world: identity, freedom, loneliness and the feeling of existing.",
+      "sections": [
+        {
+          "id": "references",
+          "title": "Reference points",
+          "kind": "cards",
+          "items": [
+            {
+              "title": "Blade Runner",
+              "body": "The cyberpunk imagination: rain, neon, a city that never finishes being built."
+            },
+            {
+              "title": "Interstellar",
+              "body": "Hard science-fiction atmosphere, cosmic scale and the language of the camera."
+            },
+            {
+              "title": "2001: A Space Odyssey",
+              "body": "Long takes, deep black space, real physics and enormous contrasts of scale."
+            },
+            {
+              "title": "Shameless",
+              "body": "Entertainment, and also a window on how people actually talk and live day to day."
+            }
+          ]
+        },
+        {
+          "id": "drawn-to",
+          "title": "What I am drawn to",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Worlds outside the everyday, breaking limits, strong story experiences, superhero stories included."
+            },
+            {
+              "title": "Science fiction that asks about identity, freedom, loneliness and existence."
+            },
+            {
+              "title": "Cinematography: natural perspective, real scale, light, texture, a clear subject."
+            }
+          ]
+        },
+        {
+          "id": "shelf-note",
+          "title": "Film shelf",
+          "kind": "prose",
+          "items": [
+            {
+              "title": "No rankings",
+              "body": "Only titles I actually like go on this page. No ratings, no rankings, no favourites list until it is a real one."
+            }
+          ]
+        }
+      ],
+      "group": "frames"
+    },
+    {
+      "slug": "games",
+      "world": "night",
+      "title": "Games",
+      "kicker": "Night · Frames",
+      "reel": "Games as art, engineering, narrative and interaction. Good rules create possibilities.",
+      "intro": "Games sit where art, engineering, narrative and interaction meet. Not just a way to pass time: some worlds make you want to stop playing and start living there.",
+      "sections": [
+        {
+          "id": "worlds",
+          "title": "Worlds",
+          "kind": "cards",
+          "items": [
+            {
+              "title": "Cyberpunk 2077",
+              "body": "Rain nights, a future city, neon, glass windows, worldbuilding and immersion: the feeling of wanting to enter another reality."
+            },
+            {
+              "title": "Split Fiction",
+              "body": "Original mechanics, anti-gravity, co-operative play, starfield visuals and design imagination."
+            },
+            {
+              "title": "VALORANT",
+              "body": "Interest in competitive tactical shooters."
+            },
+            {
+              "title": "Big open worlds",
+              "body": "High-quality games with a free pace: exploration, story and environmental detail."
+            }
+          ]
+        },
+        {
+          "id": "rules",
+          "title": "Good rules create possibilities",
+          "kind": "prose",
+          "items": [
+            {
+              "title": "A design lesson",
+              "body": "Imagination is not only in the visual effects; it is in how players take part in and change the world. A good rule creates possibilities that did not exist before. The rift on this site's home page is a small rule of that kind, kept from getting in the way of reading."
+            }
+          ]
+        }
+      ],
+      "group": "frames"
+    },
+    {
+      "slug": "reading",
+      "world": "night",
+      "title": "Reading",
+      "kicker": "Night · Frames",
+      "reel": "Five shelves: economics, intelligence, science, fiction, philosophy. And books in their original language.",
+      "intro": "Reading economics, technology, deep learning and AI research, cross-disciplinary science and books with ideas in them. And the particular pleasure of finally understanding a paper or a piece of frontier knowledge.",
+      "sections": [
+        {
+          "id": "shelves",
+          "title": "Five shelves",
+          "kind": "shelf",
+          "items": [
+            {
+              "title": "Economics",
+              "body": "Mechanisms, markets, incentives."
+            },
+            {
+              "title": "Intelligence",
+              "body": "Deep learning, AI research, minds and machines."
+            },
+            {
+              "title": "Science",
+              "body": "Cross-disciplinary science and the frontier."
+            },
+            {
+              "title": "Fiction",
+              "body": "Worlds to step into, sometimes in the original language."
+            },
+            {
+              "title": "Philosophy",
+              "body": "Understanding, consciousness, how to live."
+            }
+          ]
+        },
+        {
+          "id": "original",
+          "title": "In the original",
+          "kind": "cards",
+          "items": [
+            {
+              "title": "Harry Potter, in English",
+              "body": "The original books and their world: entering another narrative and another language at the same time."
+            },
+            {
+              "title": "Papers, on the third read",
+              "body": "The feeling of understanding a paper or a piece of frontier knowledge."
+            }
+          ]
+        },
+        {
+          "id": "note",
+          "title": "About this shelf",
+          "kind": "prose",
+          "items": [
+            {
+              "title": "Confirmed titles only",
+              "body": "Specific books appear here only when they are ones I have actually read or love. No invented reading lists or progress bars."
+            }
+          ]
+        }
+      ],
+      "group": "frames"
+    },
+    {
+      "slug": "music",
+      "world": "night",
+      "title": "Music",
+      "kicker": "Night · Frames",
+      "reel": "Mostly English-language music, international film and video. Moods over charts.",
+      "intro": "I prefer English-language music and international film and video. This page stays honest: no guessed tracks, artists or genre rankings. The list fills in with songs I actually come back to.",
+      "sections": [
+        {
+          "id": "listening",
+          "title": "Listening",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Mostly English-language music."
+            },
+            {
+              "title": "International film, video and sound."
+            },
+            {
+              "title": "Relaxing has its own value; not everything needs to be productive."
+            }
+          ]
+        },
+        {
+          "id": "tracklist",
+          "title": "Tracklist",
+          "kind": "prose",
+          "items": [
+            {
+              "title": "Side A, to be written",
+              "body": "This tracklist is empty on purpose. It will fill with songs I actually return to, added by me, not guessed."
+            }
+          ]
+        }
+      ],
+      "group": "frames"
+    },
+    {
+      "slug": "intelligence",
+      "world": "night",
+      "title": "Intelligence",
+      "kicker": "Night · Mind & meaning",
+      "reel": "AI, AGI and the nature of understanding: is the machine understanding, or predicting very well?",
+      "intro": "A long-term core interest, well beyond using AI products: foundation models, reasoning, generalisation, the definition of general intelligence, and the oldest question in a new form. Is the machine understanding, or making very sophisticated statistical predictions? These are questions and candidate criteria, not claims that AGI exists or that anything here is proven.",
+      "sections": [
+        {
+          "id": "follow",
+          "title": "What I follow",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Foundation models, architectures, deep learning, reasoning, training and generalisation."
+            },
+            {
+              "title": "What Transformers can and cannot do, and whether other architectures are needed."
+            },
+            {
+              "title": "Agents, tool use, multi-step workflows, code generation, computer use."
+            },
+            {
+              "title": "Open models, APIs, developer tools, MCP, command lines, deployment."
+            },
+            {
+              "title": "Model releases and benchmarks, while separating demos, independent verification and real-task value."
+            },
+            {
+              "title": "Whether progress plateaus, and the roles of scale and algorithmic breakthroughs."
+            }
+          ]
+        },
+        {
+          "id": "understanding",
+          "title": "Understanding or statistics?",
+          "kind": "cards",
+          "items": [
+            {
+              "title": "When prediction outruns explanation",
+              "body": "A system can forecast the right answer without a cause a human can follow. If machines get there first, does scientific knowledge still mean understanding?",
+              "maturity": "growing"
+            },
+            {
+              "title": "A benchmark is a measurement, not a definition",
+              "body": "Scores say what a system did on a fixed set of tasks. General intelligence would also need transfer, persistent memory and the ability to set its own next question."
+            },
+            {
+              "title": "Black boxes",
+              "body": "The gap between predictive power and explanation; interpretability and verifiability."
+            }
+          ]
+        },
+        {
+          "id": "agi",
+          "title": "What would count as AGI?",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Transfer across tasks it was never trained for."
+            },
+            {
+              "title": "Long-term memory and continual learning."
+            },
+            {
+              "title": "Proposing an original scientific question from a short goal, designing the method, checking the result."
+            },
+            {
+              "title": "Recursive self-improvement: necessary, or one possible route?"
+            },
+            {
+              "title": "Evaluation beyond benchmarks."
+            }
+          ]
+        },
+        {
+          "id": "minds",
+          "title": "Minds and machines",
+          "kind": "cards",
+          "items": [
+            {
+              "title": "Brains and networks",
+              "body": "Which similarities between artificial networks and the brain explain something, and which are only metaphors?"
+            },
+            {
+              "title": "Consciousness",
+              "body": "Consciousness, subjective experience, the feeling of existing; what intelligence and understanding are."
+            }
+          ]
+        },
+        {
+          "id": "questions",
+          "title": "Open questions",
+          "kind": "list",
+          "items": [
+            {
+              "title": "What would count as genuine machine understanding?"
+            },
+            {
+              "title": "Is recursive self-improvement necessary for AGI, or simply one possible route?"
+            },
+            {
+              "title": "Can a machine discover something that humans do not yet know how to explain?"
+            },
+            {
+              "title": "Does general intelligence require a body, a persistent memory, or an entirely new architecture?"
+            },
+            {
+              "title": "How can intelligence be evaluated beyond benchmarks?"
+            }
+          ]
+        }
+      ],
+      "group": "mind"
+    },
+    {
+      "slug": "freedom",
+      "world": "night",
+      "title": "Life & freedom",
+      "kicker": "Night · Mind & meaning",
+      "reel": "Freedom is the goal, resources are the means. Rest, rhythm, and how to measure a life.",
+      "intro": "Wealth matters because it widens choice: how to spend time, where to explore, what to work on. Long-term compounding matters, and so does the present; a long-term goal is no reason to postpone living indefinitely.",
+      "sections": [
+        {
+          "id": "freedom",
+          "title": "Freedom is the goal",
+          "kind": "prose",
+          "items": [
+            {
+              "title": "Choice, not counting",
+              "body": "Financial freedom means more choice over time, places and work, not an endlessly growing number."
+            },
+            {
+              "title": "Even without having to work",
+              "body": "I would still research AI, read, travel, make friends, play games and build things with no direct commercial value."
+            },
+            {
+              "title": "Meaningful work, a life lived",
+              "body": "Doing work that is genuinely valuable rather than earning recognition by title; autonomy, rich experience and balance as part of the ideal."
+            }
+          ]
+        },
+        {
+          "id": "measure",
+          "title": "How to measure a life",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Not only quantifiable results: experience, relationships, creation, choice and memory count too."
+            },
+            {
+              "title": "The ideal is not doing nothing; it is being able to choose what deserves the effort."
+            },
+            {
+              "title": "Why do films, landscapes, travel and remembered moments make life feel more present?"
+            },
+            {
+              "title": "Technological progress and happiness or freedom do not move in a straight line."
+            }
+          ]
+        },
+        {
+          "id": "rhythm",
+          "title": "Rest and rhythm",
+          "kind": "list",
+          "items": [
+            {
+              "title": "High-quality rest and deep exploration take turns."
+            },
+            {
+              "title": "After enough pure entertainment, the urge to create, learn or research comes back on its own."
+            },
+            {
+              "title": "Life needs dimensions beyond work: films, books, friends, sport, nature, games, making things."
+            }
+          ]
+        },
+        {
+          "id": "systems",
+          "title": "One world, many systems",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Global supply chains, international business, technological competition, industrial capacity, trade and institutions."
+            },
+            {
+              "title": "Several scenarios for the future of the world order, weighed across economics, technology, industry and institutions rather than as a binary."
+            },
+            {
+              "title": "How technology diffusing or concentrating reshapes social organisation and resource distribution."
+            },
+            {
+              "title": "Open knowledge networks and global mobility as opportunities."
+            },
+            {
+              "title": "No political labels or personal positions here."
+            }
+          ]
+        },
+        {
+          "id": "lines",
+          "title": "Lines I keep coming back to",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Freedom is the ability to choose what deserves your time."
+            },
+            {
+              "title": "I want to do meaningful work without forgetting to live."
+            },
+            {
+              "title": "I would rather collect experiences than simply collect milestones."
+            },
+            {
+              "title": "The point of efficiency is to make room for a life worth living."
+            },
+            {
+              "title": "Ambition and a well-lived life should not have to be opposites."
+            }
+          ]
+        }
+      ],
+      "group": "mind"
+    },
+    {
+      "slug": "garden",
+      "world": "night",
+      "title": "Garden",
+      "kicker": "Night · Mind & meaning",
+      "reel": "Essay seeds, open questions and short thoughts, each marked by how ripe it is.",
+      "intro": "A collection of evolving ideas. Some are questions, some are hypotheses, and some may change entirely. Seed: no settled view yet. Growing: collecting evidence, counter-examples and extensions. Evergreen: fairly mature, still open to revision. Early ideas are not dressed up as conclusions.",
+      "sections": [
+        {
+          "id": "seeds",
+          "title": "Essay seeds",
+          "kind": "seeds",
+          "items": [
+            {
+              "title": "When Prediction Outruns Explanation",
+              "body": "If AI can predict correctly but cannot give a cause humans can follow, how does the definition of scientific knowledge change?",
+              "maturity": "growing"
+            },
+            {
+              "title": "Is Intelligence the Same as Understanding?",
+              "body": "Are behaving intelligently, having a world model and truly understanding the same thing?",
+              "maturity": "seed"
+            },
+            {
+              "title": "Beyond the Transformer",
+              "body": "Beyond scale, do long-term memory, continual learning and dynamic reasoning need different architectures?",
+              "maturity": "seed"
+            },
+            {
+              "title": "What Would Actually Count as AGI?",
+              "body": "How to tell general capability apart from benchmark scores, autonomous discovery and sustained self-improvement?",
+              "maturity": "seed"
+            },
+            {
+              "title": "AI and Biological Intelligence",
+              "body": "Which similarities between networks and brains explain something, and which are just metaphors?",
+              "maturity": "seed"
+            },
+            {
+              "title": "The Limits of AI for Science",
+              "body": "How is a formal proof different from a repeatable experiment, and how do physical feedback limits shape AI?",
+              "maturity": "seed"
+            },
+            {
+              "title": "From Tokens to Atoms",
+              "body": "How does digital intelligence become real productivity through robots, energy and manufacturing?",
+              "maturity": "seed"
+            },
+            {
+              "title": "The Economics of Abundant Intelligence",
+              "body": "If some cognitive work gets cheaper at the margin, which resources become scarcer?",
+              "maturity": "seed"
+            },
+            {
+              "title": "The Future of Work Is Not One Variable",
+              "body": "Automating a task is not ending a job; trust, responsibility and real context change the logic of substitution.",
+              "maturity": "seed"
+            },
+            {
+              "title": "AI Leverage, Human Moat",
+              "body": "How to use AI's capabilities while growing the human advantages that are real-world and hard to copy?",
+              "maturity": "growing"
+            },
+            {
+              "title": "The Value of Being a Generalist",
+              "body": "When technology moves fast, does cross-disciplinary ability give more room to choose?",
+              "maturity": "seed"
+            },
+            {
+              "title": "Incentives Explain More Than Intentions",
+              "body": "Why does real business behaviour so often differ from what its designers intended?",
+              "maturity": "growing"
+            },
+            {
+              "title": "Timing Is a Business Variable",
+              "body": "Why can the same start-up idea end differently under different technology and demand conditions?",
+              "maturity": "seed"
+            },
+            {
+              "title": "The Price of Convenience",
+              "body": "How do time cost, transaction cost and lost experience change what people choose?",
+              "maturity": "seed"
+            },
+            {
+              "title": "When Models Fail",
+              "body": "Why are markets and complex social systems hard to predict reliably from short-term patterns?",
+              "maturity": "seed"
+            },
+            {
+              "title": "Economics Beyond Money",
+              "body": "How can economics explain attention, time, happiness and real choices?",
+              "maturity": "seed"
+            },
+            {
+              "title": "Freedom as Optionality",
+              "body": "Wealth as a tool for widening future choice, not the end point of a life.",
+              "maturity": "growing"
+            },
+            {
+              "title": "The First Principles of a Good Life",
+              "body": "How to balance long-term accumulation, the body, relationships, meaning and the present?",
+              "maturity": "seed"
+            },
+            {
+              "title": "More Than a Career",
+              "body": "If a job no longer defines a person's whole value, what else can a life be made of?",
+              "maturity": "seed"
+            },
+            {
+              "title": "The Experience Dividend",
+              "body": "How does the value of an experience keep paying out in memory, perspective and future choices?",
+              "maturity": "seed"
+            },
+            {
+              "title": "Beyond the Algorithmic Feed",
+              "body": "A dense feed is not learning; how to avoid mistaking consuming information for producing knowledge?",
+              "maturity": "seed"
+            },
+            {
+              "title": "The Power of Fictional Worlds",
+              "body": "Why do some film and game worlds make you want to live there, not just visit?",
+              "maturity": "seed"
+            },
+            {
+              "title": "Creativity Is Changing the Rules",
+              "body": "Good interaction ideas sometimes come from changing the rules of a world, not adding complexity inside old ones.",
+              "maturity": "seed"
+            },
+            {
+              "title": "Language as a Portal",
+              "body": "How does another language open new culture, stories and knowledge?",
+              "maturity": "seed"
+            },
+            {
+              "title": "Technology and Human Freedom",
+              "body": "Technology lowers some costs but introduces new dependencies; does freedom really grow?",
+              "maturity": "seed"
+            },
+            {
+              "title": "One World, Many Systems",
+              "body": "Must the global structure of economics, technology and institutions follow one logic of centralising or spreading out?",
+              "maturity": "seed"
+            }
+          ]
+        },
+        {
+          "id": "short",
+          "title": "Short thoughts",
+          "kind": "list",
+          "items": [
+            {
+              "title": "A model can be useful without being a complete explanation."
+            },
+            {
+              "title": "Better answers begin with better questions."
+            },
+            {
+              "title": "A benchmark is a measurement, not a definition of intelligence."
+            },
+            {
+              "title": "A tool that saves time should make life larger, not merely make work faster."
+            },
+            {
+              "title": "The most interesting part of a market is often the mechanism behind the price."
+            },
+            {
+              "title": "Some ideas fail because they are wrong. Others fail because the world is not ready."
+            },
+            {
+              "title": "Not every valuable project needs a business model."
+            },
+            {
+              "title": "A good fictional world expands the space of imaginable lives."
+            }
+          ]
+        },
+        {
+          "id": "rabbit-holes",
+          "title": "Rabbit holes",
+          "kind": "list",
+          "items": [
+            {
+              "title": "Can a machine discover something that humans do not yet know how to explain?"
+            },
+            {
+              "title": "When does a technological advantage become an economic moat?"
+            },
+            {
+              "title": "Does general intelligence require a body, a persistent memory, or an entirely new architecture?"
+            },
+            {
+              "title": "If intelligence becomes cheaper, what becomes more valuable?"
+            }
+          ]
+        }
+      ],
+      "group": "mind"
+    }
+  ],
+  "thoughts": [
+    {
+      "id": "t01",
+      "text": "A model can be useful without being a complete explanation."
+    },
+    {
+      "id": "t02",
+      "text": "Better answers begin with better questions."
+    },
+    {
+      "id": "t03",
+      "text": "A benchmark is a measurement, not a definition of intelligence."
+    },
+    {
+      "id": "t04",
+      "text": "A tool that saves time should make life larger, not merely make work faster."
+    },
+    {
+      "id": "t05",
+      "text": "The most interesting part of a market is often the mechanism behind the price."
+    },
+    {
+      "id": "t06",
+      "text": "Some ideas fail because they are wrong. Others fail because the world is not ready."
+    },
+    {
+      "id": "t07",
+      "text": "Not every valuable project needs a business model."
+    },
+    {
+      "id": "t08",
+      "text": "A good fictional world expands the space of imaginable lives."
+    },
+    {
+      "id": "t09",
+      "text": "I am interested in what technology lets us become, not just what it lets us do."
+    },
+    {
+      "id": "t10",
+      "text": "A feed is temporary. A garden can grow."
+    },
+    {
+      "id": "t11",
+      "text": "Curiosity is a better compass than a fixed label."
+    },
+    {
+      "id": "t12",
+      "text": "Freedom is the ability to choose what deserves your time."
+    },
+    {
+      "id": "t13",
+      "text": "This is not a finished thought."
+    },
+    {
+      "id": "t14",
+      "text": "There is always another way to look at it."
+    },
+    {
+      "id": "t15",
+      "text": "A little less scrolling, a little more exploring."
+    }
+  ],
+  "now": {
+    "title": "Currently curious about",
+    "items": [
+      "What would count as genuine machine understanding?",
+      "How digital intelligence becomes real-world productivity.",
+      "Why some good ideas fail before their time.",
+      "Tokyo, the latest departure."
+    ]
+  },
+  "footer": "Stay curious. Make things. Live a little. A public persona: no trackers, no accounts."
+}
