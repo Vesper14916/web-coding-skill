@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 for (const state of ["paper", "night"] as const) {
   test(`axe: no serious or critical violations (${state} side)`, async ({ page }) => {
     await page.goto(process.env.E2E_WEBGL === "0" ? "/?nowebgl" : "/");
-    await page.waitForTimeout(500);
+    await page.locator('.rift[data-intro="done"]').waitFor({ timeout: 15_000 });
     if (state === "night") {
       await page.locator(".rift__toggle").click();
       await page.waitForTimeout(1200);

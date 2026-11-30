@@ -69,13 +69,15 @@ html.is-dragging * {
   position: relative;
 }
 
-/* Faint grid only: keep the paper calm. */
+/* Faint grid, and the paper itself: fibres and soft mottling, perfectly still. The night
+   side moves; the paper does not. */
 .rift__layer--paper::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--paper);
-  opacity: 0.72;
+  background-color: rgba(243, 238, 228, 0.72);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24 0 0 0 0 0.18 0 0 0 0 0.11 0 0 0 0.11 0'/%3E%3C/filter%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.33 0 0 0 0 0.2 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
   pointer-events: none;
 }
 
@@ -98,6 +100,56 @@ html.is-dragging * {
   z-index: 1;
   will-change: clip-path;
   clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%);
+}
+
+/* The night scene: a fixed canvas inside the night layer, so the layer's clip-path cuts it
+   along the seam together with the text. */
+.rift__scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  pointer-events: none;
+}
+
+.rift__scene[hidden] {
+  display: none;
+}
+
+.rift__layer--night > .spread {
+  position: relative;
+  z-index: 1;
+}
+
+/* Ink feathering (see RiftExperience): text and cards fade out toward the seam on both
+   faces, while the paper and the city stay cut sharply by the clip-path. */
+.rift {
+  --ink: 100000px;
+  --ink-gap: 14px;
+  --ink-fade: 72px;
+}
+
+/* The hero's letters are wider than the fade: it gets a wider feather of its own. */
+.hero {
+  --ink-gap: 26px;
+  --ink-fade: clamp(90px, 11vw, 150px);
+}
+
+.rift--vertical .rift__layer--paper > .spread > * {
+  mask-image: linear-gradient(90deg, #000 calc(var(--ink) - var(--ink-fade)), transparent calc(var(--ink) - var(--ink-gap)));
+}
+
+.rift--vertical .rift__layer--night > .spread > * {
+  mask-image: linear-gradient(90deg, transparent calc(var(--ink) + var(--ink-gap)), #000 calc(var(--ink) + var(--ink-fade)));
+}
+
+.rift--horizontal .rift__layer--paper > .spread {
+  mask-image: linear-gradient(180deg, #000 calc(var(--ink) - var(--ink-fade)), transparent calc(var(--ink) - var(--ink-gap)));
+}
+
+.rift--horizontal .rift__layer--night > .spread {
+  mask-image: linear-gradient(180deg, transparent calc(var(--ink) + var(--ink-gap)), #000 calc(var(--ink) + var(--ink-fade)));
 }
 
 .rift__canvas {
@@ -149,6 +201,15 @@ html.is-dragging * {
 .duo__face--night {
   font-family: var(--font-grotesk), system-ui, sans-serif;
   color: var(--night-ink);
+}
+
+/* Text outside the cards sits on the city: a soft dark halo keeps it readable. */
+.spread--night .masthead,
+.spread--night .section__head,
+.spread--night .hero__sub,
+.spread--night .thought__inner,
+.spread--night .footer {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 18px rgba(2, 3, 8, 0.95);
 }
 
 .duo__face--night .kicker {
@@ -608,8 +669,24 @@ html.is-dragging * {
   bottom: calc(100% + 10px);
 }
 
-.rift--hinted .rift__hint {
+.rift--hinted .rift__hint,
+.rift--intro .rift__hint {
   opacity: 0;
+}
+
+/* After the opening, until the visitor touches the rift, the handle breathes. */
+.rift:not(.rift--intro):not(.rift--hinted) .rift__handle {
+  animation: rift-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes rift-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px rgba(57, 230, 255, 0.25), 0 0 24px rgba(57, 230, 255, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(57, 230, 255, 0.12), 0 0 44px rgba(255, 63, 176, 0.55);
+  }
 }
 
 .rift__toggle {

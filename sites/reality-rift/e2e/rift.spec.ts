@@ -12,20 +12,38 @@ async function open(page: Page, url = "/") {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
   const res = await page.goto(withMode(url));
-  await page.waitForTimeout(600);
+  // Let the opening finish (about 4 s) so every test starts from the resting rift.
+  if (res?.ok()) await page.locator('.rift[data-intro="done"]').waitFor({ timeout: 15_000 });
   return { res, errors };
 }
 
 const nightShare = (page: Page) => page.locator(".rift__handle").getAttribute("aria-valuenow").then(Number);
 
-test("AC-01 paper desk with the rift waiting at the edge, no errors", async ({ page }) => {
-  const { errors } = await open(page);
+test("AC-01 the opening sweeps the rift across, then rests with both worlds on screen", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(withMode("/"));
   await expect(page.locator(".spread--paper .duo__face--paper h1")).toContainText("The world is too interesting");
+  // During the opening the night side takes most of the screen for a moment …
+  await expect.poll(() => nightShare(page), { timeout: 8_000, intervals: [100] }).toBeGreaterThan(70);
+  // … then the rift draws back and rests at about two thirds, paper first.
+  await page.locator('.rift[data-intro="done"]').waitFor({ timeout: 15_000 });
+  const rest = await nightShare(page);
+  expect(rest).toBeGreaterThan(25);
+  expect(rest).toBeLessThan(45);
   await expect(page.locator(".rift__handle")).toBeVisible();
   // The WebGL path is active locally (see the dedicated WebGL test for CI).
   if (WEBGL) await expect(page.locator(".rift--css")).toHaveCount(0);
-  expect(await nightShare(page)).toBeLessThan(10);
   expect(errors).toEqual([]);
+});
+
+test("AC-01 any input during the opening hands the rift to the visitor", async ({ page }) => {
+  await page.goto(withMode("/"));
+  const handle = page.locator(".rift__handle");
+  await handle.focus();
+  await page.keyboard.press("End");
+  await expect(page.locator('.rift[data-intro="done"]')).toHaveCount(1);
+  await expect.poll(() => nightShare(page)).toBeLessThan(10);
 });
 
 test("AC-02 dragging the rift reveals the night face at the same place", async ({ page, isMobile }) => {
@@ -76,7 +94,12 @@ test("AC-04 text on the night side can be selected", async ({ page }) => {
 test("AC-06 reduced motion: no animation, the rift still moves", async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
-  const { errors } = await open(page);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(withMode("/"));
+  // No opening: the rift starts at rest straight away.
+  await expect(page.locator('.rift[data-intro="done"]')).toHaveCount(1, { timeout: 2_000 });
+  expect(await nightShare(page)).toBeLessThan(45);
   await page.locator(".rift__toggle").click();
   await expect.poll(() => nightShare(page)).toBeGreaterThan(80); // no easing; poll only for the next frame
   expect(errors).toEqual([]);
@@ -169,8 +192,11 @@ test("WebGL path starts, renders and adapts its quality", async ({ page, isMobil
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/");
   await expect(page.locator(".rift--css")).toHaveCount(0, { timeout: 30_000 });
-  // The canvas has a drawing buffer, so the renderer initialised.
+  // Both canvases have a drawing buffer, so both renderers initialised.
   const size = await page.locator(".rift__canvas").evaluate((c: HTMLCanvasElement) => c.width * c.height);
   expect(size).toBeGreaterThan(0);
+  const scene = page.locator(".rift__scene");
+  await expect(scene).not.toHaveAttribute("hidden", "");
+  expect(await scene.evaluate((c: HTMLCanvasElement) => c.width * c.height)).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
