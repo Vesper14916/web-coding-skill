@@ -75,18 +75,28 @@ Done and pushed:
 - `data/content-v2.json`: all 15 pages written from the owner's content library (Drive:
   "personal website plan md(claude look at here).md"), plus `data/photos.json` (empty).
 
-In progress when the session ended (two Haiku subagents, files may or may not be
-committed; check `git log` and `git status`):
+Also done and pushed (by two Haiku subagents, reviewed by building, screenshots and checks):
 - Detail pages:
   - `server/dal/content-v2.ts`
   - `app/desk/[slug]/page.tsx`, `app/night/[slug]/page.tsx`, `app/about/page.tsx`
-  - `ui/page/PageView.tsx`, `ui/page/page.css`
+  - `ui/page/PageView.tsx` with all nine section kinds, and `ui/page/page.css` (`pg-` prefixed)
+- The travel page already looks right: the departures board with TOKYO first, field notes on
+  a route with stamps and boarding passes, language, travel principles, empty photo frames.
 - Validation and tests:
-  - `scripts/validate-data.ts` (v2 and photo checks)
-  - `core/fixtures/v2.ts`
-  - `tests/contract-v2.test.ts`, `tests/photos.test.ts`
+  - `scripts/validate-data.ts` checks v2 and the photo list, including missing files and GPS
+    metadata.
+  - `core/fixtures/v2.ts`: 16 invalid fixtures.
+  - `tests/contract-v2.test.ts`, `tests/photos.test.ts`.
+  - `npm run check` passes (68 tests, 22 static pages) and `wc-check` passes.
 
-Review whatever they left before building on it. They were told not to touch git.
+Known issues found at the end:
+- **Unknown slugs return status 200.** `/night/nope` shows the not-found UI but answers 200,
+  not 404; this is probably the cacheComponents partial-prerender shell. Check
+  `node_modules/next/dist/docs` for `notFound()` with Cache Components, and add an e2e test.
+- **No screenshot review yet** of the desk pages, About or the phone layouts (one quick look
+  only). The board tiles may need a smaller font at 375 px.
+- **The home page (`/`) is still v1**, and no link from it reaches the new pages yet. Step 2
+  below.
 
 ## Next steps, in order
 
