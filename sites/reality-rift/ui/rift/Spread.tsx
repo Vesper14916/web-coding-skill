@@ -255,9 +255,13 @@ function Board({ rows, face }: { rows: NonNullable<SiteContent["sections"][numbe
               night={
                 <>
                   <span className="board__dest" aria-hidden="true">
-                    {Array.from(r.night).map((ch, j) => (
-                      <span key={j} className={ch === " " ? "flap flap--gap" : "flap"}>
-                        {ch}
+                    {r.night.split(" ").map((word, w) => (
+                      <span key={w} className="flap-word">
+                        {Array.from(word).map((ch, j) => (
+                          <span key={j} className="flap">
+                            {ch}
+                          </span>
+                        ))}
                       </span>
                     ))}
                   </span>

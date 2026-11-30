@@ -1086,7 +1086,13 @@ html.is-dragging * {
 .board__dest {
   display: flex;
   flex-wrap: wrap;
+  gap: 4px 0.55em;
+}
+
+.flap-word {
+  display: inline-flex;
   gap: 2px;
+  white-space: nowrap;
 }
 
 .flap {
@@ -1102,12 +1108,6 @@ html.is-dragging * {
   background: linear-gradient(180deg, #1b1d25 0 49%, #000 49% 51%, #15171e 51% 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transform-origin: 50% 50%;
-}
-
-.flap--gap {
-  background: transparent;
-  box-shadow: none;
-  width: 0.5em;
 }
 
 .board__status {
@@ -1136,7 +1136,7 @@ html.is-dragging * {
 
 /* The flaps turn over as each row scrolls into view, where the browser supports it. */
 @supports (animation-timeline: view()) {
-  .spread--night .flap:not(.flap--gap) {
+  .spread--night .flap {
     animation: flap-in linear both;
     animation-timeline: view();
     animation-range: entry 10% entry 90%;
