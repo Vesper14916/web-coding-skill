@@ -86,4 +86,22 @@ export const invalid: Record<string, unknown> = {
   unknownSection: make((s) => {
     (s.sections[0] as { id: string }).id = "gallery";
   }),
+  ticketWithoutTicket: make((s) => {
+    (s.folds[0].night as { kind: string }).kind = "ticket";
+  }),
+  ticketOnWrongKind: make((s) => {
+    (s.folds[0].night as { ticket?: object }).ticket = { from: "a", to: "b", gate: "1", seat: "2" };
+  }),
+  tracklistWithoutTracks: make((s) => {
+    (s.folds[0].night as { kind: string }).kind = "tracklist";
+  }),
+  tooLongBoardRow: make((s) => {
+    (s.sections[0] as { board?: object[] }).board = [{ paper: "p", night: "x".repeat(29), status: "s" }];
+  }),
+  tooManyTags: make((s) => {
+    (s.hero as { tags?: object[] }).tags = Array.from({ length: 13 }, () => ({ paper: "p", night: "n" }));
+  }),
+  tooLongStamp: make((s) => {
+    (s.folds[0].paper as { stamp?: string }).stamp = "x".repeat(29);
+  }),
 };

@@ -127,10 +127,13 @@ Dated log, newest last. Superseded entries stay; mark them `(superseded YYYY-MM-
 | 2026-11-29 | `.nvmrc` is `22` (not `lts/*`) to match `@types/node` 22, which Vitest 5 requires. | active |
 | 2026-11-29 | No PRs: the session can push only to its own branch of the skill repository, so each phase is a series of commits titled `P<n>: …`; the reviewer reads the diff of the phase's commit range. | active |
 
+- 2026-11-30 (feature mode, owner request "旅行这部分必须涵盖而且是最重要的之一…健身与生活音乐都要涵盖，全面一点"): added sections travel (first after the hero, with a departures board, boarding passes and passport stamps), life (movement, rest, more than a career) and sound (music as moods, long form, the feed); hero bio and interest tags; more models, builds, culture and open questions from the content library (33 folds, 16 thoughts). Contract 1.0.0 → 1.1.0, additive only (new section ids and night kinds `ticket`/`tracklist`, optional `stamp`, `ticket`, `board`, `paperBio`, `nightBio`, `tags`), with 6 new invalid fixtures. SPEC gains AC-13 with its e2e test. Privacy: travel copy describes experiences and ideals only, no real places, dates or itineraries; music lists moods, never invented favourite songs; fitness carries no metrics or schedules. Three screenshot review rounds (route pins leaking through the night layer, vinyl too faint, orphan cards spanning) and an axe failure (ticket markup, blinking status contrast) fixed before commit.
+
 ## Pitfalls checked
 
 - P0, P1b 2026-11-29: not run at the time (dogfood D-23); the reviewer, CI and the e2e suite covered the same ground (see Gate progress).
 - P4 2026-11-29 (run late, honestly): WC-SEC-032 and WC-CI-023 (`npm audit`: 0 vulnerabilities), WC-REM-001 (pushed), WC-SEC-030 (headers on every route, no API routes), WC-CI-029 (no grep gates; wc-check is tested), WC-DEP-004 (no platform limits in use), WC-DEP-006 and WC-FE-046 (noindex on every route), WC-DEP-009 (no env vars), WC-DOC-001 (README rewritten), WCM-E2E-002/004/006 (preinstalled browser path, headless, built app), WC-REM-003 (one session branch), WC-REM-009 (no parallel sessions). 43 lower-priority entries omitted by the budget.
+- P1b feature 2026-11-30 (travel, life, sound): WC-FE-031 (content rendered as text, never markup), WC-DOC-001 (SPEC AC-13 added with the change), WC-CI-006 and WC-CI-007 (AC-13 asserts counts and alignment, not presence only), WC-FE-017 (focus styles untouched), WC-FE-026 (no per-render values), WC-SEC-030 and WC-DEP-006 (headers and noindex unchanged, AC-10 green), WC-REM-001 (pushed). 75 entries omitted by the budget.
 
 ## Open questions
 

@@ -1,14 +1,101 @@
 {
-  "contractVersion": "1.0.0",
+  "contractVersion": "1.1.0",
   "hero": {
     "paperKicker": "Questions, creations and observations",
     "paperTitle": "The world is too interesting to live only one life.",
     "paperSubtitle": "Notes on intelligence, markets, technology, and the art of living a curious life.",
     "nightKicker": "Signal received from the other side of the page",
     "nightTitle": "So I keep a second one running in the background.",
-    "nightSubtitle": "Rain on the glass. A city that never finishes rendering. Every idea here has a night shift."
+    "nightSubtitle": "Rain on the glass. A city that never finishes rendering. Every idea here has a night shift.",
+    "paperBio": "Curious about intelligence, markets, and the world beyond the screen. I like turning questions into experiments, ideas into things, and experiences into memories.",
+    "nightBio": "By day, questions and experiments. By night, the same questions with the rain turned up, a ticket in one pocket and headphones in the other.",
+    "tags": [
+      {
+        "paper": "AI & intelligence",
+        "night": "Ghosts in the machine"
+      },
+      {
+        "paper": "Economics & markets",
+        "night": "Follow the money"
+      },
+      {
+        "paper": "Science & technology",
+        "night": "Lab lights at 3 A.M."
+      },
+      {
+        "paper": "Travel",
+        "night": "Departures"
+      },
+      {
+        "paper": "Photography",
+        "night": "Long exposure"
+      },
+      {
+        "paper": "Cinema",
+        "night": "Reel two"
+      },
+      {
+        "paper": "Games",
+        "night": "Press start"
+      },
+      {
+        "paper": "Books",
+        "night": "After closing"
+      },
+      {
+        "paper": "Music",
+        "night": "Side A"
+      },
+      {
+        "paper": "Movement",
+        "night": "Heart rate up"
+      },
+      {
+        "paper": "Curiosity",
+        "night": "Flashlight on"
+      }
+    ]
   },
   "sections": [
+    {
+      "id": "travel",
+      "paperTitle": "Elsewhere",
+      "nightTitle": "Departures",
+      "paperLede": "Travel as a way of living other lives for a while: presence over checklists, languages over souvenirs, and coming home with a slightly different pair of eyes.",
+      "nightLede": "Every gate leads somewhere I have not been yet. The board keeps flipping. No boarding pass carries a real name or a real date.",
+      "board": [
+        {
+          "paper": "See how another city spends its evenings",
+          "night": "ANOTHER CITY AT NIGHT",
+          "status": "BOARDING"
+        },
+        {
+          "paper": "Order dinner in a language I am still learning",
+          "night": "A SECOND LANGUAGE",
+          "status": "ON TIME"
+        },
+        {
+          "paper": "Find the economics hidden in a street market",
+          "night": "THE PRICE BEHIND THE PRICE",
+          "status": "GATE OPEN"
+        },
+        {
+          "paper": "Watch a sunset with nowhere else to be",
+          "night": "SUNSET, EXTENDED",
+          "status": "DELAYED · GOOD"
+        },
+        {
+          "paper": "Stand somewhere that makes me feel very small",
+          "night": "THE EDGE OF THE MAP",
+          "status": "BOARDING"
+        },
+        {
+          "paper": "Come home and see home differently",
+          "night": "HOME, REVISED",
+          "status": "LAST CALL"
+        }
+      ]
+    },
     {
       "id": "think",
       "paperTitle": "Think",
@@ -31,6 +118,20 @@
       "nightLede": "Mood boards for the parts of life that refuse to fit in a spreadsheet."
     },
     {
+      "id": "life",
+      "paperTitle": "Body & rhythm",
+      "nightTitle": "Off duty",
+      "paperLede": "Movement, rest and the rest of life. A good week has more dimensions than work: films, books, friends, sport, nature, games and making things.",
+      "nightLede": "The city after the shift ends. Lights in the gym, lights in the cinema, lights left on for no reason at all."
+    },
+    {
+      "id": "sound",
+      "paperTitle": "Sound & signal",
+      "nightTitle": "Soundtrack",
+      "paperLede": "Music in English and from everywhere, long-form ideas worth the hour, and a healthy suspicion of the endless feed.",
+      "nightLede": "Every scene needs a score. These are moods, not titles: the playlist is the weather."
+    },
+    {
       "id": "questions",
       "paperTitle": "Open questions",
       "nightTitle": "Unsolved cases",
@@ -39,6 +140,127 @@
     }
   ],
   "folds": [
+    {
+      "id": "another-way-of-living",
+      "section": "travel",
+      "paper": {
+        "kicker": "Field note 01 · Why travel",
+        "title": "Not more places. Other ways of living.",
+        "body": "Travel is not a count of destinations. It is a few days inside someone else's ordinary: how they eat, wait, argue, rest and celebrate. The checklist can stay at home.",
+        "stamp": "NO CHECKLIST"
+      },
+      "night": {
+        "kind": "ticket",
+        "kicker": "Boarding pass · Gate ∞",
+        "title": "One way to another way of living",
+        "body": "No luggage limit on curiosity. The return flight is optional; the return to who you were is not guaranteed.",
+        "ticket": {
+          "from": "THE FAMILIAR",
+          "to": "ANOTHER LIFE",
+          "gate": "∞",
+          "seat": "WINDOW"
+        }
+      }
+    },
+    {
+      "id": "being-there",
+      "section": "travel",
+      "paper": {
+        "kicker": "Field note 02 · Presence",
+        "title": "The point is being there",
+        "body": "The senses reset in a new place: a different light at dusk, a street that sounds unfamiliar, the small thrill of not knowing what is around the corner. Photos come later. Attention comes first.",
+        "stamp": "ARRIVED"
+      },
+      "night": {
+        "kind": "scene",
+        "kicker": "EXT. UNFAMILIAR STREET — DAWN",
+        "title": "Nobody here knows my name. The bread is still warm.",
+        "body": "A tram I cannot read the route of. A shopkeeper rolling up a shutter. For one quiet minute the whole city is mine to misunderstand.",
+        "shots": [
+          "Wide: empty street, first light on wet stone.",
+          "Close: a hand rolls up a metal shutter.",
+          "Over the shoulder: a map, folded the wrong way."
+        ]
+      }
+    },
+    {
+      "id": "language-portal",
+      "section": "travel",
+      "paper": {
+        "kicker": "Field note 03 · Language",
+        "title": "A language is a door, not a phrasebook",
+        "body": "Speaking even a little of another language changes the room. Jokes land differently, strangers become people, and stories open that no translation carries. Cross-cultural conversation is the best souvenir.",
+        "stamp": "ENTRY GRANTED"
+      },
+      "night": {
+        "kind": "metaphor",
+        "kicker": "Customs, no declaration",
+        "title": "Every word I learn is a key cut for a door I have not found yet.",
+        "body": "Some doors open with a passport. The better ones open with a clumsy 'thank you' in the right language and a smile that apologises for the accent."
+      }
+    },
+    {
+      "id": "road-economics",
+      "section": "travel",
+      "paper": {
+        "kicker": "Field note 04 · Markets on the road",
+        "title": "The economics you can only see by walking",
+        "body": "A street market explains incentives faster than a textbook: why prices move by the hour, what the tourist pays for, which convenience a city is willing to buy. Travel turns theory into something you can smell.",
+        "stamp": "FIELD RESEARCH"
+      },
+      "night": {
+        "kind": "quip",
+        "kicker": "Overheard at the market",
+        "title": "The price tag changed when I said hello.",
+        "body": "Same mango, three prices, depending on the accent. Elasticity of demand, live, with fruit flies."
+      }
+    },
+    {
+      "id": "nature-scale",
+      "section": "travel",
+      "paper": {
+        "kicker": "Field note 05 · Scale",
+        "title": "Places that make you small, in a good way",
+        "body": "Mountains, coastlines, deserts, a night sky without light pollution. Standing in front of something much larger than a life resets the size of daily worries and makes the next question bigger.",
+        "stamp": "ALTITUDE"
+      },
+      "night": {
+        "kind": "storyboard",
+        "kicker": "Storyboard · Sense of scale",
+        "title": "A small figure. An enormous horizon.",
+        "body": "The camera pulls back until the traveller is a single pixel of colour against rock, sea and sky. Hold the shot. Let the silence do the work.",
+        "shots": [
+          "Tight: boots on a ridge, wind in the frame.",
+          "Medium: a figure from behind, facing the valley.",
+          "Wide: the figure becomes a dot.",
+          "Extreme wide: only the horizon, and the stars arriving."
+        ]
+      }
+    },
+    {
+      "id": "around-the-world",
+      "section": "travel",
+      "paper": {
+        "kicker": "Field note 06 · The long ideal",
+        "title": "Around the world, slowly",
+        "body": "A long-term ideal: a journey around the world measured in conversations, meals, sunsets and changed opinions rather than stamps. The value of a trip keeps paying out later, in memory and in how the next choice gets made.",
+        "note": "An ideal, not an itinerary. No real places or dates on this page.",
+        "stamp": "OPEN RETURN"
+      },
+      "night": {
+        "kind": "ticket",
+        "kicker": "Boarding pass · Open return",
+        "title": "The experience dividend pays out for decades",
+        "body": "Ticket valid for one lap of the planet. Connections at every unfamiliar table. Seat: wherever the conversation is.",
+        "ticket": {
+          "from": "HERE",
+          "to": "EVERYWHERE",
+          "gate": "OPEN",
+          "seat": "ANY TABLE"
+        }
+      },
+      "maturity": "seed"
+    },
     {
       "id": "prediction-explanation",
       "section": "think",
@@ -54,7 +276,10 @@
         "kicker": "INT. ORACLE ROOM — NIGHT",
         "title": "The machine is right again. Nobody knows why.",
         "body": "Seven researchers stare at a screen that has never been wrong. It cannot tell them what it knows. Somebody turns off the lights, as if that might help it think.",
-        "shots": ["Slow push-in on a blinking cursor", "Reflections of seven faces in black glass"]
+        "shots": [
+          "Slow push-in on a blinking cursor",
+          "Reflections of seven faces in black glass"
+        ]
       }
     },
     {
@@ -103,7 +328,12 @@
         "kicker": "Storyboard · 4 frames",
         "title": "The day thinking became free",
         "body": "A market where answers are handed out like flyers in the rain. Nobody picks them up. The long queue forms at the stall that sells something else: someone you can trust.",
-        "shots": ["Wide: rain, neon, a thousand floating answers", "Close: one hand refusing a free answer", "Track: the queue at the trust stall", "Hold: the vendor shrugs"]
+        "shots": [
+          "Wide: rain, neon, a thousand floating answers",
+          "Close: one hand refusing a free answer",
+          "Track: the queue at the trust stall",
+          "Hold: the vendor shrugs"
+        ]
       }
     },
     {
@@ -123,6 +353,42 @@
       }
     },
     {
+      "id": "first-principles",
+      "section": "think",
+      "paper": {
+        "kicker": "Model 06 · First principles",
+        "title": "Strip the default, find the constraint",
+        "body": "Before accepting how something is usually done, ask what it is actually for, what really limits it, and which part is only habit. Useful for technology, product design and life choices alike."
+      },
+      "night": {
+        "kind": "scene",
+        "kicker": "INT. WORKSHOP — 2 A.M.",
+        "title": "Take it apart. Every screw is a question.",
+        "body": "The machine lies in pieces on the bench. Half of them were never needed. The inventor smiles for the first time tonight.",
+        "shots": [
+          "Top shot: parts laid out in neat rows.",
+          "Close: one screw that does nothing at all."
+        ]
+      },
+      "maturity": "evergreen"
+    },
+    {
+      "id": "leverage-moat",
+      "section": "think",
+      "paper": {
+        "kicker": "Model 07 · AI leverage, human moat",
+        "title": "Use the leverage, grow the moat",
+        "body": "Intelligent tools widen what one person can explore and build. At the same time, trust, responsibility, real situations and hands-on skill grow more valuable. The strategy is both, not either."
+      },
+      "night": {
+        "kind": "metaphor",
+        "kicker": "Two keys, one lock",
+        "title": "The machine carries the weight. You carry the trust.",
+        "body": "A crane can lift anything in the city. It still waits for someone it trusts to say where the load should land."
+      },
+      "maturity": "growing"
+    },
+    {
       "id": "scientific-visualisation",
       "section": "build",
       "paper": {
@@ -135,7 +401,10 @@
         "kicker": "Storyboard · Molecule at night",
         "title": "A protein turns slowly, like a city seen from orbit",
         "body": "No labels at first. Just light moving across a folded shape. Then a single word appears where the light stops.",
-        "shots": ["Orbit shot around the structure", "Rack focus to one glowing residue"]
+        "shots": [
+          "Orbit shot around the structure",
+          "Rack focus to one glowing residue"
+        ]
       }
     },
     {
@@ -151,7 +420,10 @@
         "kicker": "INT. ARCHIVE — 3 A.M.",
         "title": "Every drawer remembers who opened it last.",
         "body": "Paper slips, each stamped with where it came from. A lamp, a kettle, and a machine that is not allowed to rewrite history.",
-        "shots": ["Top shot over a desk of index cards", "Insert: a stamp that reads ORIGINAL"]
+        "shots": [
+          "Top shot over a desk of index cards",
+          "Insert: a stamp that reads ORIGINAL"
+        ]
       }
     },
     {
@@ -167,6 +439,41 @@
         "kicker": "Writers' room, overtime",
         "title": "Two authors, one cursor, zero agreement.",
         "body": "One of them has read everything ever written. The other one has taste. They argue until morning, and the draft gets better every time the human wins."
+      }
+    },
+    {
+      "id": "ai-web-creation",
+      "section": "build",
+      "paper": {
+        "kicker": "Build 04 · AI-assisted web creation",
+        "title": "From idea to live page, quickly",
+        "body": "Using AI coding, interactive prototypes and real deployment to turn an idea into a page people can use. This site is one of them: two worlds, one tear, every word still selectable text."
+      },
+      "night": {
+        "kind": "storyboard",
+        "kicker": "Storyboard · This page",
+        "title": "You are standing inside the experiment",
+        "body": "Look at the seam. That light was a sketch on a napkin last week. Now it follows your cursor.",
+        "shots": [
+          "A blank page, one line of light at the edge.",
+          "A hand drags the light across the screen.",
+          "Behind it: another world, waiting."
+        ]
+      }
+    },
+    {
+      "id": "visual-storytelling",
+      "section": "build",
+      "paper": {
+        "kicker": "Build 05 · Visual storytelling",
+        "title": "Shot lists, posters and moods",
+        "body": "Storyboards, image-generation prompts, posters, wallpapers and loops used to explore a story's atmosphere before a single line of it is written. A mood is a prototype too."
+      },
+      "night": {
+        "kind": "moodboard",
+        "kicker": "Mood board · Pre-production",
+        "title": "Neon on wet glass. A poster for a film that does not exist.",
+        "body": "Pinned to the wall: a colour palette stolen from a sunset, a typeface that feels like rain, and a frame from a dream nobody filmed."
       }
     },
     {
@@ -197,7 +504,10 @@
         "kicker": "EXT. MEGACITY — CONTINUOUS",
         "title": "The camera keeps rising and the city never ends.",
         "body": "Holograms argue with the weather. Somewhere above the clouds, a docking ring turns in silence. You realise you have stopped playing and started living here.",
-        "shots": ["Crane up through rain and neon", "Cut to black. A single organ chord."]
+        "shots": [
+          "Crane up through rain and neon",
+          "Cut to black. A single organ chord."
+        ]
       }
     },
     {
@@ -216,6 +526,150 @@
       }
     },
     {
+      "id": "games-as-craft",
+      "section": "experience",
+      "paper": {
+        "kicker": "Culture · Games",
+        "title": "Games as art, engineering and story",
+        "body": "Big, freely paced worlds full of environmental detail; the precision and teamwork of a tactical shooter; the invented mechanics of a co-op game that bends gravity. A good game is a rule that creates possibilities."
+      },
+      "night": {
+        "kind": "scene",
+        "kicker": "LOADING — PLEASE WAIT",
+        "title": "New rules downloaded. Gravity is now optional.",
+        "body": "The floor tilts, the sky becomes the floor, and a co-op partner laughs into the mic. Somewhere a designer decided the world should work differently, and it does.",
+        "shots": [
+          "First person: hands on a railing over a neon city.",
+          "Cut: two players fall upward into a starfield."
+        ]
+      }
+    },
+    {
+      "id": "sci-fi-human",
+      "section": "experience",
+      "paper": {
+        "kicker": "Culture · Films and series",
+        "title": "Science fiction is about people",
+        "body": "The best science fiction is not about gadgets. It asks about identity, freedom, loneliness and what it feels like to exist in a world rebuilt by technology. Everyday drama, meanwhile, is a window on how people actually talk."
+      },
+      "night": {
+        "kind": "metaphor",
+        "kicker": "Projection booth",
+        "title": "The spaceship is a set. The loneliness is real.",
+        "body": "Turn off the effects and the story still stands: one person, a very large universe, and a question they cannot put down."
+      }
+    },
+    {
+      "id": "movement",
+      "section": "life",
+      "paper": {
+        "kicker": "Body · Movement",
+        "title": "A body that keeps up with curiosity",
+        "body": "Training, sport and simply moving are part of experiencing a life, not a project to optimise. Strength for long walks in unfamiliar cities, energy for long days of thinking.",
+        "note": "No numbers, schedules or metrics here, on purpose."
+      },
+      "night": {
+        "kind": "scene",
+        "kicker": "INT. EMPTY GYM — SOMETIME",
+        "title": "The music is loud. The thoughts finally go quiet.",
+        "body": "Fluorescent hum, one more set, a mirror that does not care about your opinions. Outside, the city is still deciding what to be tonight.",
+        "shots": [
+          "Close: a water bottle, half empty.",
+          "Wide: one figure, one bar, a whole quiet room."
+        ]
+      }
+    },
+    {
+      "id": "rest-and-return",
+      "section": "life",
+      "paper": {
+        "kicker": "Life · Rhythm",
+        "title": "Rest, then the itch to make something",
+        "body": "High-quality rest and deep exploration take turns. After enough pure entertainment, the urge to create, learn or research comes back on its own. Rest is part of the work of curiosity."
+      },
+      "night": {
+        "kind": "metaphor",
+        "kicker": "Battery indicator",
+        "title": "Fully charged. The hands start drawing on their own.",
+        "body": "Three films, two naps and one long walk later, the notebook opens itself. Nobody asked it to."
+      }
+    },
+    {
+      "id": "more-than-career",
+      "section": "life",
+      "paper": {
+        "kicker": "Life · Dimensions",
+        "title": "More than a career",
+        "body": "If a job does not define the whole value of a person, what else does? Long-term growth, the state of the body, relationships, meaning and the present moment, held in some kind of balance."
+      },
+      "night": {
+        "kind": "storyboard",
+        "kicker": "Storyboard · A full week",
+        "title": "Seven days, and only some of them are about work",
+        "body": "A desk lamp. Sport under a streetlight. Friends around a table. A film at midnight. A trail at dawn. Cut together, it looks like a life.",
+        "shots": [
+          "Desk lamp, late.",
+          "Friends laughing, out of focus.",
+          "A trail at sunrise.",
+          "Credits roll over the city."
+        ]
+      },
+      "maturity": "seed"
+    },
+    {
+      "id": "music",
+      "section": "sound",
+      "paper": {
+        "kicker": "Sound · Music",
+        "title": "Music from everywhere, mostly in English",
+        "body": "Music in English and from around the world, chosen for atmosphere more than charts. Some songs are weather you can carry: they change the colour of a street or a long drive.",
+        "note": "Tastes over titles. No rankings, no invented favourites."
+      },
+      "night": {
+        "kind": "tracklist",
+        "kicker": "Side A · moods, not titles",
+        "title": "A soundtrack for a film that is still being shot",
+        "body": "No favourites list yet. Just the scenes that always seem to need music.",
+        "shots": [
+          "Rain against a night-bus window",
+          "Headphones on, city at one in the morning",
+          "Something with strings for a long drive",
+          "The song that plays after the credits"
+        ]
+      }
+    },
+    {
+      "id": "long-form",
+      "section": "sound",
+      "paper": {
+        "kicker": "Signal · Long form",
+        "title": "Worth the hour",
+        "body": "Deep science explainers, technology, economics, history and culture. Long essays, long conversations and documentaries that leave something behind after the screen goes dark."
+      },
+      "night": {
+        "kind": "quip",
+        "kicker": "Signal-to-noise report",
+        "title": "Two hours long. Not a single wasted minute.",
+        "body": "The algorithm suggested a thirty-second clip. I chose the three-hour lecture. The algorithm is still recovering."
+      }
+    },
+    {
+      "id": "beyond-feed",
+      "section": "sound",
+      "paper": {
+        "kicker": "Signal · The feed",
+        "title": "Information is not the same as learning",
+        "body": "A dense feed can feel like progress while producing nothing. The goal is to notice the difference between consuming information and building knowledge, without pretending that rest has no value."
+      },
+      "night": {
+        "kind": "metaphor",
+        "kicker": "Static on channel 9",
+        "title": "The feed is a river. Knowledge is a well you dig yourself.",
+        "body": "You can stand in the river all night and still be thirsty. Or step out, pick up a shovel, and come back tomorrow."
+      },
+      "maturity": "growing"
+    },
+    {
       "id": "machine-understanding",
       "section": "questions",
       "maturity": "seed",
@@ -229,7 +683,10 @@
         "kicker": "Case file 0047 · Unsolved",
         "title": "The suspect answers every question. It may not be home.",
         "body": "Interrogation room, hour nine. Perfect answers, every time. The detective leans back: 'Tell me something you were not trained to say.' Silence. Or thinking. Nobody can tell.",
-        "shots": ["Two-shot across a metal table", "Close on the recording light"]
+        "shots": [
+          "Two-shot across a metal table",
+          "Close on the recording light"
+        ]
       }
     },
     {
@@ -247,19 +704,125 @@
         "title": "The idea was right. The century was early.",
         "body": "Arrived with the perfect plan in a world that had not built the roads yet. Waited. Came back later with the same plan and a better tailor."
       }
+    },
+    {
+      "id": "tokens-to-atoms",
+      "section": "questions",
+      "paper": {
+        "kicker": "Open question",
+        "title": "From tokens to atoms",
+        "body": "How does digital intelligence become real-world productivity? Robots, energy and manufacturing all sit between a clever answer and a changed world."
+      },
+      "night": {
+        "kind": "scene",
+        "kicker": "Case file 0203 · Open",
+        "title": "The answer was perfect. The factory did not move.",
+        "body": "Millions of words on the screen. Not one bolt tightened. The detective writes on the board: 'Who carries it across?'",
+        "shots": [
+          "Close: a glowing screen full of text.",
+          "Cut: a silent factory floor, waiting."
+        ]
+      },
+      "maturity": "seed"
+    },
+    {
+      "id": "technology-freedom",
+      "section": "questions",
+      "paper": {
+        "kicker": "Open question",
+        "title": "Does technology make us freer?",
+        "body": "Technology lowers some costs and introduces new dependencies. Whether freedom actually grows depends on what we do with the time and the choices it gives back."
+      },
+      "night": {
+        "kind": "quip",
+        "kicker": "Case file 0218 · Pending",
+        "title": "We got the time back. The app took it.",
+        "body": "Saved two hours with automation. Spent them choosing which automation to use. The investigation continues."
+      },
+      "maturity": "seed"
     }
   ],
   "thoughts": [
-    { "id": "model-useful", "paper": "A model can be useful without being a complete explanation.", "night": "The map lied, beautifully, and we still got home." },
-    { "id": "better-questions", "paper": "Better answers begin with better questions.", "night": "Ask the city the right question and it turns all the lights on." },
-    { "id": "tool-time", "paper": "A tool that saves time should make life larger, not merely make work faster.", "night": "We built a faster clock. Nobody built a longer evening." },
-    { "id": "price-mechanism", "paper": "The most interesting part of a market is often the mechanism behind the price.", "night": "The price tag is a confession. Read the small print." },
-    { "id": "ready-world", "paper": "Some ideas fail because they are wrong. Others fail because the world is not ready.", "night": "Right idea, wrong timeline. Try the next exit." },
-    { "id": "no-business-model", "paper": "Not every valuable project needs a business model.", "night": "Some lights are on just so somebody can see the rain." },
-    { "id": "fictional-lives", "paper": "A good fictional world expands the space of imaginable lives.", "night": "Leave the game running. Someone in there still lives your other life." },
-    { "id": "become", "paper": "I am interested in what technology lets us become, not just what it lets us do.", "night": "Upgrade installed. Personality pending." },
-    { "id": "feed-garden", "paper": "A feed is temporary. A garden can grow.", "night": "The feed scrolls forever. The garden waits for you." },
-    { "id": "curiosity-compass", "paper": "Curiosity is a better compass than a fixed label.", "night": "No badge, no title, just a flashlight and a long corridor." }
+    {
+      "id": "model-useful",
+      "paper": "A model can be useful without being a complete explanation.",
+      "night": "The map lied, beautifully, and we still got home."
+    },
+    {
+      "id": "better-questions",
+      "paper": "Better answers begin with better questions.",
+      "night": "Ask the city the right question and it turns all the lights on."
+    },
+    {
+      "id": "tool-time",
+      "paper": "A tool that saves time should make life larger, not merely make work faster.",
+      "night": "We built a faster clock. Nobody built a longer evening."
+    },
+    {
+      "id": "price-mechanism",
+      "paper": "The most interesting part of a market is often the mechanism behind the price.",
+      "night": "The price tag is a confession. Read the small print."
+    },
+    {
+      "id": "ready-world",
+      "paper": "Some ideas fail because they are wrong. Others fail because the world is not ready.",
+      "night": "Right idea, wrong timeline. Try the next exit."
+    },
+    {
+      "id": "no-business-model",
+      "paper": "Not every valuable project needs a business model.",
+      "night": "Some lights are on just so somebody can see the rain."
+    },
+    {
+      "id": "fictional-lives",
+      "paper": "A good fictional world expands the space of imaginable lives.",
+      "night": "Leave the game running. Someone in there still lives your other life."
+    },
+    {
+      "id": "become",
+      "paper": "I am interested in what technology lets us become, not just what it lets us do.",
+      "night": "Upgrade installed. Personality pending."
+    },
+    {
+      "id": "feed-garden",
+      "paper": "A feed is temporary. A garden can grow.",
+      "night": "The feed scrolls forever. The garden waits for you."
+    },
+    {
+      "id": "curiosity-compass",
+      "paper": "Curiosity is a better compass than a fixed label.",
+      "night": "No badge, no title, just a flashlight and a long corridor."
+    },
+    {
+      "id": "perspective-stamps",
+      "paper": "A trip is measured in changed perspectives, not stamps in a passport.",
+      "night": "Passport half empty. Head full of rooms."
+    },
+    {
+      "id": "rest-curiosity",
+      "paper": "Rest is part of the work of curiosity.",
+      "night": "Powered down. Rebooting with ideas."
+    },
+    {
+      "id": "songs-weather",
+      "paper": "Some songs are weather you can carry.",
+      "night": "Press play. It starts raining on cue."
+    },
+    {
+      "id": "another-look",
+      "paper": "There is always another way to look at it.",
+      "night": "Flip the page. Or tear it."
+    },
+    {
+      "id": "not-productive",
+      "paper": "Not everything needs to be productive.",
+      "night": "Some nights are for watching the rain win."
+    },
+    {
+      "id": "follow-question",
+      "paper": "This is not a finished thought. Follow the question.",
+      "night": "To be continued. Probably at 3 A.M."
+    }
   ],
   "footer": {
     "paper": "Stay curious. Make things. Live a little.",

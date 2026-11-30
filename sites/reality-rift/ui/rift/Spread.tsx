@@ -28,7 +28,7 @@ export function Spread({
     <div className={`spread spread--${face}`}>
       <header className="masthead">
         <Duo face={face} paper={<span>The Reality Rift · Vol. 01</span>} night={<span>REALITY RIFT // NIGHT EDITION</span>} />
-        <Duo face={face} paper={<span>Think · Build · Experience</span>} night={<span>DREAM · STAGE · ATMOSPHERE</span>} />
+        <Duo face={face} paper={<span>Travel · Think · Build · Experience</span>} night={<span>DEPART · DREAM · STAGE · ATMOSPHERE</span>} />
       </header>
 
       <section className="hero" aria-labelledby={`hero-${face}`}>
@@ -42,6 +42,14 @@ export function Spread({
                 {site.hero.paperTitle}
               </h1>
               <p className="hero__sub">{site.hero.paperSubtitle}</p>
+              {site.hero.paperBio ? <p className="hero__bio">{site.hero.paperBio}</p> : null}
+              {site.hero.tags ? (
+                <ul className="tags" aria-label="Interests">
+                  {site.hero.tags.map((t) => (
+                    <li key={t.paper}>{t.paper}</li>
+                  ))}
+                </ul>
+              ) : null}
             </>
           }
           night={
@@ -51,6 +59,14 @@ export function Spread({
                 {site.hero.nightTitle}
               </h1>
               <p className="hero__sub">{site.hero.nightSubtitle}</p>
+              {site.hero.nightBio ? <p className="hero__bio">{site.hero.nightBio}</p> : null}
+              {site.hero.tags ? (
+                <ul className="tags" aria-label="Frequencies">
+                  {site.hero.tags.map((t) => (
+                    <li key={t.paper}>{t.night}</li>
+                  ))}
+                </ul>
+              ) : null}
             </>
           }
         />
@@ -76,6 +92,7 @@ export function Spread({
               </>
             }
           />
+          {section.board ? <Board rows={section.board} face={face} /> : null}
           <div className="folds">
             {site.folds
               .filter((f) => f.section === section.id)
@@ -137,6 +154,11 @@ function FoldCard({ fold, face, index }: { fold: Fold; face: Face; index: number
             <p className="fold__body">{fold.paper.body}</p>
             {fold.paper.note ? <p className="fold__note">{fold.paper.note}</p> : null}
             {fold.maturity ? <p className={`maturity maturity--${fold.maturity}`}>{fold.maturity}</p> : null}
+            {fold.paper.stamp ? (
+              <p className="stamp" aria-label={`Stamp: ${fold.paper.stamp}`}>
+                <span>{fold.paper.stamp}</span>
+              </p>
+            ) : null}
           </>
         }
         night={
@@ -148,7 +170,43 @@ function FoldCard({ fold, face, index }: { fold: Fold; face: Face; index: number
               {fold.night.title}
             </h3>
             <p className="fold__body">{fold.night.body}</p>
-            {fold.night.shots ? (
+            {fold.night.ticket ? (
+              <div className="ticket">
+                <div className="ticket__route">
+                  <div>
+                    <span className="ticket__label">From</span>
+                    <span className="ticket__value">{fold.night.ticket.from}</span>
+                  </div>
+                  <span className="ticket__arrow" aria-hidden="true">
+                    ✈
+                  </span>
+                  <div>
+                    <span className="ticket__label">To</span>
+                    <span className="ticket__value">{fold.night.ticket.to}</span>
+                  </div>
+                </div>
+                <div className="ticket__meta">
+                  <div>
+                    <span className="ticket__label">Gate</span>
+                    <span className="ticket__value">{fold.night.ticket.gate}</span>
+                  </div>
+                  <div>
+                    <span className="ticket__label">Seat</span>
+                    <span className="ticket__value">{fold.night.ticket.seat}</span>
+                  </div>
+                </div>
+                <div className="ticket__barcode" aria-hidden="true" />
+              </div>
+            ) : null}
+            {fold.night.kind === "tracklist" && fold.night.shots ? (
+              <ol className="tracks">
+                {fold.night.shots.map((s, i) => (
+                  <li key={i}>
+                    <span className="tracks__n">A{i + 1}</span> {s}
+                  </li>
+                ))}
+              </ol>
+            ) : fold.night.shots ? (
               <ol className="shots">
                 {fold.night.shots.map((s, i) => (
                   <li key={i}>
@@ -161,6 +219,59 @@ function FoldCard({ fold, face, index }: { fold: Fold; face: Face; index: number
         }
       />
     </article>
+  );
+}
+
+/**
+ * The same rows on both faces: on paper a ruled list of intentions, at night a departures
+ * board whose letters sit in split-flap tiles. One row is one Duo, so rows line up.
+ */
+function Board({ rows, face }: { rows: NonNullable<SiteContent["sections"][number]["board"]>; face: Face }) {
+  return (
+    <div className="board">
+      <Duo
+        face={face}
+        className="board__head"
+        paper={<p className="board__title">Intentions, not itineraries</p>}
+        night={
+          <p className="board__title">
+            <span>DEPARTURES</span>
+            <span>STATUS</span>
+          </p>
+        }
+      />
+      <ol className="board__rows">
+        {rows.map((r, i) => (
+          <li key={r.night} style={{ ["--i" as string]: i }}>
+            <Duo
+              face={face}
+              className="board__row"
+              paper={
+                <>
+                  <span className="board__n">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="board__text">{r.paper}</span>
+                </>
+              }
+              night={
+                <>
+                  <span className="board__dest" aria-hidden="true">
+                    {Array.from(r.night).map((ch, j) => (
+                      <span key={j} className={ch === " " ? "flap flap--gap" : "flap"}>
+                        {ch}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="sr-only">{r.night}, </span>
+                  <span className={`board__status board__status--${r.status.startsWith("LAST") ? "last" : "ok"}`}>
+                    {r.status}
+                  </span>
+                </>
+              }
+            />
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

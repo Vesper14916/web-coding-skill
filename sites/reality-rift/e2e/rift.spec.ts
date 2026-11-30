@@ -136,6 +136,25 @@ test("AC-11 JavaScript budget on first load", async ({ page }) => {
   expect(bytes).toBeLessThan(350_000);
 });
 
+test("AC-13 travel leads, with a departures board; life and sound sections exist", async ({ page }) => {
+  const { errors } = await open(page);
+  // Travel is the first section after the hero on both faces.
+  await expect(page.locator(".spread--paper .section").first()).toHaveClass(/section--travel/);
+  const paperRows = page.locator(".spread--paper .section--travel .board__row .duo__face--paper");
+  const nightRows = page.locator(".spread--night .section--travel .board__row .duo__face--night");
+  await expect(paperRows).toHaveCount(6);
+  await expect(nightRows).toHaveCount(6);
+  // Same row, same place on both layers.
+  const a = (await paperRows.nth(3).boundingBox())!;
+  const b = (await nightRows.nth(3).boundingBox())!;
+  expect(Math.abs(a.y - b.y)).toBeLessThan(1);
+  await expect(page.locator(".spread--night .fold--ticket .ticket").first()).toBeAttached();
+  await expect(page.locator(".spread--paper .section--travel .stamp").first()).toBeAttached();
+  await expect(page.locator(".spread--paper .section--life .duo__face--paper h2")).toHaveText("Body & rhythm");
+  await expect(page.locator(".spread--night .section--sound .tracks li")).toHaveCount(4);
+  expect(errors).toEqual([]);
+});
+
 test("AC-12 unknown URL shows the 404 page", async ({ page }) => {
   const { res } = await open(page, "/this-does-not-exist");
   expect(res!.status()).toBe(404);
