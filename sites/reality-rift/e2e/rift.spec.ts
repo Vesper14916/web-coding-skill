@@ -167,6 +167,7 @@ test("AC-13 travel leads, with a departures board; life and sound sections exist
   const nightRows = page.locator(".spread--night .section--travel .board__row .duo__face--night");
   await expect(paperRows).toHaveCount(6);
   await expect(nightRows).toHaveCount(6);
+  await paperRows.nth(3).scrollIntoViewIfNeeded();
   // Same row, same place on both layers.
   const a = (await paperRows.nth(3).boundingBox())!;
   const b = (await nightRows.nth(3).boundingBox())!;

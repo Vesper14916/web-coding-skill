@@ -1116,6 +1116,7 @@ html.is-dragging * {
 
 .duo__face--night .board__title {
   display: flex;
+  flex-direction: row-reverse;
   justify-content: space-between;
   color: var(--neon-amber);
   padding: 0 14px;
@@ -1151,7 +1152,9 @@ html.is-dragging * {
   color: var(--ink);
 }
 
+/* Destinations sit on the right, where the night side shows while the rift rests. */
 .board__row > .duo__face--night {
+  flex-direction: row-reverse;
   justify-content: space-between;
   flex-wrap: wrap;
   padding: 7px 14px;
@@ -1163,6 +1166,7 @@ html.is-dragging * {
 .board__dest {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 4px 0.55em;
 }
 
@@ -1328,4 +1332,13 @@ html.is-dragging * {
   .section:not(.section--travel) .fold:last-child:nth-child(odd) :is(.fold__body, .fold__title, .shots, .tracks) {
     max-width: 68ch;
   }
+}
+
+/* Paint only the sections near the viewport. Without this, a long page re-rasterises every
+   section on both layers while the seam moves (software rendering fell to ~3 fps). Both
+   layers hold the same sections with both faces inside, so their sizes stay identical. */
+.section,
+.thought {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1400px;
 }
