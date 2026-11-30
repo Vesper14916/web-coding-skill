@@ -1,17 +1,19 @@
 /**
- * The night side's world: a city seen through a rain-streaked window. Drawn on a fixed
- * canvas inside the night layer, behind the night text, so the layer's clip-path cuts it
- * along the seam together with the text. Everything is procedural (no image assets):
+ * The night side's world: Manhattan across the East River, seen through a rain-streaked
+ * window. Drawn on a fixed canvas inside the night layer, behind the night text, so the
+ * layer's clip-path cuts it along the seam together with the text.
  *
- *   sky with sodium and magenta haze, two slow searchlights
- *   three skyline layers (far → near) with lit windows, setbacks, antennas, neon signs,
- *   drifting fog between them, parallax on time, scroll and pointer
- *   falling rain, out-of-focus neon bokeh, and drops on the glass that refract the city
+ *   skyline.ts paints the panorama once (Lower Manhattan near, Midtown far) into textures
+ *   this shader adds the sky glow, haze on Midtown, the Empire State's slowly changing
+ *   floodlit crown, blinking aviation beacons, the river's rippling reflections, rain,
+ *   a little out-of-focus light, and drops on the glass that refract the city
  *
- * Scrolling the page pans the city sideways, like a view from a moving train.
+ * Scrolling pans the city (near faster than far), like walking north along the river. The
+ * skyline is kept low and dark so the text in front stays the subject.
  */
 
 import { createFullscreenPass } from "./gl";
+import { buildSkyline, FAR_FOCUS, FAR_HEIGHT, NEAR_FOCUS, NEAR_HEIGHT, SKYLINE_WIDTH } from "./skyline";
 
 const FRAG = `#version 300 es
 precision highp float;
@@ -22,7 +24,17 @@ uniform float uDpr;      // canvas px per CSS px
 uniform float uTime;     // seconds (frozen when motion is reduced)
 uniform float uScroll;   // page scroll in px
 uniform vec2  uParallax; // smoothed pointer, -0.5..0.5
-uniform float uQuality;  // 1 full; < 0.5 drops glass drops, fog noise and bokeh
+uniform float uQuality;  // 1 full; < 0.5 drops glass drops, water ripples and bokeh
+uniform sampler2D uNear; // Lower Manhattan: rgb light, a coverage
+uniform sampler2D uFar;  // Midtown
+uniform vec4  uCrown;    // Empire State crown in far units: x0, x1, h0, h1
+uniform vec3  uBeacons[8]; // x, height, layer (0 near, 1 far)
+
+const float SW = ${SKYLINE_WIDTH.toFixed(1)};
+const float NEAR_H = ${NEAR_HEIGHT.toFixed(1)};
+const float FAR_H = ${FAR_HEIGHT.toFixed(1)};
+const float NEAR_FOCUS = ${NEAR_FOCUS.toFixed(1)};
+const float FAR_FOCUS = ${FAR_FOCUS.toFixed(1)};
 
 const vec3 SKY_TOP  = vec3(0.008, 0.010, 0.024);
 const vec3 SKY_LOW  = vec3(0.040, 0.036, 0.080);
@@ -45,118 +57,92 @@ float band(float x, float a, float b, float w) {
   return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x));
 }
 
-struct Layer { float cellW; float minH; float maxH; float seed; float winW; float winH; float density; float bright; vec3 body; float neonOdds; };
-
-// One skyline layer. Returns coverage in .a and the lit colour (windows, signs) in .rgb.
-vec4 skyline(vec2 p, Layer L, float hz, float aa) {
-  float id = floor(p.x / L.cellW);
-  float lpx = p.x - id * L.cellW;
-  float h = hash(id * 1.37 + L.seed);
-  float lot = step(0.16, hash(id * 2.11 + L.seed + 5.0)); // some lots stay low
-  float height = mix(L.minH, L.maxH, h * h) * (0.3 + 0.7 * lot);
-  float top = hz - height;
-  float m0 = L.cellW * (0.04 + 0.14 * hash(id + L.seed + 9.0));
-  float m1 = L.cellW * (0.96 - 0.14 * hash(id + L.seed + 11.0));
-
-  float crownH = height * 0.14 * step(0.55, hash(id + L.seed + 13.0));
-  float body = band(lpx, m0, m1, aa) * smoothstep(top + crownH - aa, top + crownH + aa, p.y);
-  float crown = band(lpx, mix(m0, m1, 0.28), mix(m0, m1, 0.72), aa) * smoothstep(top - aa, top + aa, p.y);
-  float mast = step(0.72, hash(id + L.seed + 17.0)) * band(lpx, (m0 + m1) * 0.5 - 0.7, (m0 + m1) * 0.5 + 0.7, aa)
-             * smoothstep(top - height * 0.2, top - height * 0.2 + aa, p.y);
-  float cov = max(max(body, crown), mast);
-
-  // Windows on a grid, starting one floor below the roof.
-  vec2 g = vec2((lpx - m0) / L.winW, (p.y - top - crownH) / L.winH);
-  vec2 gi = floor(g), gf = fract(g);
-  float pane = band(gf.x, 0.25, 0.75, aa / L.winW) * band(gf.y, 0.3, 0.78, aa / L.winH)
-             * step(1.0, gi.y) * step(0.0, gi.x) * step(lpx, m1 - L.winW * 0.25);
-  float wh = hash2(gi + id * 17.0 + L.seed);
-  float lit = step(1.0 - L.density, wh);
-  // A few windows switch on and off on a slow cycle.
-  lit *= 1.0 - step(0.96, hash2(gi + id * 5.0)) * step(0.5, fract(uTime * 0.04 + wh * 7.0));
-  vec3 winCol = mix(vec3(1.0, 0.72, 0.42), vec3(0.62, 0.84, 1.0), step(0.7, hash2(gi + 3.1 + id)));
-  vec3 light = winCol * pane * lit * body * L.bright * (0.55 + 0.45 * wh);
-
-  // Neon sign: a vertical tube box hung near the roof, with glyph-like segments.
-  float hs = hash(id * 5.3 + L.seed);
-  if (hs > 1.0 - L.neonOdds && height > 70.0) {
-    float cx = mix(m0, m1, 0.25 + 0.5 * hash(id + L.seed + 21.0));
-    float w = 6.0 + 7.0 * hash(id + L.seed + 23.0);
-    float y0 = top + crownH + 16.0 + 26.0 * hash(id + L.seed + 25.0);
-    float len = min(40.0 + 120.0 * hash(id + L.seed + 27.0), height * 0.6);
-    vec2 q = vec2(lpx - cx, p.y - (y0 + len * 0.5));
-    vec2 dq = abs(q) - vec2(w * 0.5, len * 0.5);
-    float dist = length(max(dq, 0.0)) + min(max(dq.x, dq.y), 0.0);
-    // Outline tube plus glyph strokes: short bars at irregular heights, like stacked letters.
-    float outline = smoothstep(1.3, 0.2, abs(dist));
-    float row = floor((p.y - y0) / (w * 1.6));
-    float rowY = fract((p.y - y0) / (w * 1.6));
-    float gh = hash2(vec2(row, id));
-    float stroke = band(rowY, 0.42, 0.58, 0.08) * band(q.x, -w * 0.5 + 2.0, mix(-w * 0.5 + 2.0, w * 0.5 - 2.0, 0.4 + 0.6 * gh), 0.6)
-                 + band(q.x, -0.6, 0.6, 0.5) * step(0.55, gh);
-    float tube = max(outline * 0.75, stroke * step(dist, 0.0));
-    float glow = exp(-max(dist, 0.0) / 14.0) * 0.55 + exp(-max(dist, 0.0) / 40.0) * 0.25;
-    vec3 c = hs > 1.0 - L.neonOdds * 0.45 ? MAG : (hs > 1.0 - L.neonOdds * 0.85 ? CYAN : AMBER);
-    float blink = 1.0 - step(0.975, hash(floor(uTime * 9.0) + id)) * step(0.55, hash(id + 31.0));
-    vec3 hot = mix(c, vec3(1.0), 0.35);
-    light += (hot * tube * 1.4 + c * glow * 0.45) * blink;
-  }
-  return vec4(light, cov);
+// One skyline layer at panorama x (units) and height above the waterline (units).
+vec4 layerAt(sampler2D tex, float x, float h, float texH, float bias) {
+  if (h < 0.0 || h > texH) return vec4(0.0);
+  return texture(tex, vec2(x / SW, 1.0 - h / texH), bias);
 }
 
-vec3 sky(vec2 p) {
-  float y = p.y / uRes.y;
+// Night sky over a lit city: dark at the top, sodium and magenta glow toward the river,
+// a few low clouds catching the light.
+vec3 sky(vec2 p, float yW) {
+  float y = p.y / yW; // 0 top … 1 waterline
   vec3 col = mix(SKY_TOP, SKY_LOW, smoothstep(0.0, 1.0, y));
-  float hazeBand = exp(-pow((y - 0.95) / 0.32, 2.0));
-  float side = smoothstep(-0.2, 1.2, p.x / uRes.x + 0.15 * sin(uTime * 0.04));
-  col += mix(HAZE_MAG, HAZE_AMB, side) * hazeBand * 0.32;
-  // Two searchlights sweeping slowly from below the skyline.
-  for (int i = 0; i < 2; i++) {
-    float fi = float(i);
-    vec2 o = vec2(uRes.x * (0.28 + 0.46 * fi), uRes.y * 1.05);
-    float ang = sin(uTime * (0.09 + 0.04 * fi) + fi * 2.3) * 0.38 + (fi - 0.5) * 0.2;
-    vec2 dir = vec2(sin(ang), -cos(ang));
-    vec2 v = p - o;
-    float along = dot(v, dir);
-    float dist = abs(v.x * dir.y - v.y * dir.x);
-    float width = 10.0 + along * 0.07;
-    float beam = exp(-dist * dist / (width * width)) * step(0.0, along) * exp(-along / (uRes.y * 0.9));
-    col += vec3(0.55, 0.7, 1.0) * beam * 0.05;
+  float glow = exp(-pow((1.0 - y) / 0.38, 2.0));
+  float side = smoothstep(-0.3, 1.3, p.x / uRes.x + 0.1 * sin(uTime * 0.03));
+  col += mix(HAZE_MAG, HAZE_AMB, side) * glow * 0.26;
+  float cloud = noise(vec2(p.x * 0.0022 + uTime * 0.006, p.y * 0.006)) * noise(vec2(p.x * 0.006 - uTime * 0.004, p.y * 0.014));
+  col += vec3(0.11, 0.06, 0.10) * smoothstep(0.25, 0.7, cloud) * smoothstep(0.15, 0.75, y) * 0.5;
+  return col;
+}
+
+vec3 crownColor(float t) {
+  // The Empire State's floodlights change colour slowly.
+  float k = fract(t / 36.0) * 3.0;
+  vec3 a = k < 1.0 ? MAG : (k < 2.0 ? CYAN : AMBER);
+  vec3 b = k < 1.0 ? CYAN : (k < 2.0 ? AMBER : MAG);
+  return mix(a, b, smoothstep(0.85, 1.0, fract(k)));
+}
+
+// Skyline above the waterline: far layer in haze, then near layer, then beacons.
+vec3 skyline(vec2 frag, float scale, float yW, float panN, float panF, vec3 bg) {
+  float h = (yW - frag.y) / scale;
+  float xN = frag.x / scale + panN;
+  float xF = frag.x / scale + panF;
+  vec3 col = bg;
+
+  vec4 f = layerAt(uFar, xF, h, FAR_H, 0.0);
+  vec3 farLight = f.rgb;
+  float fx = mod(xF, SW);
+  if (fx > uCrown.x && fx < uCrown.y && h > uCrown.z && h < uCrown.w) {
+    float up = (h - uCrown.z) / (uCrown.w - uCrown.z);
+    farLight += crownColor(uTime) * f.a * (0.5 - 0.3 * up);
+  }
+  vec3 haze = mix(HAZE_MAG, HAZE_AMB, 0.5) * 0.16 + SKY_LOW;
+  vec3 farCol = mix(farLight + vec3(0.02, 0.02, 0.04) * f.a, haze * f.a, 0.42 * (1.0 - 0.4 * h / FAR_H));
+  col = col * (1.0 - f.a) + farCol;
+
+  vec4 n = layerAt(uNear, xN, h, NEAR_H, 0.0);
+  // Street light from below on the lower floors.
+  vec3 under = vec3(0.10, 0.06, 0.05) * exp(-h / 40.0) * n.a;
+  col = col * (1.0 - n.a) + n.rgb + under;
+
+  // Aviation beacons: small red points on the tallest spires, blinking out of step.
+  for (int i = 0; i < 8; i++) {
+    vec3 b = uBeacons[i];
+    if (b.y <= 0.0) continue;
+    float x = b.z < 0.5 ? xN : xF;
+    float dx = mod(x - b.x + SW * 0.5, SW) - SW * 0.5;
+    float d = length(vec2(dx, h - b.y - 1.5)) * scale;
+    float on = step(fract(uTime * 0.45 + float(i) * 0.37), 0.3);
+    float k = b.z < 0.5 ? 1.0 : 0.7;
+    col += vec3(1.0, 0.14, 0.08) * (exp(-d * d / 3.0) * 1.2 + exp(-d / 7.0) * 0.12) * on * k;
   }
   return col;
 }
 
 vec3 city(vec2 frag) {
-  float aa = 0.9 / uDpr;
-  float hz = uRes.y + 6.0;
-  float pan = uTime * 1.0 + uScroll * 0.12;
-  vec2 par = uParallax * vec2(28.0, 10.0);
-  vec3 col = sky(frag);
+  // Fit by height on wide screens, by width on narrow ones (phones see the whole skyline).
+  float scale = min(uRes.y / 1000.0, uRes.x / 760.0);
+  float yW = uRes.y * 0.88;
+  float vpU = uRes.x / scale;
+  vec2 par = uParallax * vec2(14.0, 0.0);
+  float panN = NEAR_FOCUS - 0.5 * vpU + uScroll * 0.16 / scale + par.x;
+  float panF = FAR_FOCUS - 0.84 * vpU + uScroll * 0.07 / scale + par.x * 0.4;
 
-  // depth: 0 far … 1 near
-  Layer far  = Layer(44.0,  uRes.y * 0.10, uRes.y * 0.52, 3.0,  3.0, 5.0,  0.30, 0.34, vec3(0.055, 0.058, 0.115), 0.0);
-  Layer mid  = Layer(76.0,  uRes.y * 0.07, uRes.y * 0.40, 41.0, 5.0, 8.0,  0.26, 0.62, vec3(0.024, 0.026, 0.058), 0.22);
-  Layer near = Layer(128.0, uRes.y * 0.04, uRes.y * 0.30, 77.0, 7.0, 11.0, 0.16, 0.85, vec3(0.007, 0.008, 0.018), 0.30);
+  if (frag.y <= yW) return skyline(frag, scale, yW, panN, panF, sky(frag, yW));
 
-  vec2 pf = vec2(frag.x + pan * 0.25 + par.x * 0.2, frag.y + par.y * 0.2);
-  vec4 f = skyline(pf, far, hz, aa);
-  col = mix(col, far.body + f.rgb, f.a);
-
-  // Fog between far and mid, lit from below by the haze.
-  float fogY = smoothstep(uRes.y * 0.45, uRes.y, frag.y);
-  float fogN = uQuality >= 0.5 ? noise(vec2(frag.x * 0.004 + uTime * 0.02, frag.y * 0.012)) : 0.5;
-  col = mix(col, vec3(0.10, 0.07, 0.12), fogY * (0.25 + 0.35 * fogN));
-
-  vec2 pm = vec2(frag.x + pan * 0.55 + par.x * 0.5, frag.y + par.y * 0.5);
-  vec4 m = skyline(pm, mid, hz, aa);
-  col = mix(col, mid.body, m.a) + m.rgb;
-
-  col = mix(col, vec3(0.06, 0.035, 0.07), fogY * 0.22);
-
-  vec2 pn = vec2(frag.x + pan * 1.0 + par.x, frag.y + par.y);
-  vec4 n = skyline(pn, near, hz, aa);
-  col = mix(col, near.body, n.a) + n.rgb;
-  return col;
+  // The East River: the skyline mirrored, stretched, broken by ripples.
+  float d = frag.y - yW;
+  float rip = uQuality >= 0.5
+    ? sin(frag.y * 0.55 - uTime * 1.8 + noise(vec2(frag.x * 0.03, frag.y * 0.15 - uTime * 0.4)) * 5.0) * (1.0 + d * 0.06)
+    : 0.0;
+  vec2 m = vec2(frag.x + rip * 1.4, yW - d * 1.25);
+  vec3 refl = skyline(m, scale, yW, panN, panF, sky(m, yW));
+  // Reflected lights break into horizontal dashes.
+  float dash = smoothstep(0.35, 0.75, noise(vec2(frag.x * 0.06 + rip * 0.2, frag.y * 0.5 - uTime * 0.6)));
+  vec3 water = vec3(0.006, 0.008, 0.016) + sky(vec2(frag.x, yW - d * 2.0), yW) * 0.3;
+  return water + refl * (0.3 + 0.7 * dash) * exp(-d / (uRes.y * 0.3));
 }
 
 // Falling rain in hashed columns, two depths; scroll moves it a little (parallax).
@@ -190,7 +176,7 @@ vec3 bokeh(vec2 p) {
       float disc = smoothstep(r, r * 0.8, d) * (0.55 + 0.45 * smoothstep(r * 0.4, r, d));
       disc *= 0.6 + 0.4 * sin(uTime * 0.7 + h * 30.0);
       vec3 tint = h > 0.88 ? MAG : (h > 0.76 ? CYAN : AMBER);
-      acc += tint * disc * (layer == 0 ? 0.09 : 0.06);
+      acc += tint * disc * (layer == 0 ? 0.05 : 0.035);
     }
   }
   return acc;
@@ -254,12 +240,12 @@ void main() {
 
   float r = rainLayer(frag, 7.0, 0.30, 520.0, 260.0, 7.0) * 0.5
           + rainLayer(frag + vec2(3.5, 0.0), 13.0, 0.16, 820.0, 420.0, 31.0);
-  col += vec3(0.62, 0.78, 1.0) * r * 0.16;
+  col += vec3(0.62, 0.78, 1.0) * r * 0.12;
   if (uQuality >= 0.5) col += bokeh(frag);
 
   // Keep the top calm for the text: the sky darkens toward the masthead.
   float y = frag.y / uRes.y;
-  col *= mix(0.6, 0.88, smoothstep(0.0, 0.55, y));
+  col *= mix(0.7, 0.95, smoothstep(0.0, 0.55, y));
   outColor = vec4(col, 1.0);
 }
 `;
@@ -280,11 +266,23 @@ export interface SceneRenderer {
   dispose(): void;
 }
 
-const NAMES = ["uRes", "uDpr", "uTime", "uScroll", "uParallax", "uQuality"] as const;
+const NAMES = ["uRes", "uDpr", "uTime", "uScroll", "uParallax", "uQuality", "uCrown", "uBeacons"] as const;
 
 /** Returns null when WebGL2 is unavailable; the night layer keeps its CSS gradient. */
 export function createSceneRenderer(canvas: HTMLCanvasElement): SceneRenderer | null {
-  const pass = createFullscreenPass(canvas, FRAG, NAMES, { alpha: false });
+  let sky;
+  try {
+    sky = buildSkyline();
+  } catch {
+    return null;
+  }
+  const pass = createFullscreenPass(canvas, FRAG, NAMES, {
+    alpha: false,
+    textures: [
+      { name: "uNear", source: sky.near },
+      { name: "uFar", source: sky.far },
+    ],
+  });
   if (!pass) return null;
   return {
     resize: pass.resize,
@@ -297,6 +295,8 @@ export function createSceneRenderer(canvas: HTMLCanvasElement): SceneRenderer | 
         uScroll: u.scroll,
         uParallax: u.parallax,
         uQuality: u.quality,
+        uCrown: sky.crown,
+        uBeacons: sky.beacons,
       });
     },
   };

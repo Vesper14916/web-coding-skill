@@ -8,7 +8,14 @@ in vec2 aPos;
 void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
 `;
 
-export type UniformValue = number | readonly [number, number];
+/** float, vec2, vec4, or a vec3 array (Float32Array, length a multiple of 3). */
+export type UniformValue = number | readonly [number, number] | readonly [number, number, number, number] | Float32Array;
+
+/** A texture bound to a sampler uniform; repeats horizontally, mipmapped. */
+export interface TextureInput {
+  name: string;
+  source: TexImageSource;
+}
 
 export interface FullscreenPass<N extends string> {
   draw(values: Record<N, UniformValue>): void;
@@ -34,7 +41,7 @@ export function createFullscreenPass<N extends string>(
   canvas: HTMLCanvasElement,
   frag: string,
   uniforms: readonly N[],
-  opts: { alpha: boolean },
+  opts: { alpha: boolean; textures?: TextureInput[] },
 ): FullscreenPass<N> | null {
   const gl = canvas.getContext("webgl2", {
     premultipliedAlpha: true,
@@ -72,6 +79,21 @@ export function createFullscreenPass<N extends string>(
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
+  const textures = (opts.textures ?? []).map((t, unit) => {
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, t.source);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.uniform1i(gl.getUniformLocation(program, t.name), unit);
+    return tex;
+  });
+
   const U = Object.fromEntries(uniforms.map((n) => [n, gl.getUniformLocation(program, n)])) as Record<
     N,
     WebGLUniformLocation | null
@@ -89,12 +111,15 @@ export function createFullscreenPass<N extends string>(
       for (const n of uniforms) {
         const v = values[n];
         if (typeof v === "number") gl.uniform1f(U[n], v);
+        else if (v instanceof Float32Array) gl.uniform3fv(U[n], v);
+        else if (v.length === 4) gl.uniform4f(U[n], v[0], v[1], v[2], v[3]);
         else gl.uniform2f(U[n], v[0], v[1]);
       }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     dispose() {
       gl.deleteBuffer(buf);
+      for (const t of textures) gl.deleteTexture(t);
       gl.deleteProgram(program);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     },

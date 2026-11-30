@@ -19,10 +19,13 @@ Chinese): [`SPEC.md`](SPEC.md).
   by a CSS `polygon()` that follows the seam (`core/rift/seam.ts`). All text stays real,
   selectable DOM.
 - **WebGL2**, two canvases on one helper (`ui/rift/gl.ts`):
-  - `ui/rift/scene.ts` draws the night world behind the night text: a procedural city seen
-    through a rain-streaked window (skyline layers, windows, neon signs, fog, searchlights,
-    rain, bokeh, drops on the glass that refract the city). The canvas is fixed inside the
-    night layer, so the layer's clip-path cuts it along the seam. Scrolling pans the city.
+  - `ui/rift/skyline.ts` paints a Manhattan panorama once into two textures (Lower
+    Manhattan near, Midtown far; simplified landmark silhouettes, sparse windows).
+  - `ui/rift/scene.ts` draws the night world behind the night text from those textures:
+    sky glow, haze on Midtown, the Empire State's colour-changing crown, aviation beacons,
+    the East River's rippling reflections, rain, drops on the glass that refract the city.
+    The canvas is fixed inside the night layer, so the layer's clip-path cuts it along the
+    seam. Scrolling pans the city; narrow screens fit the skyline to their width.
   - `ui/rift/shader.ts` draws only light over the DOM: the seam with chromatic fringes, the
     gravity lens near the cursor, sparks, grain.
   Without WebGL the seam falls back to a CSS line and the night side to a gradient

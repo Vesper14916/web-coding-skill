@@ -128,6 +128,7 @@ Dated log, newest last. Superseded entries stay; mark them `(superseded YYYY-MM-
 | 2026-11-29 | No PRs: the session can push only to its own branch of the skill repository, so each phase is a series of commits titled `P<n>: …`; the reviewer reads the diff of the phase's commit range. | active |
 | 2026-11-30 | Owner review of the launched-candidate visuals (chat, 2026-11-30): the first seconds do not explain the site and the night side is empty. Visual iteration reopened under P1b on branch `claude/quirky-keller-tihxa7`: an opening sequence (AC-01 reworded) and a procedural night city behind the night text (AC-06 reworded). The seam transition (text cut mid-word) is the next item. | active |
 | 2026-11-30 | Seam transition: ink feathering (text and cards of both faces fade out within ~70 px of the seam, wider for the hero) instead of a backdrop-filter lens, which was tried and did not remove the half-word collision. Exact word alignment between the faces was not attempted: it would constrain the copy. | active |
+| 2026-11-30 | Owner feedback: the city should follow real New York and stay quiet; keep the gradient night title; the paper may stay static ("one moves, one is still"). The procedural random skyline is replaced by a hand-built Manhattan panorama (ui/rift/skyline.ts) with the East River in front; neon signs and searchlights removed; the paper gets a static fibre texture. AC-06 reworded. | active |
 
 ## Pitfalls checked
 

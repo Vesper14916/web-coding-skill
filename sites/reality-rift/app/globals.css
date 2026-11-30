@@ -69,13 +69,15 @@ html.is-dragging * {
   position: relative;
 }
 
-/* Faint grid only: keep the paper calm. */
+/* Faint grid, and the paper itself: fibres and soft mottling, perfectly still. The night
+   side moves; the paper does not. */
 .rift__layer--paper::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--paper);
-  opacity: 0.72;
+  background-color: rgba(243, 238, 228, 0.72);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24 0 0 0 0 0.18 0 0 0 0 0.11 0 0 0 0.11 0'/%3E%3C/filter%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.33 0 0 0 0 0.2 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
   pointer-events: none;
 }
 
