@@ -95,6 +95,26 @@ html.is-dragging * {
   clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%);
 }
 
+/* The night scene: a fixed canvas inside the night layer, so the layer's clip-path cuts it
+   along the seam together with the text. */
+.rift__scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  pointer-events: none;
+}
+
+.rift__scene[hidden] {
+  display: none;
+}
+
+.rift__layer--night > .spread {
+  position: relative;
+  z-index: 1;
+}
+
 .rift__canvas {
   position: fixed;
   inset: 0;
@@ -144,6 +164,15 @@ html.is-dragging * {
 .duo__face--night {
   font-family: var(--font-grotesk), system-ui, sans-serif;
   color: var(--night-ink);
+}
+
+/* Text outside the cards sits on the city: a soft dark halo keeps it readable. */
+.spread--night .masthead,
+.spread--night .section__head,
+.spread--night .hero__sub,
+.spread--night .thought__inner,
+.spread--night .footer {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 18px rgba(2, 3, 8, 0.95);
 }
 
 .duo__face--night .kicker {
@@ -603,8 +632,24 @@ html.is-dragging * {
   bottom: calc(100% + 10px);
 }
 
-.rift--hinted .rift__hint {
+.rift--hinted .rift__hint,
+.rift--intro .rift__hint {
   opacity: 0;
+}
+
+/* After the opening, until the visitor touches the rift, the handle breathes. */
+.rift:not(.rift--intro):not(.rift--hinted) .rift__handle {
+  animation: rift-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes rift-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px rgba(57, 230, 255, 0.25), 0 0 24px rgba(57, 230, 255, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(57, 230, 255, 0.12), 0 0 44px rgba(255, 63, 176, 0.55);
+  }
 }
 
 .rift__toggle {

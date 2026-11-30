@@ -1,15 +1,13 @@
 /**
- * WebGL2 renderer for the rift: the luminous seam with chromatic fringes, a gravity lens
- * near the cursor, and the night side's rain and neon bokeh. Draws over the DOM with
- * premultiplied alpha and never receives pointer events; the DOM keeps all text.
+ * WebGL2 overlay for the rift: the luminous seam with chromatic fringes, a gravity lens
+ * near the cursor, sparks, and film grain on the night side. Draws over the DOM with
+ * premultiplied alpha and never receives pointer events; the DOM keeps all text. The city,
+ * rain and bokeh behind the night text live in scene.ts.
  *
  * The seam formula mirrors core/rift/seam.ts (seamOffset); keep the constants in sync.
  */
 
-const VERT = `#version 300 es
-in vec2 aPos;
-void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
-`;
+import { createFullscreenPass } from "./gl";
 
 const FRAG = `#version 300 es
 precision highp float;
@@ -27,8 +25,7 @@ uniform float uPull;
 uniform float uWell;
 uniform float uEnergy;    // 0..1, rises while dragging
 uniform float uReveal;    // 0..1 intro
-uniform float uScroll;    // page scroll in px (parallax for the rain)
-uniform float uQuality;   // 1 full; < 0.5 drops rain, bokeh and grain; < 0.25 drops sparks
+uniform float uQuality;   // 1 full; < 0.5 drops grain; < 0.25 drops sparks
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -37,26 +34,6 @@ float seamOffset(float along) {
   float d = along - uPointerAlong;
   float g = uPull * exp(-(d * d) / (2.0 * uWell * uWell));
   return uAmp * w + g;
-}
-
-// Rain: thin falling streaks in hashed columns, two depths (far: dense and dim, near:
-// sparse and bright), so the night side is evenly wet at every scroll position.
-float rainLayer(vec2 p, float colW, float density, float speedBase, float period, float seed) {
-  float col = floor(p.x / colW);
-  float h = hash(vec2(col, seed));
-  if (h > density) return 0.0;
-  float speed = speedBase * (0.7 + 0.6 * hash(vec2(col, seed + 1.0)));
-  float y = p.y + uScroll * 0.35 + uTime * speed + h * 977.0;
-  float len = period * (0.12 + 0.18 * hash(vec2(col, seed + 2.0)));
-  float seg = mod(y, period);
-  float streak = smoothstep(len, 0.0, seg) * smoothstep(0.0, 3.0, seg);
-  float x = abs(fract(p.x / colW) - 0.5) * colW;
-  return streak * smoothstep(1.0, 0.0, x);
-}
-
-float rain(vec2 p) {
-  return rainLayer(p, 7.0, 0.32, 520.0, 260.0, 7.0) * 0.55
-       + rainLayer(p + vec2(3.5, 0.0), 13.0, 0.18, 820.0, 420.0, 31.0);
 }
 
 // Sparks: embers that leave the seam toward the night side, more of them while dragging.
@@ -78,27 +55,6 @@ vec3 sparks(float along, float d) {
       float glow = exp(-dot(dv, dv) / (r * r)) * (1.0 - phase) * alive;
       vec3 tint = h > 0.5 ? vec3(1.0, 0.7, 0.35) : vec3(1.0, 0.35, 0.8);
       acc += tint * glow;
-    }
-  }
-  return acc;
-}
-
-// Neon bokeh: soft discs on a coarse grid, slowly drifting.
-vec3 bokeh(vec2 p) {
-  vec3 acc = vec3(0.0);
-  for (int layer = 0; layer < 2; layer++) {
-    float cell = layer == 0 ? 170.0 : 260.0;
-    vec2 q = p + vec2(uTime * (6.0 + float(layer) * 4.0), -uScroll * (0.12 + 0.1 * float(layer)));
-    vec2 id = floor(q / cell);
-    vec2 f = fract(q / cell) - 0.5;
-    float h = hash(id + float(layer) * 17.0);
-    if (h > 0.42) {
-      vec2 c = vec2(hash(id + 1.3), hash(id + 2.7)) - 0.5;
-      float r = 0.12 + 0.18 * hash(id + 5.1);
-      float d = length(f - c * 0.6);
-      float disc = smoothstep(r, r * 0.55, d) * (0.6 + 0.4 * sin(uTime * 0.8 + h * 30.0));
-      vec3 tint = h > 0.8 ? vec3(1.0, 0.25, 0.75) : (h > 0.62 ? vec3(0.15, 0.85, 1.0) : vec3(1.0, 0.62, 0.2));
-      acc += tint * disc * (layer == 0 ? 0.55 : 0.32);
     }
   }
   return acc;
@@ -143,16 +99,9 @@ void main() {
   col += sp;
   a = max(a, clamp(max(max(sp.r, sp.g), sp.b), 0.0, 1.0));
 
-  // Night side atmosphere, fading in away from the seam.
+  // Night side: film grain and a vignette over the scene (scene.ts draws the city).
   float night = smoothstep(0.0, 18.0, d);
   if (night > 0.0 && uQuality >= 0.5) {
-    float r = rain(frag);
-    vec3 b = bokeh(frag);
-    vec3 atm = vec3(0.72, 0.86, 1.0) * r * 0.26 + b * 0.16;
-    float atmA = clamp(r * 0.26 + (b.r + b.g + b.b) * 0.06, 0.0, 0.5) * night;
-    col += atm * night;
-    a = max(a, atmA);
-    // Film grain and a vignette: the night side is shot on film.
     float grain = hash(frag + fract(uTime * 13.0) * 100.0) - 0.5;
     col += vec3(grain) * 0.05 * night;
     vec2 uv = frag / uRes - 0.5;
@@ -188,7 +137,6 @@ export interface RiftUniforms {
   well: number;
   energy: number;
   reveal: number;
-  scroll: number;
   quality: number;
 }
 
@@ -198,93 +146,34 @@ export interface RiftRenderer {
   dispose(): void;
 }
 
-function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader {
-  const sh = gl.createShader(type);
-  if (!sh) throw new Error("createShader failed");
-  gl.shaderSource(sh, src);
-  gl.compileShader(sh);
-  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(sh);
-    gl.deleteShader(sh);
-    throw new Error(`shader compile failed: ${log}`);
-  }
-  return sh;
-}
+const NAMES = [
+  "uRes", "uDpr", "uTime", "uBase", "uVertical", "uAmp", "uPointerAlong", "uPointer",
+  "uPull", "uWell", "uEnergy", "uReveal", "uQuality",
+] as const;
 
 /** Returns null when WebGL2 is unavailable or the shader fails; the caller falls back to CSS. */
 export function createRiftRenderer(canvas: HTMLCanvasElement): RiftRenderer | null {
-  const gl = canvas.getContext("webgl2", {
-    premultipliedAlpha: true,
-    alpha: true,
-    antialias: false,
-    depth: false,
-    stencil: false,
-    powerPreference: "high-performance",
-  });
-  if (!gl) return null;
-  let program: WebGLProgram;
-  try {
-    const vs = compile(gl, gl.VERTEX_SHADER, VERT);
-    const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
-    const p = gl.createProgram();
-    if (!p) return null;
-    gl.attachShader(p, vs);
-    gl.attachShader(p, fs);
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
-    program = p;
-  } catch {
-    return null;
-  }
-
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(program, "aPos");
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  gl.useProgram(program);
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-  const names = [
-    "uRes", "uDpr", "uTime", "uBase", "uVertical", "uAmp", "uPointerAlong", "uPointer",
-    "uPull", "uWell", "uEnergy", "uReveal", "uScroll", "uQuality",
-  ] as const;
-  const U = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(program, n)])) as Record<
-    (typeof names)[number],
-    WebGLUniformLocation | null
-  >;
-
+  const pass = createFullscreenPass(canvas, FRAG, NAMES, { alpha: true });
+  if (!pass) return null;
   return {
-    resize(width, height, dpr) {
-      canvas.width = Math.max(1, Math.round(width * dpr));
-      canvas.height = Math.max(1, Math.round(height * dpr));
-      gl.viewport(0, 0, canvas.width, canvas.height);
-    },
+    resize: pass.resize,
+    dispose: pass.dispose,
     render(u) {
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform2f(U.uRes, u.width, u.height);
-      gl.uniform1f(U.uDpr, u.dpr);
-      gl.uniform1f(U.uTime, u.time);
-      gl.uniform1f(U.uBase, u.base);
-      gl.uniform1f(U.uVertical, u.vertical ? 1 : 0);
-      gl.uniform1f(U.uAmp, u.amp);
-      gl.uniform1f(U.uPointerAlong, u.pointerAlong);
-      gl.uniform2f(U.uPointer, u.pointer[0], u.pointer[1]);
-      gl.uniform1f(U.uPull, u.pull);
-      gl.uniform1f(U.uWell, u.well);
-      gl.uniform1f(U.uEnergy, u.energy);
-      gl.uniform1f(U.uReveal, u.reveal);
-      gl.uniform1f(U.uScroll, u.scroll);
-      gl.uniform1f(U.uQuality, u.quality);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    },
-    dispose() {
-      gl.deleteBuffer(buf);
-      gl.deleteProgram(program);
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      pass.draw({
+        uRes: [u.width, u.height],
+        uDpr: u.dpr,
+        uTime: u.time,
+        uBase: u.base,
+        uVertical: u.vertical ? 1 : 0,
+        uAmp: u.amp,
+        uPointerAlong: u.pointerAlong,
+        uPointer: u.pointer,
+        uPull: u.pull,
+        uWell: u.well,
+        uEnergy: u.energy,
+        uReveal: u.reveal,
+        uQuality: u.quality,
+      });
     },
   };
 }

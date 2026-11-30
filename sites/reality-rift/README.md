@@ -18,9 +18,18 @@ Chinese): [`SPEC.md`](SPEC.md).
   other layer's face hidden, so both layers share one geometry. The night layer is clipped
   by a CSS `polygon()` that follows the seam (`core/rift/seam.ts`). All text stays real,
   selectable DOM.
-- **WebGL2** (`ui/rift/shader.ts`) draws only light over the DOM: the seam with chromatic
-  fringes, the gravity lens near the cursor, sparks, rain, bokeh, grain. Without WebGL the
-  seam falls back to a CSS line (`/?nowebgl` forces it).
+- **WebGL2**, two canvases on one helper (`ui/rift/gl.ts`):
+  - `ui/rift/scene.ts` draws the night world behind the night text: a procedural city seen
+    through a rain-streaked window (skyline layers, windows, neon signs, fog, searchlights,
+    rain, bokeh, drops on the glass that refract the city). The canvas is fixed inside the
+    night layer, so the layer's clip-path cuts it along the seam. Scrolling pans the city.
+  - `ui/rift/shader.ts` draws only light over the DOM: the seam with chromatic fringes, the
+    gravity lens near the cursor, sparks, grain.
+  Without WebGL the seam falls back to a CSS line and the night side to a gradient
+  (`/?nowebgl` forces it; `/?hq` pins full quality for screenshots on software WebGL).
+- **Opening**: on load the rift tears in from the edge, sweeps across to show the night
+  side, then settles at about two thirds (`INTRO` in `ui/rift/RiftExperience.tsx`). Any
+  input takes over at once; reduced motion skips it.
 - **Accessible**: the rift is a keyboard slider (arrows, Home/End, Enter toggles), the
   layer that covers less of the screen is hidden from screen readers, reduced motion stops
   every animation, and phones get a horizontal rift and a toggle button.
