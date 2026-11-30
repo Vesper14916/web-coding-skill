@@ -27,6 +27,9 @@ Chinese): [`SPEC.md`](SPEC.md).
     gravity lens near the cursor, sparks, grain.
   Without WebGL the seam falls back to a CSS line and the night side to a gradient
   (`/?nowebgl` forces it; `/?hq` pins full quality for screenshots on software WebGL).
+- **Ink feathering**: near the seam both faces' text and cards fade out (CSS masks driven
+  by `--ink`), while the paper and the city stay cut sharply, so half a paper word never
+  meets half a night word. The hero gets a wider feather for its large letters.
 - **Opening**: on load the rift tears in from the edge, sweeps across to show the night
   side, then settles at about two thirds (`INTRO` in `ui/rift/RiftExperience.tsx`). Any
   input takes over at once; reduced motion skips it.

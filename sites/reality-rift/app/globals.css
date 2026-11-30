@@ -115,6 +115,36 @@ html.is-dragging * {
   z-index: 1;
 }
 
+/* Ink feathering (see RiftExperience): text and cards fade out toward the seam on both
+   faces, while the paper and the city stay cut sharply by the clip-path. */
+.rift {
+  --ink: 100000px;
+  --ink-gap: 14px;
+  --ink-fade: 72px;
+}
+
+/* The hero's letters are wider than the fade: it gets a wider feather of its own. */
+.hero {
+  --ink-gap: 26px;
+  --ink-fade: clamp(90px, 11vw, 150px);
+}
+
+.rift--vertical .rift__layer--paper > .spread > * {
+  mask-image: linear-gradient(90deg, #000 calc(var(--ink) - var(--ink-fade)), transparent calc(var(--ink) - var(--ink-gap)));
+}
+
+.rift--vertical .rift__layer--night > .spread > * {
+  mask-image: linear-gradient(90deg, transparent calc(var(--ink) + var(--ink-gap)), #000 calc(var(--ink) + var(--ink-fade)));
+}
+
+.rift--horizontal .rift__layer--paper > .spread {
+  mask-image: linear-gradient(180deg, #000 calc(var(--ink) - var(--ink-fade)), transparent calc(var(--ink) - var(--ink-gap)));
+}
+
+.rift--horizontal .rift__layer--night > .spread {
+  mask-image: linear-gradient(180deg, transparent calc(var(--ink) + var(--ink-gap)), #000 calc(var(--ink) + var(--ink-fade)));
+}
+
 .rift__canvas {
   position: fixed;
   inset: 0;

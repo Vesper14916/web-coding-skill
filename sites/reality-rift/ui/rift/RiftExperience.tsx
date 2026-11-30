@@ -224,6 +224,9 @@ export function RiftExperience({ site }: { site: SiteContent }) {
     let size = { w: 0, h: 0, dpr: 1, sceneDpr: 1 };
     const scrambleState = new WeakMap<Element, { shown: boolean; timer?: number }>();
     const scrambleTargets = Array.from(night.querySelectorAll<HTMLElement>("[data-scramble]"));
+    const nightSpread = night.querySelector<HTMLElement>(".spread");
+    let lastInk = "";
+    let padLeft = 0; // the spread's left padding, read on resize only
 
     if (typeof navigator !== "undefined" && (navigator.hardwareConcurrency || 8) <= 2) s.renderScale = 0.5;
     const resize = () => {
@@ -234,6 +237,7 @@ export function RiftExperience({ site }: { site: SiteContent }) {
       size = { w: window.innerWidth, h: window.innerHeight, dpr, sceneDpr };
       rendererRef.current?.resize(size.w, size.h, dpr);
       sceneRendererRef.current?.resize(size.w, size.h, sceneDpr);
+      if (nightSpread) padLeft = parseFloat(getComputedStyle(nightSpread).paddingLeft) || 0;
     };
     resize();
     window.addEventListener("resize", resize);
@@ -350,6 +354,20 @@ export function RiftExperience({ site }: { site: SiteContent }) {
         root.style.setProperty("--seam", `${base.toFixed(1)}px`);
       }
       if (!lite) root.style.setProperty("--energy", s.energy.toFixed(3));
+
+      // Ink feathering: both faces' text fades out near the seam (CSS masks), so half a paper
+      // word never meets half a night word. Vertical: masks sit on the spread's blocks, which
+      // share the content box's left edge. Horizontal: one mask on the spread, from its top.
+      // Both spreads share one geometry, so one variable serves both layers.
+      if (nightSpread) {
+        const sr = nightSpread.getBoundingClientRect();
+        const origin = vertical ? sr.left + padLeft : sr.top;
+        const ink = (base - origin).toFixed(1);
+        if (ink !== lastInk) {
+          lastInk = ink;
+          root.style.setProperty("--ink", `${ink}px`);
+        }
+      }
 
       rendererRef.current?.render({
         width: size.w,
