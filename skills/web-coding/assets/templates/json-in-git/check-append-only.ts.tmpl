@@ -1,0 +1,233 @@
+/**
+ * Append-only check: compare data files at a base commit with the working tree and fail
+ * when history was rewritten. Template from the web-coding skill (references/json-in-git). Copy to
+ * scripts/check-append-only.ts and edit the CONFIG section only.
+ *
+ *   package.json:  "check:append-only": "tsx scripts/check-append-only.ts"
+ *                  and add it to "check".
+ *   CI:            checkout with fetch-depth: 0; pass the PR base as DATA_BASE_REF.
+ *
+ * Base commit, in this order (the one used is printed):
+ *   1. DATA_BASE_REF            explicit; must exist, otherwise the check FAILS
+ *   2. VERCEL_GIT_PREVIOUS_SHA  hosting platform's previous deploy (adjust for your host)
+ *   3. HEAD                     when data files have uncommitted changes
+ *   4. HEAD~1                   otherwise
+ * With a single commit and no explicit base there is nothing to compare; it says so.
+ *
+ * The diff logic is a pure function (diffCollection) so unit tests can call it directly.
+ */
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+
+// ---------------------------------------------------------------- CONFIG (edit) ----
+
+/** Which fields may change on an existing record. */
+export type FieldPolicy =
+  | { kind: "nothing" } // fully immutable: history
+  | { kind: "only"; fields: string[] } // only these may change
+  | { kind: "except"; fields: string[] }; // everything but these may change
+
+export const NOTHING: FieldPolicy = { kind: "nothing" };
+export const only = (...fields: string[]): FieldPolicy => ({ kind: "only", fields });
+export const except = (...fields: string[]): FieldPolicy => ({ kind: "except", fields });
+
+type CollectionRule = {
+  /** Data file, relative to the repository root. Use a RegExp for many files (e.g. history). */
+  file: string | RegExp;
+  /** "jsonl" = one record per line; "json" = an array at `path` inside the object. */
+  kind: "json" | "jsonl";
+  /** For kind "json": key path to the array, e.g. ["items"]. */
+  path?: string[];
+  idKey: string;
+  policy: FieldPolicy;
+  /** May records be removed? Default false. */
+  allowRemoval?: boolean;
+};
+
+const RULES: CollectionRule[] = [
+  { file: "data/items.json", kind: "json", path: ["items"], idKey: "id", policy: except("id", "title", "provenance") },
+  { file: "data/sources.json", kind: "json", path: ["sources"], idKey: "id", policy: only("title") },
+  { file: /^data\/history\/\d{4}-\d{2}\.jsonl$/, kind: "jsonl", idKey: "id", policy: NOTHING },
+];
+
+/** Directory whose changes count as "data changed" for base selection. */
+const DATA_DIR = "data";
+
+// ------------------------------------------------------------------- logic ----
+
+export type Finding = { where: string; message: string };
+
+/** Sort object keys recursively so key order never matters. */
+export function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value !== null && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(value as object).sort()) out[k] = canonical((value as Record<string, unknown>)[k]);
+    return out;
+  }
+  return value;
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+
+function mayChange(policy: FieldPolicy, field: string): boolean {
+  if (policy.kind === "nothing") return false;
+  if (policy.kind === "only") return policy.fields.includes(field);
+  return !policy.fields.includes(field);
+}
+
+function index(rows: unknown, idKey: string, label: string, findings: Finding[]): Map<string, Record<string, unknown>> {
+  const map = new Map<string, Record<string, unknown>>();
+  if (!Array.isArray(rows)) {
+    findings.push({ where: label, message: "collection is not an array" });
+    return map;
+  }
+  rows.forEach((row, i) => {
+    if (row === null || typeof row !== "object" || Array.isArray(row)) {
+      findings.push({ where: `${label}[${i}]`, message: "record is not an object" });
+      return;
+    }
+    const id = (row as Record<string, unknown>)[idKey];
+    if (typeof id !== "string" || id === "") {
+      findings.push({ where: `${label}[${i}]`, message: `record has no "${idKey}"` });
+      return;
+    }
+    if (map.has(id)) findings.push({ where: `${label}[${i}]`, message: `duplicate ${idKey} "${id}"` });
+    else map.set(id, row as Record<string, unknown>);
+  });
+  return map;
+}
+
+/** Compare one collection. `before` undefined means the file is new: everything is an addition. */
+export function diffCollection(
+  before: unknown,
+  after: unknown,
+  rule: Pick<CollectionRule, "idKey" | "policy" | "allowRemoval">,
+  label: string,
+): Finding[] {
+  const findings: Finding[] = [];
+  const next = index(after, rule.idKey, label, findings);
+  if (before === undefined) return findings;
+  const prev = index(before, rule.idKey, `${label} (base)`, []);
+  for (const [id, old] of prev) {
+    const cur = next.get(id);
+    if (!cur) {
+      if (!rule.allowRemoval) findings.push({ where: `${label} ${id}`, message: "record was removed" });
+      continue;
+    }
+    const fields = new Set([...Object.keys(old), ...Object.keys(cur)]);
+    for (const f of fields) {
+      if (!same(old[f], cur[f]) && !mayChange(rule.policy, f)) {
+        findings.push({ where: `${label} ${id}`, message: `field "${f}" may not change` });
+      }
+    }
+  }
+  return findings;
+}
+
+// --------------------------------------------------------------------- git ----
+
+function git(args: string[]): string {
+  return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+}
+
+function commitExists(ref: string): boolean {
+  try {
+    git(["cat-file", "-e", `${ref}^{commit}`]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Returns the base commit, or null when there is nothing to compare. Throws on a bad explicit base. */
+export function resolveBase(): { ref: string; why: string } | null {
+  const explicit = (process.env.DATA_BASE_REF ?? "").trim();
+  if (explicit) {
+    if (!commitExists(explicit)) throw new Error(`DATA_BASE_REF=${explicit} is not a commit in this clone (fetch full history?)`);
+    return { ref: explicit, why: "DATA_BASE_REF" };
+  }
+  const platform = (process.env.VERCEL_GIT_PREVIOUS_SHA ?? "").trim();
+  if (platform && commitExists(platform)) return { ref: platform, why: "platform previous deploy" };
+  const dirty = git(["status", "--porcelain", "--", DATA_DIR]).trim() !== "";
+  if (dirty && commitExists("HEAD")) return { ref: "HEAD", why: "uncommitted data changes" };
+  if (commitExists("HEAD~1")) return { ref: "HEAD~1", why: "previous commit" };
+  return null;
+}
+
+function trackedAt(ref: string): string[] {
+  return git(["ls-tree", "-r", "--name-only", ref, "--", DATA_DIR]).split("\n").filter(Boolean);
+}
+
+function readAt(ref: string, file: string): string | undefined {
+  try {
+    return git(["show", `${ref}:${file}`]);
+  } catch {
+    return undefined; // file did not exist at base
+  }
+}
+
+function load(text: string | undefined, rule: CollectionRule, label: string, findings: Finding[]): unknown {
+  if (text === undefined) return undefined;
+  try {
+    if (rule.kind === "jsonl") return text.split("\n").filter((l) => l.trim() !== "").map((l) => JSON.parse(l));
+    let v: unknown = JSON.parse(text);
+    for (const key of rule.path ?? []) v = v !== null && typeof v === "object" ? (v as Record<string, unknown>)[key] : undefined;
+    return v;
+  } catch (e) {
+    findings.push({ where: label, message: `cannot parse: ${(e as Error).message}` });
+    return null; // reported; index() will also flag "not an array"
+  }
+}
+
+function filesFor(rule: CollectionRule, base: string): string[] {
+  if (typeof rule.file === "string") return [rule.file];
+  const now = git(["ls-files", "--cached", "--others", "--exclude-standard", "--", DATA_DIR]).split("\n");
+  const then = trackedAt(base);
+  return [...new Set([...now, ...then])].filter((f) => (rule.file as RegExp).test(f)).sort();
+}
+
+export function main(): number {
+  let base: { ref: string; why: string } | null;
+  try {
+    base = resolveBase();
+  } catch (e) {
+    console.error(`append-only: ${(e as Error).message}`);
+    return 1;
+  }
+  if (!base) {
+    console.log("append-only: no base commit (first commit, no DATA_BASE_REF); nothing to compare");
+    return 0;
+  }
+  console.log(`append-only: comparing with ${base.ref} (${base.why})`);
+
+  const findings: Finding[] = [];
+  for (const rule of RULES) {
+    for (const file of filesFor(rule, base.ref)) {
+      const beforeText = readAt(base.ref, file);
+      const afterText = existsSync(file) ? readFileSync(file, "utf8") : undefined;
+      if (beforeText !== undefined && afterText === undefined) {
+        findings.push({ where: file, message: "data file was deleted" });
+        continue;
+      }
+      if (afterText === undefined) continue;
+      const before = load(beforeText, rule, `${file} (base)`, findings);
+      const after = load(afterText, rule, file, findings);
+      findings.push(...diffCollection(before, after, rule, file));
+    }
+  }
+
+  if (findings.length > 0) {
+    console.error(`append-only: ${findings.length} problem(s)`);
+    for (const f of findings) console.error(`  ${f.where}: ${f.message}`);
+    console.error("History is append-only: add a correction record instead of editing or deleting.");
+    return 1;
+  }
+  console.log("append-only: OK");
+  return 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = main();
+}

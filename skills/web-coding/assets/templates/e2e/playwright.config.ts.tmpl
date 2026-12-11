@@ -1,0 +1,88 @@
+/**
+ * Playwright config for headless e2e in cloud containers and CI.
+ * Template from the web-coding skill (references/e2e). Copy to playwright.config.ts and edit the
+ * CONFIG section only.
+ *
+ *   package.json:
+ *     "e2e":         "playwright test --trace off"
+ *     "e2e:preview": "playwright test --trace off"   (run with E2E_BASE_URL set)
+ *
+ * Target:
+ *   E2E_BASE_URL unset  -> Playwright builds nothing; it starts START_COMMAND (the built app)
+ *                          in the same process tree and tests http://127.0.0.1:PORT.
+ *   E2E_BASE_URL set    -> tests that URL (the preview or production deployment); no server
+ *                          is started.
+ *
+ * Browser:
+ *   E2E_BROWSER_PATH set -> launch that binary (the browser preinstalled in the container,
+ *                           when its revision does not match this Playwright version).
+ *   unset                -> Playwright's own browser (CI installs it; see e2e-ci.yml.tmpl).
+ *
+ * Traces: off by default. E2E_TRACE=retain-on-failure (or on-first-retry) when debugging.
+ */
+import { defineConfig, devices } from "@playwright/test";
+
+// ---------------------------------------------------------------- CONFIG (edit) ----
+
+/** Command that serves the BUILT app (not the dev server) on PORT. */
+const START_COMMAND = "npm run start";
+const PORT = Number(process.env.E2E_PORT ?? 3000);
+
+/** Environment for the server Playwright starts: mock mode for the model and external APIs. */
+const SERVER_ENV: Record<string, string> = {
+  // Example names; use the switch the app actually reads (see references/mocking.md).
+  AI_MOCK: "1",
+  EXTERNAL_API_MOCK: "1",
+};
+
+/** Viewports. Phone width matches the core's P1 gate; check the project's SPEC.md. */
+const PHONE = { width: 375, height: 812 };
+const DESKTOP = { width: 1280, height: 800 };
+
+// ------------------------------------------------------------------ end CONFIG ----
+
+const isCI = !!process.env.CI;
+const externalTarget = process.env.E2E_BASE_URL?.replace(/\/+$/, "");
+const baseURL = externalTarget ?? `http://127.0.0.1:${PORT}`;
+const executablePath = process.env.E2E_BROWSER_PATH || undefined;
+type TraceMode = "off" | "on" | "retain-on-failure" | "on-first-retry";
+const trace = (process.env.E2E_TRACE as TraceMode | undefined) ?? "off";
+
+export default defineConfig({
+  testDir: "e2e",
+  outputDir: "test-results",
+  fullyParallel: true,
+  forbidOnly: isCI,
+  // Retries only in CI, and a test that needed one is reported as flaky: fix it, do not ignore it.
+  retries: isCI ? 1 : 0,
+  workers: isCI ? 2 : undefined,
+  reporter: isCI ? [["list"], ["html", { open: "never" }]] : [["list"]],
+  use: {
+    baseURL,
+    headless: true,
+    trace,
+    screenshot: "only-on-failure",
+    video: "off",
+    // Requests from a service worker bypass page.route; block workers so mocks and guards see everything.
+    serviceWorkers: "block",
+    launchOptions: executablePath ? { executablePath } : {},
+    // Same clock and language everywhere, so CI and the container render alike.
+    locale: "en-US",
+    timezoneId: "UTC",
+  },
+  projects: [
+    { name: "phone", use: { ...devices["Desktop Chrome"], viewport: PHONE, isMobile: true, hasTouch: true } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: DESKTOP } },
+  ],
+  webServer: externalTarget
+    ? undefined
+    : {
+        command: START_COMMAND,
+        url: baseURL,
+        env: { ...SERVER_ENV, PORT: String(PORT) },
+        reuseExistingServer: !isCI,
+        timeout: 120_000,
+        stdout: "ignore",
+        stderr: "pipe",
+      },
+});

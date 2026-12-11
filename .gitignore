@@ -1,0 +1,16 @@
+# Local agent coordination metadata (never commit)
+# Note: Do NOT ignore .agents/ or .agents/skills/ — vendored project skills are tracked.
+.agents/teamwork/
+
+# Dependencies & build artifacts
+node_modules/
+.next/
+coverage/
+
+# Environment & secrets
+.env*
+!.env.example
+
+# OS & logs
+.DS_Store
+*.log

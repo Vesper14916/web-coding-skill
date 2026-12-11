@@ -1,0 +1,128 @@
+# Template from the web-coding skill (references/e2e). Two jobs:
+#   e2e          on every PR and push to main: build, start the built app, run all e2e at
+#                phone and desktop width against it, upload report and screenshots.
+#   e2e-preview  when the hosting platform reports a successful preview deployment: run the
+#                smoke e2e against the preview URL.
+# Copy to .github/workflows/e2e.yml (or merge the e2e job into ci.yml after the check job).
+# Action references use major tags as examples; pin them to commit SHAs (pitfall WC-CI-004)
+# and check each action's current docs for inputs.
+name: E2E
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  deployment_status:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.event.pull_request.number || github.event.deployment.id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  e2e:
+    if: github.event_name != 'deployment_status'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # Browsers are cached per Playwright version; OS packages are installed only here in
+      # CI, never in the cloud container (it has a preinstalled browser).
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+      - name: Install browser and OS dependencies
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Install OS dependencies only (browser restored from cache)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - run: npm run build
+        env:
+          # The same mock switches as SERVER_ENV in playwright.config.ts, in case the build
+          # reads them. No real keys: the e2e gate must pass without secrets (WC-CI-031).
+          AI_MOCK: "1"
+          EXTERNAL_API_MOCK: "1"
+
+      - name: E2E (built app, phone and desktop)
+        run: npx playwright test
+        env:
+          E2E_SCREENSHOTS: "1"
+          # Traces only for the retry of a failing test, as a debugging artifact.
+          E2E_TRACE: on-first-retry
+
+      - name: Upload report, traces and screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  e2e-preview:
+    # Runs for successful deployments that are not production. Check your hosting platform's
+    # docs for the environment names it reports and whether it sends deployment statuses.
+    if: >-
+      github.event_name == 'deployment_status' &&
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment != 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install browser and OS dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Smoke e2e against the preview URL
+        run: npx playwright test e2e/smoke.spec.ts
+        env:
+          E2E_BASE_URL: ${{ github.event.deployment_status.environment_url }}
+          E2E_SCREENSHOTS: "1"
+          # Protected previews: the platform's automation bypass, sent only to the app origin.
+          # Header name: check your platform's current docs. Leave unset if previews are public.
+          E2E_BYPASS_HEADER: ${{ vars.E2E_BYPASS_HEADER }}
+          E2E_BYPASS_VALUE: ${{ secrets.E2E_BYPASS_VALUE }}
+
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-preview-${{ github.event.deployment.id }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

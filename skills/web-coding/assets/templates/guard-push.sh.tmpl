@@ -1,0 +1,355 @@
+#!/usr/bin/env bash
+# web-coding PreToolUse guard (Claude Code only; optional extra).
+# Copy to .claude/hooks/guard-push.sh and make it executable. Wired in .claude/settings.json:
+#   "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command",
+#     "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-push.sh\"", "timeout": 30 } ] } ] }
+#
+# Blocks Bash commands that would push to a protected branch or force-push:
+#   - a bare "git push" (or "git push <remote>" / "HEAD") while the current branch, or its
+#     push destination (@{push}), is protected; push.default=matching; remote.<name>.push
+#   - an explicit destination: main, HEAD:main, refs/heads/main, :main (delete), globs
+#   - --force, -f, --force-with-lease, --force-if-includes, +refspec, --mirror, --all,
+#     --branches, --prune, and --delete / -d of a protected branch
+#   - inside compound commands (&&, ||, ;, |, &, newlines), subshells, $(...), backticks,
+#     bash -c / sh -c / eval strings, and "git -C <dir>", "cd <dir> &&" prefixes
+#   - a push whose target cannot be known (a $VARIABLE in the refspec, unknown branch)
+# Everything else is allowed. Normal pushes to other branches pass.
+#
+# Contract (Claude Code hooks docs, check current docs): the hook receives the tool call as
+# JSON on stdin (tool_name, tool_input.command, cwd). Exit 2 blocks the call and stderr is
+# shown to Claude as the reason. Exit 0 without output means "no decision".
+# Known gaps: git aliases, scripts that push from inside a file, and tools other than git
+# (for example the GitHub API) are not seen. CI's main-guard job detects what slips through.
+
+set -u
+
+# Space-separated branch names that must only change through a pull request.
+PROTECTED_BRANCHES="${WC_PROTECTED_BRANCHES:-main master}"
+
+input=$(cat)
+
+if ! command -v node >/dev/null 2>&1; then
+  # Without node the command cannot be parsed: block only what clearly looks like a push.
+  case "$input" in
+    *git*push*)
+      echo "web-coding guard: node is not available, so this git push cannot be checked. Push from a branch with node installed, or ask the owner." >&2
+      exit 2 ;;
+  esac
+  exit 0
+fi
+
+GUARD_JS=$(cat <<'NODE'
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const cp = require("child_process");
+
+const PROTECTED = new Set((process.env.WC_GUARD_PROTECTED || "main master").split(/\s+/).filter(Boolean));
+
+let input;
+try { input = JSON.parse(fs.readFileSync(0, "utf8")); } catch { process.exit(0); }
+if (!input || typeof input !== "object") process.exit(0);
+if (input.tool_name && input.tool_name !== "Bash") process.exit(0);
+const command = input.tool_input && input.tool_input.command;
+if (typeof command !== "string" || !command.trim()) process.exit(0);
+const startDir = (typeof input.cwd === "string" && input.cwd) || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+
+// ---------- lexer: words and separators, with nested command strings ----------
+// Token: {t:"w", v, dyn} word; {t:"sep"}; {t:"(" } / {t:")"} subshell; nested strings are
+// returned separately and analysed on their own.
+function lex(src) {
+  const toks = [];
+  const nested = [];
+  let i = 0;
+  let w = null; // {v, dyn, quoted}
+  const heredocs = [];
+  const push = () => { if (w) { toks.push({ t: "w", v: w.v, dyn: w.dyn, q: w.quoted }); w = null; } };
+  const cur = () => (w || (w = { v: "", dyn: false, quoted: false }));
+  const capture = (open, close, from) => {
+    // from points after the opening char; returns [inner, indexAfterClose]
+    let depth = 1, j = from, q = null;
+    while (j < src.length) {
+      const c = src[j];
+      if (q) { if (c === "\\" && q === '"') j++; else if (c === q) q = null; }
+      else if (c === "'" || c === '"') q = c;
+      else if (c === "\\") j++;
+      else if (c === open) depth++;
+      else if (c === close && --depth === 0) return [src.slice(from, j), j + 1];
+      j++;
+    }
+    return [src.slice(from), src.length];
+  };
+  const dollar = () => {
+    // at src[i] === "$"
+    const n = src[i + 1];
+    if (n === "(" && src[i + 2] === "(") { const [, e] = capture("(", ")", i + 2); i = e + (src[e] === ")" ? 1 : 0); cur().dyn = true; return; }
+    if (n === "(") { const [inner, e] = capture("(", ")", i + 2); nested.push(inner); i = e; cur().dyn = true; return; }
+    if (n === "{") { const [, e] = capture("{", "}", i + 2); i = e; cur().dyn = true; return; }
+    if (n && /[A-Za-z0-9_@*#?$!-]/.test(n)) { i += 2; while (i < src.length && /[A-Za-z0-9_]/.test(src[i])) i++; cur().dyn = true; return; }
+    cur().v += "$"; i++;
+  };
+  const backtick = () => {
+    let j = i + 1, s = "";
+    while (j < src.length && src[j] !== "`") { if (src[j] === "\\") { s += src[j + 1] || ""; j += 2; } else s += src[j++]; }
+    nested.push(s); i = j + 1; cur().dyn = true;
+  };
+  while (i < src.length) {
+    const c = src[i];
+    if (c === "\n") {
+      push(); toks.push({ t: "sep" }); i++;
+      while (heredocs.length) {
+        const { delim, strip } = heredocs.shift();
+        while (i < src.length) {
+          let e = src.indexOf("\n", i); if (e < 0) e = src.length;
+          const line = src.slice(i, e);
+          i = e + 1;
+          if ((strip ? line.replace(/^\t+/, "") : line) === delim) break;
+        }
+      }
+      continue;
+    }
+    if (c === " " || c === "\t") { push(); i++; continue; }
+    if (c === "\\") { if (src[i + 1] === "\n") { i += 2; continue; } cur().v += src[i + 1] || ""; i += 2; continue; }
+    if (c === "'") { const e = src.indexOf("'", i + 1); const end = e < 0 ? src.length : e; cur().v += src.slice(i + 1, end); w.quoted = true; i = end + 1; continue; }
+    if (c === '"') {
+      cur().quoted = true; i++;
+      while (i < src.length && src[i] !== '"') {
+        if (src[i] === "\\" && /["\\$`\n]/.test(src[i + 1] || "")) { if (src[i + 1] !== "\n") w.v += src[i + 1]; i += 2; }
+        else if (src[i] === "$") dollar();
+        else if (src[i] === "`") backtick();
+        else w.v += src[i++];
+      }
+      i++; continue;
+    }
+    if (c === "$") { dollar(); continue; }
+    if (c === "`") { backtick(); continue; }
+    if (c === "#" && !w) { while (i < src.length && src[i] !== "\n") i++; continue; }
+    if ((c === "<" || c === ">") && src[i + 1] === "(") { push(); const [inner, e] = capture("(", ")", i + 2); nested.push(inner); i = e; continue; }
+    if (c === "<" || c === ">" || (c === "&" && src[i + 1] === ">")) {
+      if (w && /^\d+$/.test(w.v) && !w.quoted && !w.dyn) w = null; else push();
+      if (c === "<" && src.startsWith("<<<", i)) { i += 3; skipWord(); continue; }
+      if (c === "<" && src[i + 1] === "<") {
+        i += 2; let strip = false; if (src[i] === "-") { strip = true; i++; }
+        while (src[i] === " " || src[i] === "\t") i++;
+        let d = ""; while (i < src.length && !/[\s;&|<>()]/.test(src[i])) { if (!"'\"\\".includes(src[i])) d += src[i]; i++; }
+        heredocs.push({ delim: d, strip }); continue;
+      }
+      i++; while (src[i] === ">" || src[i] === "&" || src[i] === "|") i++;
+      if (/^\d|-/.test(src[i] || "") && src[i - 1] === "&") { while (i < src.length && /[\d-]/.test(src[i])) i++; continue; }
+      skipWord(); continue;
+    }
+    if (c === ";" || c === "&" || c === "|") { push(); toks.push({ t: "sep" }); i++; while (src[i] === "&" || src[i] === "|" || src[i] === ";") i++; continue; }
+    if (c === "(" || c === ")") { push(); toks.push({ t: c }); i++; continue; }
+    cur().v += c; i++;
+  }
+  push();
+  return { toks, nested };
+
+  function skipWord() {
+    while (src[i] === " " || src[i] === "\t") i++;
+    const save = w; w = null;
+    while (i < src.length && !/[\s;&|<>()]/.test(src[i])) {
+      if (src[i] === "'" ) { const e = src.indexOf("'", i + 1); i = e < 0 ? src.length : e + 1; }
+      else if (src[i] === '"') { i++; while (i < src.length && src[i] !== '"') { if (src[i] === "\\") i++; i++; } i++; }
+      else i++;
+    }
+    w = save;
+  }
+}
+
+// ---------- git helpers ----------
+function gitOut(dir, args) {
+  if (!dir) return null;
+  try {
+    return cp.execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 5000 }).trim();
+  } catch { return null; }
+}
+const currentBranch = (dir) => gitOut(dir, ["symbolic-ref", "--short", "-q", "HEAD"]) || null;
+function branchOfRef(ref) {
+  // Destination ref → branch name, or null when it is not a branch (tags, notes).
+  let r = ref;
+  if (r.startsWith("refs/heads/")) return r.slice(11);
+  if (r.startsWith("refs/")) return null;
+  if (r.startsWith("heads/")) return r.slice(6);
+  return r;
+}
+function globHitsProtected(pattern) {
+  if (!pattern.includes("*")) return false;
+  const re = new RegExp("^" + pattern.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$");
+  for (const b of PROTECTED) if (re.test(`refs/heads/${b}`) || re.test(b) || re.test(`heads/${b}`)) return true;
+  return false;
+}
+function resolveDir(base, d) {
+  if (!base) return null;
+  if (d === "~" || d.startsWith("~/")) return path.join(os.homedir(), d.slice(1));
+  return path.resolve(base, d);
+}
+
+// ---------- analysis ----------
+const blocks = [];
+const block = (why, words) => blocks.push(`${why} [${words.join(" ").slice(0, 120)}]`);
+
+function analyse(src, dir, depth) {
+  if (depth > 6) return;
+  const { toks, nested } = lex(src);
+  for (const n of nested) analyse(n, dir, depth + 1);
+  const dirs = [dir];
+  let words = [];
+  const flush = () => { if (words.length) simple(words); words = []; };
+  for (const t of toks) {
+    if (t.t === "w") { words.push(t); continue; }
+    flush();
+    if (t.t === "(") dirs.push(dirs[dirs.length - 1]);
+    else if (t.t === ")" && dirs.length > 1) dirs.pop();
+  }
+  flush();
+
+  function simple(ws) {
+    let k = 0;
+    const KEYWORDS = new Set(["if", "then", "else", "elif", "do", "while", "until", "!", "{", "}", "time", "fi", "done"]);
+    while (k < ws.length && (KEYWORDS.has(ws[k].v) && !ws[k].q || /^[A-Za-z_][A-Za-z0-9_]*=/.test(ws[k].v) && !ws[k].q)) k++;
+    // wrappers
+    for (;;) {
+      const v = ws[k] && ws[k].v;
+      if (v === undefined) return;
+      const base = path.basename(v);
+      if (["command", "builtin", "exec", "nohup", "nice", "stdbuf", "chronic", "unbuffer"].includes(base)) {
+        k++; while (ws[k] && ws[k].v.startsWith("-")) { if (["-n", "-o", "-e", "-i"].includes(ws[k].v) && base !== "command") k++; k++; } continue;
+      }
+      if (base === "sudo" || base === "doas") { k++; while (ws[k] && ws[k].v.startsWith("-")) { if (["-u", "-g", "-C", "-D"].includes(ws[k].v)) k++; k++; } continue; }
+      if (base === "env") { k++; while (ws[k] && (ws[k].v.startsWith("-") || /^[A-Za-z_][A-Za-z0-9_]*=/.test(ws[k].v))) { if (["-u", "-C", "-S"].includes(ws[k].v)) k++; k++; } continue; }
+      if (base === "timeout") { k++; while (ws[k] && ws[k].v.startsWith("-")) { if (["-s", "-k", "--signal", "--kill-after"].includes(ws[k].v)) k++; k++; } k++; continue; }
+      if (base === "xargs") { k++; while (ws[k] && ws[k].v.startsWith("-")) { if (["-I", "-n", "-P", "-L", "-d", "-E", "-s"].includes(ws[k].v)) k++; k++; } if (ws[k]) ws.push({ v: "$XARGS", dyn: true }); continue; }
+      break;
+    }
+    const head = path.basename(ws[k].v);
+    const args = ws.slice(k + 1);
+    const curDir = dirs[dirs.length - 1];
+    if (head === "cd" || head === "pushd") {
+      const target = args.find((a) => !a.v.startsWith("-") || a.v === "-");
+      if (!target) dirs[dirs.length - 1] = os.homedir();
+      else if (target.dyn || target.v === "-") dirs[dirs.length - 1] = null;
+      else dirs[dirs.length - 1] = resolveDir(curDir, target.v);
+      return;
+    }
+    if (["bash", "sh", "zsh", "dash", "ksh"].includes(head)) {
+      const ci = args.findIndex((a) => /^-[a-z]*c[a-z]*$/.test(a.v));
+      if (ci >= 0 && args[ci + 1]) analyse(args[ci + 1].v, curDir, depth + 1);
+      return;
+    }
+    if (head === "eval") { analyse(args.map((a) => a.v).join(" "), curDir, depth + 1); return; }
+    if (head === "git") gitCommand(args, curDir);
+  }
+}
+
+function gitCommand(args, dir) {
+  let k = 0;
+  let d = dir;
+  const config = [];
+  while (k < args.length && args[k].v.startsWith("-")) {
+    const a = args[k].v;
+    if (a === "-C") { const t = args[k + 1]; d = !t || t.dyn ? null : resolveDir(d, t.v); k += 2; continue; }
+    if (a === "-c") { if (args[k + 1]) config.push(args[k + 1].v); k += 2; continue; }
+    if (["--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix", "--config-env", "--list-cmds"].includes(a)) { k += 2; continue; }
+    k++;
+  }
+  const sub = args[k];
+  if (!sub || sub.v !== "push") return;
+  gitPush(args.slice(k + 1), d, config, ["git", ...args.map((x) => x.v)]);
+}
+
+function gitPush(args, dir, config, shown) {
+  const pos = [];
+  let force = false, del = false, mirror = false, all = false, prune = false, endOpts = false;
+  for (let k = 0; k < args.length; k++) {
+    const a = args[k];
+    const v = a.v;
+    if (!endOpts && v === "--") { endOpts = true; continue; }
+    if (!endOpts && v.startsWith("--")) {
+      const name = v.split("=")[0];
+      if (name.startsWith("--force") || name === "--force-with-lease" || name === "--force-if-includes") force = true;
+      else if (name === "--mirror") mirror = true;
+      else if (name === "--all" || name === "--branches") all = true;
+      else if (name === "--prune") prune = true;
+      else if (name === "--delete") del = true;
+      else if (["--repo", "--receive-pack", "--exec", "--push-option"].includes(name) && !v.includes("=")) k++;
+      continue;
+    }
+    if (!endOpts && v.startsWith("-") && v.length > 1) {
+      for (let j = 1; j < v.length; j++) {
+        const f = v[j];
+        if (f === "f") force = true;
+        else if (f === "d") del = true;
+        else if (f === "o") { if (j === v.length - 1) k++; break; }
+      }
+      continue;
+    }
+    pos.push(a);
+  }
+  if (force) return block("force-push is not allowed", shown);
+  if (mirror) return block("--mirror overwrites every remote branch, including main", shown);
+  if (all) return block("--all/--branches pushes every local branch, including main", shown);
+  if (prune) return block("--prune can delete remote branches, including main", shown);
+  if (pos.some((p) => p.dyn)) return block("the push target contains a variable or command substitution and cannot be checked; write the branch name literally", shown);
+
+  const remote = pos[0] ? pos[0].v : null;
+  let specs = pos.slice(1).map((p) => p.v);
+  // "tag <name>" pushes a tag
+  const cleaned = [];
+  for (let k = 0; k < specs.length; k++) { if (specs[k] === "tag") { k++; continue; } cleaned.push(specs[k]); }
+  specs = cleaned;
+
+  const branch = currentBranch(dir);
+  const isProt = (b) => b !== null && PROTECTED.has(b);
+
+  if (!specs.length) {
+    if (del) return; // git refuses --delete without refs
+    const cfgDefault = config.find((c) => c.startsWith("push.default="));
+    const pushDefault = cfgDefault ? cfgDefault.split("=")[1] : gitOut(dir, ["config", "--get", "push.default"]);
+    if (pushDefault === "matching") return block("push.default=matching pushes main too; push one branch explicitly", shown);
+    const r = remote || (branch && gitOut(dir, ["config", "--get", `branch.${branch}.pushRemote`])) || gitOut(dir, ["config", "--get", "remote.pushDefault"]) || (branch && gitOut(dir, ["config", "--get", `branch.${branch}.remote`])) || "origin";
+    const configured = (gitOut(dir, ["config", "--get-all", `remote.${r}.push`]) || "").split("\n").filter(Boolean);
+    if (configured.length) return checkSpecs(configured, branch, del, shown);
+    if (!branch) return block("cannot determine the current branch for a bare git push; push with an explicit branch: git push origin <branch>", shown);
+    if (isProt(branch)) return block(`the current branch is ${branch}; work on a branch and merge through a pull request`, shown);
+    const dest = gitOut(dir, ["rev-parse", "--symbolic-full-name", "@{push}"]);
+    if (dest) { const m = /^refs\/remotes\/(.+)$/.exec(dest); if (m && [...PROTECTED].some((b) => m[1].endsWith(`/${b}`))) return block(`branch ${branch} pushes to ${m[1]}; push to a branch of the same name instead`, shown); }
+    return;
+  }
+  return checkSpecs(specs, branch, del, shown);
+}
+
+function checkSpecs(specs, branch, del, shown) {
+  for (let spec of specs) {
+    if (spec.startsWith("+")) return block(`"${spec}" is a force-push refspec`, shown);
+    let src, dst;
+    const c = spec.indexOf(":");
+    if (c >= 0) { src = spec.slice(0, c); dst = spec.slice(c + 1); } else { src = spec; dst = spec; }
+    if (globHitsProtected(dst)) return block(`refspec "${spec}" matches a protected branch`, shown);
+    if (c >= 0 && src === "" ) {
+      const b = branchOfRef(dst);
+      if (b && PROTECTED.has(b)) return block(`"${spec}" deletes ${b}`, shown);
+      continue;
+    }
+    if (dst === "" ) continue;
+    let target;
+    if (dst === "HEAD" || dst === "@") {
+      if (!branch) return block("HEAD is not on a branch (or the branch cannot be read); name the destination branch", shown);
+      target = branch;
+    } else target = branchOfRef(dst);
+    if (target && PROTECTED.has(target)) return block(del ? `this deletes ${target}` : `this pushes to ${target}; work on a branch and merge through a pull request`, shown);
+  }
+}
+
+analyse(command, startDir, 0);
+if (blocks.length) {
+  process.stderr.write(
+    "web-coding guard: blocked. " + blocks.join("; ") +
+    ". Hard rule: never push to main or master and never force-push. Push your own branch and open a pull request; if the owner really wants this, they run it themselves.\n");
+  process.exit(2);
+}
+process.exit(0);
+NODE
+)
+
+printf '%s' "$input" | WC_GUARD_PROTECTED="$PROTECTED_BRANCHES" node -e "$GUARD_JS"

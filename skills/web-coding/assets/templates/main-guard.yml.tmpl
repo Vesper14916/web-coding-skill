@@ -1,0 +1,93 @@
+# Copy to .github/workflows/main-guard.yml. Protects main for every agent and every person,
+# on any GitHub plan: on each push to main it asks the REST API which pull requests contain the
+# pushed commit (GET /repos/{owner}/{repo}/commits/{sha}/pulls) and fails when none was merged.
+# A red run on main means someone pushed directly: look at the commit, then revert it or open
+# a PR for it after the fact. This detects; it does not prevent (a ruleset or branch
+# protection prevents, where the plan allows one).
+#
+# Not checked through parent counts: squash and rebase merges have one parent, like a direct
+# push. Exempt: the repository's first commit; data-only pushes (every changed path under
+# data/) when the repository variable ALLOW_DATA_PUSH is "1" (Settings → Secrets and
+# variables → Actions → Variables). A force push to main always fails.
+#
+# Uses only the official actions/github-script action and GITHUB_TOKEN. The major tag is an
+# example: pin it to a full commit SHA (WC-CI-004) and check its current docs. If the default
+# branch is master, change the branch below.
+name: Main guard
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  merged-through-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Pushed commit came from a merged pull request
+        uses: actions/github-script@v7
+        env:
+          ALLOW_DATA_PUSH: ${{ vars.ALLOW_DATA_PUSH }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const sha = context.sha;
+            const before = context.payload.before || "";
+            const zero = /^0+$/.test(before);
+            const short = sha.slice(0, 7);
+            const how = "Work on a branch and merge through a pull request; never push to main directly.";
+
+            if (context.payload.forced) {
+              core.setFailed(`Force push to main (${short}). ${how} Restore main from the last good commit through a PR.`);
+              return;
+            }
+
+            const { data: commit } = await github.rest.repos.getCommit({ owner, repo, ref: sha });
+            if (commit.parents.length === 0) {
+              core.notice(`${short} is the repository's first commit; exempt.`);
+              return;
+            }
+
+            // The association can lag right after a merge, so ask up to three times.
+            let pulls = [];
+            for (let attempt = 1; attempt <= 3; attempt++) {
+              const res = await github.rest.repos.listPullRequestsAssociatedWithCommit({ owner, repo, commit_sha: sha });
+              pulls = res.data;
+              if (pulls.some((p) => p.merged_at)) break;
+              if (attempt < 3) await new Promise((r) => setTimeout(r, 10000));
+            }
+            const merged = pulls.filter((p) => p.merged_at);
+            if (merged.length) {
+              core.info(`${short} came from ${merged.map((p) => `#${p.number}`).join(", ")}.`);
+              return;
+            }
+
+            if (process.env.ALLOW_DATA_PUSH === "1") {
+              if (zero) {
+                core.setFailed(`${short}: no previous commit to compare with, so a data-only push cannot be confirmed. ${how}`);
+                return;
+              }
+              const { data: cmp } = await github.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: `${before}...${sha}`, per_page: 300 });
+              const files = cmp.files || [];
+              const paths = files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
+              const dataOnly = files.length > 0 && files.length < 300 && paths.every((p) => p.startsWith("data/"));
+              if (dataOnly) {
+                core.notice(`${short}: data-only push (${files.length} file(s) under data/); allowed by ALLOW_DATA_PUSH.`);
+                return;
+              }
+              const others = paths.filter((p) => !p.startsWith("data/")).slice(0, 10);
+              core.setFailed(`${short} was pushed to main without a pull request and changes files outside data/ (${others.join(", ") || "too many files to list"}). ${how}`);
+              return;
+            }
+
+            const open = pulls.filter((p) => !p.merged_at).map((p) => `#${p.number}`);
+            core.setFailed(`${short} was pushed to main without a merged pull request${open.length ? ` (it belongs to unmerged ${open.join(", ")})` : ""}. ${how} Revert it, or open a PR with the change so it gets reviewed.`);

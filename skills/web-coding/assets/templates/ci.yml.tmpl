@@ -1,0 +1,80 @@
+# Copy to .github/workflows/ci.yml. CI runs the command agents run (npm run check), then the
+# web-coding project checks from the skill copy in the project:
+#   node .agents/skills/web-coding/scripts/wc-check.mjs
+# Pitfall entries refer to the step names below ("ci: <step name>"); keep them when editing.
+# Hardening (WC-CI-002, WC-CI-005): no default permissions, read-only per job, a timeout on
+# every job, bash with pipefail, no persisted credentials, superseded PR runs cancelled.
+# Action references use major tags as examples; pin them to full commit SHAs taken from the
+# official releases (WC-CI-004), let a dependency bot update them, and check each action's
+# current docs for inputs.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Cancel superseded runs on PR branches; never cancel runs on main.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Full history, so checks that compare against a base commit (for example an
+          # append-only data check) can find it.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install (npm ci)
+        run: npm ci
+
+      # Base commit for append-only data checks: the PR base, or the commit before a push.
+      # Left empty when it does not exist locally (new branch, force push); the check then
+      # falls back to its own default. Delete this step if the project has no data in git.
+      - name: Compute data base commit
+        id: base
+        env:
+          CANDIDATE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$CANDIDATE" ] && ! printf '%s' "$CANDIDATE" | grep -qE '^0+$' \
+             && git cat-file -e "${CANDIDATE}^{commit}" 2>/dev/null; then
+            echo "ref=$CANDIDATE" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check (npm run check)
+        run: npm run check
+        env:
+          DATA_BASE_REF: ${{ steps.base.outputs.ref }}
+
+      # After the build, so bundle-secrets can scan the client output. List the checks with
+      # --list; waive a single line only with a reasoned wc-check-ignore comment.
+      - name: Project checks (wc-check)
+        run: node .agents/skills/web-coding/scripts/wc-check.mjs
+
+      # Optional: validate skills committed to this repository (.claude/skills/).
+      # Uncomment once the project ships its own skills.
+      # - name: Validate project skills
+      #   run: |
+      #     pipx install "git+https://github.com/agentskills/agentskills#subdirectory=skills-ref"
+      #     for d in .claude/skills/*/; do skills-ref validate "$d"; done
