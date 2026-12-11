@@ -227,7 +227,7 @@ export function walkSkillDir(rootDir) {
         const targetStat = fs.statSync(targetReal);
         if (targetStat.isDirectory()) {
           if (visitedDirs.has(targetReal)) {
-            throw new Error(`Symlink directory cycle detected at ${relPosix}`);
+            throw new Error(`Symlink directory alias/cycle detected at ${relPosix}`);
           }
           visitedDirs.add(targetReal);
           visit(entryAbs, relPosix);
@@ -245,6 +245,9 @@ export function walkSkillDir(rootDir) {
         const dirReal = fs.realpathSync(entryAbs);
         if (!isPathInside(rootReal, dirReal)) {
           throw new Error(`Directory escapes root: ${relPosix}`);
+        }
+        if (visitedDirs.has(dirReal)) {
+          throw new Error(`Symlink directory alias/cycle detected at ${relPosix}`);
         }
         visitedDirs.add(dirReal);
         visit(entryAbs, relPosix);
@@ -374,6 +377,23 @@ function pruneEmptyDirs(rootDir) {
   prune(rootDir, true);
 }
 
+function hasSymlinkParent(destReal, rel) {
+  const parts = rel.split("/");
+  parts.pop(); // remove filename
+  let cur = destReal;
+  for (const part of parts) {
+    cur = path.join(cur, part);
+    if (!isPathInside(destReal, cur)) {
+      throw new Error(`Destination parent escapes target directory: ${rel}`);
+    }
+    const st = lstatSafe(cur);
+    if (st && st.isSymbolicLink()) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function ensureParentDirsSafe(destReal, rel) {
   const parts = rel.split("/");
   parts.pop(); // remove filename
@@ -475,9 +495,18 @@ function mirrorDirectory(canonicalMap, destDir, dryRun) {
       if (dstInfo && dstInfo.sha256 === srcInfo.sha256) {
         const dstAbs = path.resolve(destReal, ...rel.split("/"));
         if (!isPathInside(destReal, dstAbs)) continue;
+        const ancestorIsSymlink = hasSymlinkParent(destReal, rel);
         const dstStat = lstatSafe(dstAbs);
-        if (dstStat && dstStat.isSymbolicLink()) {
-          fs.unlinkSync(dstAbs);
+        if (ancestorIsSymlink || !dstStat || dstStat.isSymbolicLink() || !dstStat.isFile()) {
+          ensureParentDirsSafe(destReal, rel);
+          const refreshedStat = lstatSafe(dstAbs);
+          if (refreshedStat) {
+            if (refreshedStat.isDirectory()) {
+              fs.rmSync(dstAbs, { recursive: true, force: true });
+            } else if (refreshedStat.isSymbolicLink()) {
+              fs.unlinkSync(dstAbs);
+            }
+          }
           fs.copyFileSync(srcInfo.absPath, dstAbs);
           fs.chmodSync(dstAbs, srcInfo.mode & 0o777);
         } else if ((dstInfo.mode & 0o111) !== (srcInfo.mode & 0o111)) {
@@ -866,6 +895,10 @@ function precheckTargetForSync(projectDir, force) {
   const statePath = path.join(resolvedProject, STATE_MD_SUBPATH);
   assertContainedPath(resolvedProject, targetSkillDir);
   assertContainedPath(resolvedProject, statePath);
+  const stateStat = lstatSafe(statePath);
+  if (stateStat && !stateStat.isFile()) {
+    throw new Error(`Expected regular file at ${statePath}`);
+  }
   const manifest = readManifest(targetSkillDir);
 
   if (manifest.present && !manifest.valid && !force) {

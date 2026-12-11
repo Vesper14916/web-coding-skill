@@ -839,6 +839,204 @@ describe("sync-skill.mjs CLI", () => {
       assert.equal(rCheck.status, 1);
     });
 
+    it("refuses internal directory symlink aliasing in both sort orders and nested dirs on target and adapters without deleting aliased files", () => {
+      const cases = [
+        {
+          name: "references -> z_alias (symlink sorts before target)",
+          setup: (skillRoot) => {
+            const targetDir = path.join(skillRoot, "z_alias");
+            fs.renameSync(path.join(skillRoot, "references"), targetDir);
+            fs.symlinkSync("z_alias", path.join(skillRoot, "references"));
+            return {
+              preservedFile: path.join(targetDir, "reviewer.md"),
+              preservedNested: path.join(targetDir, "nested", "guide.md"),
+            };
+          },
+        },
+        {
+          name: "references -> a_alias (symlink sorts after target)",
+          setup: (skillRoot) => {
+            const targetDir = path.join(skillRoot, "a_alias");
+            fs.renameSync(path.join(skillRoot, "references"), targetDir);
+            fs.symlinkSync("a_alias", path.join(skillRoot, "references"));
+            return {
+              preservedFile: path.join(targetDir, "reviewer.md"),
+              preservedNested: path.join(targetDir, "nested", "guide.md"),
+            };
+          },
+        },
+        {
+          name: "references/nested -> z_nested (nested sibling alias)",
+          setup: (skillRoot) => {
+            const targetDir = path.join(skillRoot, "references", "z_nested");
+            fs.renameSync(path.join(skillRoot, "references", "nested"), targetDir);
+            fs.symlinkSync("z_nested", path.join(skillRoot, "references", "nested"));
+            return {
+              preservedFile: path.join(skillRoot, "references", "reviewer.md"),
+              preservedNested: path.join(targetDir, "guide.md"),
+            };
+          },
+        },
+      ];
+
+      for (const tc of cases) {
+        // 1) Target copy (sync --target --force)
+        {
+          const { root, skillDir } = createFixtureRepo();
+          const projectDir = makeTempDir("sync-skill-dir-alias-target-");
+          const targetSkillDir = path.join(projectDir, ".agents", "skills", "web-coding");
+          const expectedReviewer = fs.readFileSync(path.join(skillDir, "references", "reviewer.md"), "utf8");
+          const expectedGuide = fs.readFileSync(path.join(skillDir, "references", "nested", "guide.md"), "utf8");
+
+          assert.equal(runCli(["sync", "--target", projectDir, "--repo-root", root]).status, 0);
+          const { preservedFile, preservedNested } = tc.setup(targetSkillDir);
+
+          const rSync = runCli(["sync", "--target", projectDir, "--force", "--repo-root", root, "--json"]);
+          assert.equal(rSync.status, 1, `target sync must fail for ${tc.name}`);
+          const jSync = JSON.parse(rSync.stdout);
+          assert.equal(jSync.ok, false);
+          assert.match(jSync.error, /alias|cycle/i, `error should explain alias/cycle for ${tc.name}`);
+          assert.equal(
+            fs.readFileSync(preservedFile, "utf8"),
+            expectedReviewer,
+            `aliased file must not be deleted for ${tc.name}`,
+          );
+          assert.equal(
+            fs.readFileSync(preservedNested, "utf8"),
+            expectedGuide,
+            `aliased nested file must not be deleted for ${tc.name}`,
+          );
+          assert.equal(runCli(["check", "--target", projectDir, "--repo-root", root]).status, 1);
+          assert.equal(runCli(["status", "--target", projectDir, "--repo-root", root]).status, 1);
+        }
+
+        // 2) Adapter copy (sync --adapters)
+        {
+          const { root, skillDir } = createFixtureRepo();
+          const adapterSkillDir = path.join(root, "plugins", "web-coding", "skills", "web-coding");
+          const expectedReviewer = fs.readFileSync(path.join(skillDir, "references", "reviewer.md"), "utf8");
+          const expectedGuide = fs.readFileSync(path.join(skillDir, "references", "nested", "guide.md"), "utf8");
+
+          assert.equal(runCli(["sync", "--adapters", "--repo-root", root]).status, 0);
+          const { preservedFile, preservedNested } = tc.setup(adapterSkillDir);
+
+          const rSync = runCli(["sync", "--adapters", "--repo-root", root, "--json"]);
+          assert.equal(rSync.status, 1, `adapters sync must fail for ${tc.name}`);
+          const jSync = JSON.parse(rSync.stdout);
+          assert.equal(jSync.ok, false);
+          assert.match(jSync.error, /alias|cycle/i, `error should explain alias/cycle for ${tc.name}`);
+          assert.equal(
+            fs.readFileSync(preservedFile, "utf8"),
+            expectedReviewer,
+            `adapter aliased file must not be deleted for ${tc.name}`,
+          );
+          assert.equal(
+            fs.readFileSync(preservedNested, "utf8"),
+            expectedGuide,
+            `adapter aliased nested file must not be deleted for ${tc.name}`,
+          );
+          assert.equal(runCli(["check", "--adapters", "--repo-root", root]).status, 1);
+        }
+      }
+    });
+
+    it("refuses canonical directory symlink aliasing (a_dir -> b_dir) on sync --adapters and sync --target", () => {
+      const { root, skillDir } = createFixtureRepo();
+      const projectDir = makeTempDir("sync-skill-canon-alias-");
+
+      writeFile(path.join(skillDir, "b_dir", "note.md"), "canonical note\n");
+      fs.symlinkSync("b_dir", path.join(skillDir, "a_dir"));
+
+      const rAdapters = runCli(["sync", "--adapters", "--repo-root", root, "--json"]);
+      assert.equal(rAdapters.status, 1);
+      const jAdapters = JSON.parse(rAdapters.stdout);
+      assert.equal(jAdapters.ok, false);
+      assert.match(jAdapters.error, /alias|cycle/i);
+      assert.equal(
+        fs.existsSync(path.join(root, "plugins", "web-coding", "skills", "web-coding")),
+        false,
+        "adapters must not be created when canonical tree has aliased dir symlink",
+      );
+
+      const rTarget = runCli(["sync", "--target", projectDir, "--repo-root", root, "--json"]);
+      assert.equal(rTarget.status, 1);
+      const jTarget = JSON.parse(rTarget.stdout);
+      assert.equal(jTarget.ok, false);
+      assert.match(jTarget.error, /alias|cycle/i);
+      assert.equal(
+        fs.existsSync(path.join(projectDir, ".agents")),
+        false,
+        "target must not be created when canonical tree has aliased dir symlink",
+      );
+    });
+
+    it("fails atomically before creating .agents/skills/web-coding/ when .web-coding/state.md is a directory", () => {
+      const { root } = createFixtureRepo();
+      const projectDir = makeTempDir("sync-skill-state-dir-");
+      const stateDirPath = path.join(projectDir, ".web-coding", "state.md");
+      fs.mkdirSync(stateDirPath, { recursive: true });
+
+      const rSync = runCli(["sync", "--target", projectDir, "--repo-root", root, "--json"]);
+      assert.equal(rSync.status, 1);
+      const jSync = JSON.parse(rSync.stdout);
+      assert.equal(jSync.ok, false);
+      assert.match(jSync.error, /Expected regular file/i);
+      assert.equal(
+        fs.existsSync(path.join(projectDir, ".agents")),
+        false,
+        ".agents/skills/web-coding/ must not be created when state.md is a directory",
+      );
+
+      const rForce = runCli(["sync", "--target", projectDir, "--force", "--repo-root", root, "--json"]);
+      assert.equal(rForce.status, 1);
+      assert.equal(fs.existsSync(path.join(projectDir, ".agents")), false);
+
+      // Also verify sync --all fails atomically before creating adapters when a site has directory state.md
+      const badSite = path.join(root, "sites", "bad-state");
+      fs.mkdirSync(path.join(badSite, ".agents", "skills", "web-coding"), { recursive: true });
+      fs.mkdirSync(path.join(badSite, ".web-coding", "state.md"), { recursive: true });
+
+      const rAll = runCli(["sync", "--all", "--force", "--repo-root", root, "--json"]);
+      assert.equal(rAll.status, 1);
+      assert.match(JSON.parse(rAll.stdout).error, /Expected regular file/i);
+      assert.equal(
+        fs.existsSync(path.join(root, "plugins", "web-coding")),
+        false,
+        "adapters must not be created when a site precheck fails on directory state.md",
+      );
+    });
+
+    it("materializes unchanged files through symlinked parent dir (e.g., references -> .skill-manifest.json dir) on sync --target --force", () => {
+      const { root, skillDir } = createFixtureRepo();
+      const projectDir = makeTempDir("sync-skill-step4-defense-");
+      const targetSkillDir = path.join(projectDir, ".agents", "skills", "web-coding");
+      const expectedReviewer = fs.readFileSync(path.join(skillDir, "references", "reviewer.md"), "utf8");
+      const expectedGuide = fs.readFileSync(path.join(skillDir, "references", "nested", "guide.md"), "utf8");
+
+      assert.equal(runCli(["sync", "--target", projectDir, "--repo-root", root]).status, 0);
+
+      // Replace .skill-manifest.json with the references/ directory and symlink references -> .skill-manifest.json
+      const manifestPath = path.join(targetSkillDir, ".skill-manifest.json");
+      const refsPath = path.join(targetSkillDir, "references");
+      fs.unlinkSync(manifestPath);
+      fs.renameSync(refsPath, manifestPath);
+      fs.symlinkSync(".skill-manifest.json", refsPath);
+
+      // Refused without --force (invalid manifest directory)
+      assert.equal(runCli(["sync", "--target", projectDir, "--repo-root", root]).status, 1);
+
+      // With --force, Step 4 materializes references/ as a real dir and replaces .skill-manifest.json with a real file
+      const rForce = runCli(["sync", "--target", projectDir, "--force", "--repo-root", root, "--json"]);
+      assert.equal(rForce.status, 0, rForce.stdout + rForce.stderr);
+      assert.equal(fs.lstatSync(refsPath).isSymbolicLink(), false, "references must be materialized as real dir");
+      assert.equal(fs.lstatSync(refsPath).isDirectory(), true);
+      assert.equal(fs.lstatSync(manifestPath).isFile(), true);
+      assert.equal(fs.readFileSync(path.join(refsPath, "reviewer.md"), "utf8"), expectedReviewer);
+      assert.equal(fs.readFileSync(path.join(refsPath, "nested", "guide.md"), "utf8"), expectedGuide);
+      assert.equal(runCli(["check", "--target", projectDir, "--repo-root", root]).status, 0);
+      assert.equal(runCli(["status", "--target", projectDir, "--repo-root", root]).status, 0);
+    });
+
     it("rejects empty and whitespace-only separate/inline CLI values with exit 2 and zero CWD side effects", () => {
       const { root } = createFixtureRepo();
       const scratchCwd = makeTempDir("sync-skill-empty-cwd-");
