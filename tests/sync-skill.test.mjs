@@ -503,25 +503,39 @@ describe("sync-skill.mjs CLI", () => {
       assert.equal(jClean.manifestVersion, "0.3.0");
       assert.equal(jClean.stateVersion, "0.3.0");
 
-      // Local edit -> exit 1
+      // Local edit -> exit 1, upstream remains clean
       writeFile(path.join(targetSkillDir, "SKILL.md"), "local tweak\n");
       const rLocMod = runCli(["status", "--target", projectDir, "--repo-root", root, "--json"]);
       assert.equal(rLocMod.status, 1);
-      assert.deepEqual(JSON.parse(rLocMod.stdout).localModified, ["SKILL.md"]);
+      const jLocMod = JSON.parse(rLocMod.stdout);
+      assert.equal(jLocMod.localClean, false);
+      assert.deepEqual(jLocMod.localModified, ["SKILL.md"]);
+      assert.equal(jLocMod.upstreamClean, true);
+      assert.deepEqual(jLocMod.upstreamModified, []);
+      assert.deepEqual(jLocMod.upstreamAdded, []);
+      assert.deepEqual(jLocMod.upstreamDeleted, []);
 
-      // Restore & test local extra file
+      // Restore & test local extra file -> upstream remains clean
       assert.equal(runCli(["sync", "--target", projectDir, "--force", "--repo-root", root]).status, 0);
       writeFile(path.join(targetSkillDir, "local-note.md"), "note\n");
       const rLocAdd = runCli(["status", "--target", projectDir, "--repo-root", root, "--json"]);
       assert.equal(rLocAdd.status, 1);
-      assert.deepEqual(JSON.parse(rLocAdd.stdout).localAdded, ["local-note.md"]);
+      const jLocAdd = JSON.parse(rLocAdd.stdout);
+      assert.equal(jLocAdd.localClean, false);
+      assert.deepEqual(jLocAdd.localAdded, ["local-note.md"]);
+      assert.equal(jLocAdd.upstreamClean, true);
+      assert.deepEqual(jLocAdd.upstreamDeleted, []);
 
-      // Restore & test local deleted file
+      // Restore & test local deleted file -> upstream remains clean
       assert.equal(runCli(["sync", "--target", projectDir, "--force", "--repo-root", root]).status, 0);
       fs.unlinkSync(path.join(targetSkillDir, "references", "nested", "guide.md"));
       const rLocDel = runCli(["status", "--target", projectDir, "--repo-root", root, "--json"]);
       assert.equal(rLocDel.status, 1);
-      assert.deepEqual(JSON.parse(rLocDel.stdout).localDeleted, ["references/nested/guide.md"]);
+      const jLocDel = JSON.parse(rLocDel.stdout);
+      assert.equal(jLocDel.localClean, false);
+      assert.deepEqual(jLocDel.localDeleted, ["references/nested/guide.md"]);
+      assert.equal(jLocDel.upstreamClean, true);
+      assert.deepEqual(jLocDel.upstreamAdded, []);
 
       // Restore & test upstream drift (canonical adds, modifies, and removes files)
       assert.equal(runCli(["sync", "--target", projectDir, "--force", "--repo-root", root]).status, 0);
@@ -547,6 +561,169 @@ describe("sync-skill.mjs CLI", () => {
       assert.equal(jNoMan.manifestPresent, false);
       assert.equal(jNoMan.clean, false);
     });
+
+    it("separates local edits from upstream drift with zero cross-contamination", () => {
+      const { root, skillDir } = createFixtureRepo({ version: "0.3.0" });
+      const projectDir = makeTempDir("sync-skill-status-both-");
+      const targetSkillDir = path.join(projectDir, ".agents", "skills", "web-coding");
+
+      assert.equal(runCli(["sync", "--target", projectDir, "--repo-root", root]).status, 0);
+
+      // Local-only modify + add + delete (canonical untouched)
+      writeFile(path.join(targetSkillDir, "SKILL.md"), "local only edit\n");
+      writeFile(path.join(targetSkillDir, "local-added.md"), "local file\n");
+      fs.unlinkSync(path.join(targetSkillDir, "references", "nested", "guide.md"));
+
+      const rLocalOnly = runCli(["status", "--target", projectDir, "--repo-root", root, "--json"]);
+      assert.equal(rLocalOnly.status, 1);
+      const jLocalOnly = JSON.parse(rLocalOnly.stdout);
+      assert.equal(jLocalOnly.clean, false);
+      assert.equal(jLocalOnly.localClean, false);
+      assert.deepEqual(jLocalOnly.localModified, ["SKILL.md"]);
+      assert.deepEqual(jLocalOnly.localAdded, ["local-added.md"]);
+      assert.deepEqual(jLocalOnly.localDeleted, ["references/nested/guide.md"]);
+      assert.equal(jLocalOnly.upstreamClean, true);
+      assert.deepEqual(jLocalOnly.upstreamModified, []);
+      assert.deepEqual(jLocalOnly.upstreamAdded, []);
+      assert.deepEqual(jLocalOnly.upstreamDeleted, []);
+
+      // Restore clean baseline, then apply BOTH local edits AND upstream changes simultaneously
+      assert.equal(runCli(["sync", "--target", projectDir, "--force", "--repo-root", root]).status, 0);
+
+      // Upstream changes: modify guide.md, add new-upstream.md, delete tool.mjs
+      writeFile(path.join(skillDir, "references", "nested", "guide.md"), "upstream v2\n");
+      writeFile(path.join(skillDir, "references", "new-upstream.md"), "new upstream\n");
+      fs.unlinkSync(path.join(skillDir, "scripts", "tool.mjs"));
+
+      // Local changes: modify SKILL.md, add local-only.md
+      writeFile(path.join(targetSkillDir, "SKILL.md"), "local tweak simultaneous\n");
+      writeFile(path.join(targetSkillDir, "local-only.md"), "local only\n");
+
+      const rBoth = runCli(["status", "--target", projectDir, "--repo-root", root, "--json"]);
+      assert.equal(rBoth.status, 1);
+      const jBoth = JSON.parse(rBoth.stdout);
+      assert.equal(jBoth.clean, false);
+      assert.equal(jBoth.localClean, false);
+      assert.deepEqual(jBoth.localModified, ["SKILL.md"]);
+      assert.deepEqual(jBoth.localAdded, ["local-only.md"]);
+      assert.deepEqual(jBoth.localDeleted, []);
+      assert.equal(jBoth.upstreamClean, false);
+      assert.deepEqual(jBoth.upstreamModified, ["references/nested/guide.md"]);
+      assert.deepEqual(jBoth.upstreamAdded, ["references/new-upstream.md"]);
+      assert.deepEqual(jBoth.upstreamDeleted, ["scripts/tool.mjs"]);
+    });
+  });
+
+  describe("file-vs-directory type collisions & special filenames", () => {
+    it("recovers cleanly on sync --target --force when a canonical file is replaced by a populated or empty directory", () => {
+      const { root, skillDir } = createFixtureRepo();
+      const projectDir = makeTempDir("sync-skill-collision-dir-");
+      const targetSkillDir = path.join(projectDir, ".agents", "skills", "web-coding");
+      const canonicalSkillMd = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
+
+      assert.equal(runCli(["sync", "--target", projectDir, "--repo-root", root]).status, 0);
+
+      // Case 1: Canonical file replaced by populated directory
+      const targetSkillMd = path.join(targetSkillDir, "SKILL.md");
+      fs.unlinkSync(targetSkillMd);
+      writeFile(path.join(targetSkillMd, "nested.txt"), "oops\n");
+
+      // Refused without --force
+      assert.equal(runCli(["sync", "--target", projectDir, "--repo-root", root]).status, 1);
+      assert.equal(fs.lstatSync(targetSkillMd).isDirectory(), true);
+
+      // Recovers cleanly with --force
+      const rPop = runCli(["sync", "--target", projectDir, "--force", "--repo-root", root, "--json"]);
+      assert.equal(rPop.status, 0, rPop.stdout + rPop.stderr);
+      assert.equal(fs.lstatSync(targetSkillMd).isFile(), true);
+      assert.equal(fs.readFileSync(targetSkillMd, "utf8"), canonicalSkillMd);
+
+      // Case 2: Canonical file replaced by EMPTY directory
+      fs.unlinkSync(targetSkillMd);
+      fs.mkdirSync(targetSkillMd);
+
+      // Refused without --force (SKILL.md detected as locally deleted)
+      assert.equal(runCli(["sync", "--target", projectDir, "--repo-root", root]).status, 1);
+      assert.equal(fs.lstatSync(targetSkillMd).isDirectory(), true);
+
+      // Recovers cleanly with --force
+      const rEmpty = runCli(["sync", "--target", projectDir, "--force", "--repo-root", root, "--json"]);
+      assert.equal(rEmpty.status, 0, rEmpty.stdout + rEmpty.stderr);
+      assert.equal(fs.lstatSync(targetSkillMd).isFile(), true);
+      assert.equal(fs.readFileSync(targetSkillMd, "utf8"), canonicalSkillMd);
+      assert.equal(runCli(["check", "--target", projectDir, "--repo-root", root]).status, 0);
+    });
+
+    it("recovers cleanly on sync --target --force when a canonical directory is replaced by a regular file", () => {
+      const { root } = createFixtureRepo();
+      const projectDir = makeTempDir("sync-skill-collision-file-");
+      const targetSkillDir = path.join(projectDir, ".agents", "skills", "web-coding");
+
+      assert.equal(runCli(["sync", "--target", projectDir, "--repo-root", root]).status, 0);
+
+      // Replace references/ directory with a regular file
+      const refsPath = path.join(targetSkillDir, "references");
+      fs.rmSync(refsPath, { recursive: true, force: true });
+      writeFile(refsPath, "not a directory\n");
+
+      // Refused without --force
+      assert.equal(runCli(["sync", "--target", projectDir, "--repo-root", root]).status, 1);
+      assert.equal(fs.lstatSync(refsPath).isFile(), true);
+
+      // Recovers cleanly with --force
+      const rForce = runCli(["sync", "--target", projectDir, "--force", "--repo-root", root, "--json"]);
+      assert.equal(rForce.status, 0, rForce.stdout + rForce.stderr);
+      assert.equal(fs.lstatSync(refsPath).isDirectory(), true);
+      assert.equal(fs.existsSync(path.join(refsPath, "nested", "guide.md")), true);
+      assert.equal(fs.existsSync(path.join(refsPath, "reviewer.md")), true);
+      assert.equal(runCli(["check", "--target", projectDir, "--repo-root", root]).status, 0);
+    });
+
+    it("unlinks internal symlinks on regular destination files instead of writing through them", () => {
+      const { root, skillDir } = createFixtureRepo();
+      const projectDir = makeTempDir("sync-skill-internal-symlink-");
+      const targetSkillDir = path.join(projectDir, ".agents", "skills", "web-coding");
+
+      assert.equal(runCli(["sync", "--target", projectDir, "--repo-root", root]).status, 0);
+
+      const targetSkillMd = path.join(targetSkillDir, "SKILL.md");
+      const targetReviewer = path.join(targetSkillDir, "references", "reviewer.md");
+      const canonicalReviewer = fs.readFileSync(path.join(skillDir, "references", "reviewer.md"), "utf8");
+      const canonicalSkillMd = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
+
+      fs.unlinkSync(targetSkillMd);
+      fs.symlinkSync(targetReviewer, targetSkillMd);
+
+      const r = runCli(["sync", "--target", projectDir, "--force", "--repo-root", root]);
+      assert.equal(r.status, 0, r.stderr);
+      assert.equal(fs.lstatSync(targetSkillMd).isSymbolicLink(), false, "symlink replaced by regular file");
+      assert.equal(fs.readFileSync(targetSkillMd, "utf8"), canonicalSkillMd);
+      assert.equal(
+        fs.readFileSync(targetReviewer, "utf8"),
+        canonicalReviewer,
+        "symlink target file must not be overwritten",
+      );
+    });
+
+    it("handles legitimate filenames starting with '..' without false path-escape rejection", () => {
+      const { root, skillDir } = createFixtureRepo();
+      const dotdotFile = path.join(skillDir, "..foo");
+      writeFile(dotdotFile, "legit dotdot prefix filename\n");
+
+      const projectDir = makeTempDir("sync-skill-dotdot-");
+      const rAdapters = runCli(["sync", "--adapters", "--repo-root", root, "--json"]);
+      assert.equal(rAdapters.status, 0, rAdapters.stdout + rAdapters.stderr);
+
+      const rTarget = runCli(["sync", "--target", projectDir, "--repo-root", root, "--json"]);
+      assert.equal(rTarget.status, 0, rTarget.stdout + rTarget.stderr);
+
+      const copied = path.join(projectDir, ".agents", "skills", "web-coding", "..foo");
+      assert.equal(fs.readFileSync(copied, "utf8"), "legit dotdot prefix filename\n");
+
+      assert.equal(runCli(["check", "--adapters", "--repo-root", root]).status, 0);
+      assert.equal(runCli(["check", "--target", projectDir, "--repo-root", root]).status, 0);
+      assert.equal(runCli(["status", "--target", projectDir, "--repo-root", root]).status, 0);
+    });
   });
 
   describe("security & CLI usage validation", () => {
@@ -561,6 +738,136 @@ describe("sync-skill.mjs CLI", () => {
       const j = JSON.parse(r.stdout);
       assert.equal(j.ok, false);
       assert.match(j.error, /escapes root/i);
+    });
+
+    it("refuses .skill-manifest.json symlink pointing outside projectDir even with --force and leaves external file untouched", () => {
+      const { root } = createFixtureRepo();
+      const projectDir = makeTempDir("sync-skill-manifest-sym-");
+      const outsideDir = makeTempDir("sync-skill-outside-victim-");
+      const victimFile = path.join(outsideDir, "victim.txt");
+      writeFile(victimFile, "VICTIM ORIGINAL\n");
+
+      assert.equal(runCli(["sync", "--target", projectDir, "--repo-root", root]).status, 0);
+
+      const manifestPath = path.join(projectDir, ".agents", "skills", "web-coding", ".skill-manifest.json");
+      fs.unlinkSync(manifestPath);
+      fs.symlinkSync(victimFile, manifestPath);
+
+      const rForce = runCli(["sync", "--target", projectDir, "--force", "--repo-root", root, "--json"]);
+      assert.equal(rForce.status, 1);
+      const jForce = JSON.parse(rForce.stdout);
+      assert.equal(jForce.ok, false);
+      assert.match(jForce.error, /symlink/i);
+      assert.equal(fs.readFileSync(victimFile, "utf8"), "VICTIM ORIGINAL\n", "external victim untouched");
+
+      // Also refuse broken symlink pointing to nonexistent external file (prevent dangling-symlink creation)
+      const ghostFile = path.join(outsideDir, "ghost.json");
+      fs.unlinkSync(manifestPath);
+      fs.symlinkSync(ghostFile, manifestPath);
+      const rBroken = runCli(["sync", "--target", projectDir, "--force", "--repo-root", root]);
+      assert.equal(rBroken.status, 1);
+      assert.equal(fs.existsSync(ghostFile), false, "dangling symlink must not create external file");
+    });
+
+    it("refuses ancestor .agents/skills symlink pointing outside projectDir and leaves external dir untouched", () => {
+      const { root } = createFixtureRepo();
+      const projectDir = makeTempDir("sync-skill-ancestor-sym-");
+      const outsideDir = makeTempDir("sync-skill-outside-dir-");
+
+      fs.mkdirSync(path.join(projectDir, ".agents"), { recursive: true });
+      fs.symlinkSync(outsideDir, path.join(projectDir, ".agents", "skills"));
+
+      const rSync = runCli(["sync", "--target", projectDir, "--repo-root", root, "--json"]);
+      assert.equal(rSync.status, 1);
+      assert.match(JSON.parse(rSync.stdout).error, /symlink/i);
+      assert.deepEqual(fs.readdirSync(outsideDir), [], "external dir must remain untouched");
+
+      const rForce = runCli(["sync", "--target", projectDir, "--force", "--repo-root", root]);
+      assert.equal(rForce.status, 1);
+      assert.deepEqual(fs.readdirSync(outsideDir), []);
+
+      const rDry = runCli(["sync", "--target", projectDir, "--dry-run", "--repo-root", root]);
+      assert.equal(rDry.status, 1);
+      assert.equal(runCli(["check", "--target", projectDir, "--repo-root", root]).status, 1);
+      assert.equal(runCli(["status", "--target", projectDir, "--repo-root", root]).status, 1);
+    });
+
+    it("refuses .web-coding/state.md symlink pointing outside projectDir and leaves external file untouched", () => {
+      const { root } = createFixtureRepo({ version: "0.4.0" });
+      const projectDir = makeTempDir("sync-skill-state-sym-");
+      const outsideDir = makeTempDir("sync-skill-outside-state-");
+      const outsideState = path.join(outsideDir, "state.md");
+      const originalOutside = '---\nplugin-version: "0.2.0"\n---\nOutside state\n';
+      writeFile(outsideState, originalOutside);
+
+      fs.mkdirSync(path.join(projectDir, ".web-coding"), { recursive: true });
+      fs.symlinkSync(outsideState, path.join(projectDir, ".web-coding", "state.md"));
+
+      const rSync = runCli(["sync", "--target", projectDir, "--repo-root", root, "--json"]);
+      assert.equal(rSync.status, 1);
+      assert.match(JSON.parse(rSync.stdout).error, /symlink/i);
+      assert.equal(fs.readFileSync(outsideState, "utf8"), originalOutside, "external state.md untouched");
+
+      const rForce = runCli(["sync", "--target", projectDir, "--force", "--repo-root", root]);
+      assert.equal(rForce.status, 1);
+      assert.equal(fs.readFileSync(outsideState, "utf8"), originalOutside);
+
+      const rStatus = runCli(["status", "--target", projectDir, "--repo-root", root]);
+      assert.equal(rStatus.status, 1);
+    });
+
+    it("refuses plugins/web-coding/agents/reviewer.md symlink pointing outside repoRoot on sync --adapters", () => {
+      const { root } = createFixtureRepo();
+      const outsideDir = makeTempDir("sync-skill-outside-reviewer-");
+      const victimFile = path.join(outsideDir, "victim-reviewer.md");
+      writeFile(victimFile, "OUTSIDE REVIEWER ORIGINAL\n");
+
+      const agentsDir = path.join(root, "plugins", "web-coding", "agents");
+      fs.mkdirSync(agentsDir, { recursive: true });
+      fs.symlinkSync(victimFile, path.join(agentsDir, "reviewer.md"));
+
+      const rSync = runCli(["sync", "--adapters", "--repo-root", root, "--json"]);
+      assert.equal(rSync.status, 1);
+      assert.match(JSON.parse(rSync.stdout).error, /symlink/i);
+      assert.equal(
+        fs.readFileSync(victimFile, "utf8"),
+        "OUTSIDE REVIEWER ORIGINAL\n",
+        "external file untouched",
+      );
+
+      const rCheck = runCli(["check", "--adapters", "--repo-root", root]);
+      assert.equal(rCheck.status, 1);
+    });
+
+    it("rejects empty and whitespace-only separate/inline CLI values with exit 2 and zero CWD side effects", () => {
+      const { root } = createFixtureRepo();
+      const scratchCwd = makeTempDir("sync-skill-empty-cwd-");
+
+      const emptyArgInvocations = [
+        ["sync", "--target", "", "--repo-root", root],
+        ["sync", "--target", "   ", "--repo-root", root],
+        ["sync", "--target=", "--repo-root", root],
+        ["sync", "--target=   ", "--repo-root", root],
+        ["check", "--all", "--repo-root", ""],
+        ["check", "--all", "--repo-root", "   "],
+        ["check", "--all", "--repo-root="],
+        ["status", "--target", "", "--repo-root", root],
+      ];
+
+      for (const argv of emptyArgInvocations) {
+        const res = runCli(argv, { cwd: scratchCwd });
+        assert.equal(
+          res.status,
+          2,
+          `expected exit 2 for [${argv.map((a) => JSON.stringify(a)).join(" ")}], got ${res.status} (stderr: ${res.stderr})`,
+        );
+      }
+
+      assert.deepEqual(
+        fs.readdirSync(scratchCwd),
+        [],
+        "empty CLI argument must never create files in process.cwd()",
+      );
     });
 
     it("prints help with exit 0 and rejects invalid CLI invocations with exit 2", () => {

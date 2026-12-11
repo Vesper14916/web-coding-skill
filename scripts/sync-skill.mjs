@@ -76,7 +76,94 @@ function toPosix(relPath) {
 
 function isPathInside(parentReal, childReal) {
   const rel = path.relative(parentReal, childReal);
-  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+}
+
+function lstatSafe(filePath) {
+  try {
+    return fs.lstatSync(filePath);
+  } catch (err) {
+    if (err && (err.code === "ENOENT" || err.code === "ENOTDIR")) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+/**
+ * Verify that `targetPath` is syntactically and physically contained within `baseDir`,
+ * walking every existing path segment from `baseDir` down to `targetPath`.
+ * Refuses escaping or broken symlinks, any symlink on an ancestor directory,
+ * and (unless `allowFinalSymlink` is true) any symlink on the final component.
+ */
+function assertContainedPath(baseDir, targetPath, { allowFinalSymlink = false } = {}) {
+  const baseAbs = path.resolve(baseDir);
+  const targetAbs = path.resolve(targetPath);
+
+  if (!isPathInside(baseAbs, targetAbs)) {
+    throw new Error(`Path escapes base directory (${baseAbs}): ${targetAbs}`);
+  }
+
+  const baseStat = lstatSafe(baseAbs);
+  if (!baseStat) {
+    // Base directory does not exist yet; no child segments can exist on disk.
+    return { exists: false };
+  }
+
+  let baseReal;
+  try {
+    baseReal = fs.realpathSync(baseAbs);
+  } catch {
+    throw new Error(`Broken symlink encountered at base directory: ${baseAbs}`);
+  }
+  const baseTargetStat = fs.statSync(baseReal);
+  if (!baseTargetStat.isDirectory()) {
+    throw new Error(`Expected directory at ${baseAbs}`);
+  }
+
+  const rel = path.relative(baseAbs, targetAbs);
+  if (rel === "") {
+    return { exists: true, realPath: baseReal };
+  }
+
+  const parts = rel.split(path.sep);
+  let cur = baseAbs;
+  for (let i = 0; i < parts.length; i += 1) {
+    cur = path.join(cur, parts[i]);
+    const isFinal = i === parts.length - 1;
+    const st = lstatSafe(cur);
+    if (!st) {
+      return { exists: false };
+    }
+    if (st.isSymbolicLink()) {
+      let resolved;
+      try {
+        resolved = fs.realpathSync(cur);
+      } catch {
+        throw new Error(`Broken symlink encountered at ${cur} (within ${baseAbs})`);
+      }
+      if (!isPathInside(baseReal, resolved)) {
+        throw new Error(`Symlink escapes base directory (${baseReal}): ${cur} -> ${resolved}`);
+      }
+      if (!isFinal) {
+        throw new Error(`Refusing symlink at ancestor path: ${cur}`);
+      }
+      if (!allowFinalSymlink) {
+        throw new Error(`Refusing symlink at managed path: ${cur}`);
+      }
+      return { exists: true, realPath: resolved };
+    }
+    if (!isFinal && !st.isDirectory()) {
+      // Intermediate segment is not a directory or symlink; no child can exist beneath it.
+      return { exists: false };
+    }
+  }
+
+  const finalReal = fs.realpathSync(targetAbs);
+  if (!isPathInside(baseReal, finalReal)) {
+    throw new Error(`Path escapes base directory (${baseReal}): ${targetAbs} -> ${finalReal}`);
+  }
+  return { exists: true, realPath: finalReal };
 }
 
 function isSafeRelPosixPath(relPosix) {
@@ -287,9 +374,29 @@ function pruneEmptyDirs(rootDir) {
   prune(rootDir, true);
 }
 
+function ensureParentDirsSafe(destReal, rel) {
+  const parts = rel.split("/");
+  parts.pop(); // remove filename
+  let cur = destReal;
+  for (const part of parts) {
+    cur = path.join(cur, part);
+    if (!isPathInside(destReal, cur)) {
+      throw new Error(`Destination parent escapes target directory: ${rel}`);
+    }
+    const st = lstatSafe(cur);
+    if (st && (st.isSymbolicLink() || !st.isDirectory())) {
+      fs.unlinkSync(cur);
+    }
+  }
+  if (parts.length > 0) {
+    fs.mkdirSync(cur, { recursive: true });
+  }
+}
+
 /**
  * Mirror canonicalMap -> destDir (adds, updates, deletes stale files + empty dirs).
  * Preserves executable permission bits (`0o111` mask).
+ * Handles file-vs-directory type collisions cleanly and never writes through symlinks.
  * When dryRun === true, performs ZERO filesystem mutations.
  */
 function mirrorDirectory(canonicalMap, destDir, dryRun) {
@@ -304,6 +411,42 @@ function mirrorDirectory(canonicalMap, destDir, dryRun) {
     fs.mkdirSync(destDir, { recursive: true });
     const destReal = fs.realpathSync(destDir);
 
+    // 1. Delete stale files first so file-vs-directory collisions clear before writes.
+    for (const rel of deleted) {
+      if (!isSafeRelPosixPath(rel)) {
+        throw new Error(`Unsafe relative path for deletion: ${rel}`);
+      }
+      const dstAbs = path.resolve(destReal, ...rel.split("/"));
+      if (!isPathInside(destReal, dstAbs)) {
+        throw new Error(`Deletion path escapes target directory: ${rel}`);
+      }
+      const parts = rel.split("/");
+      let ancestorRemoved = false;
+      let cur = destReal;
+      for (let i = 0; i < parts.length - 1; i += 1) {
+        cur = path.join(cur, parts[i]);
+        const ancStat = lstatSafe(cur);
+        if (!ancStat) {
+          ancestorRemoved = true;
+          break;
+        }
+        if (ancStat.isSymbolicLink()) {
+          fs.unlinkSync(cur);
+          ancestorRemoved = true;
+          break;
+        }
+      }
+      if (ancestorRemoved) continue;
+      const dstStat = lstatSafe(dstAbs);
+      if (dstStat && !dstStat.isDirectory()) {
+        fs.unlinkSync(dstAbs);
+      }
+    }
+
+    // 2. Prune empty directories so directories occupying canonical file paths are removed.
+    pruneEmptyDirs(destReal);
+
+    // 3. Copy added and updated files, clearing any remaining directory/symlink collisions.
     for (const rel of [...added, ...updated]) {
       if (!isSafeRelPosixPath(rel)) {
         throw new Error(`Unsafe relative path: ${rel}`);
@@ -313,36 +456,38 @@ function mirrorDirectory(canonicalMap, destDir, dryRun) {
       if (!isPathInside(destReal, dstAbs)) {
         throw new Error(`Destination path escapes target directory: ${rel}`);
       }
-      fs.mkdirSync(path.dirname(dstAbs), { recursive: true });
+      ensureParentDirsSafe(destReal, rel);
+      const dstStat = lstatSafe(dstAbs);
+      if (dstStat) {
+        if (dstStat.isDirectory()) {
+          fs.rmSync(dstAbs, { recursive: true, force: true });
+        } else if (dstStat.isSymbolicLink()) {
+          fs.unlinkSync(dstAbs);
+        }
+      }
       fs.copyFileSync(srcInfo.absPath, dstAbs);
       fs.chmodSync(dstAbs, srcInfo.mode & 0o777);
     }
 
-    // Preserve executable bit parity on unchanged files too
+    // 4. Preserve executable bit parity (and materialize internal symlinks) on unchanged files.
     for (const [rel, srcInfo] of canonicalMap.entries()) {
       const dstInfo = destMap.get(rel);
       if (dstInfo && dstInfo.sha256 === srcInfo.sha256) {
-        if ((dstInfo.mode & 0o111) !== (srcInfo.mode & 0o111)) {
-          const dstAbs = path.resolve(destReal, ...rel.split("/"));
-          if (isPathInside(destReal, dstAbs)) {
-            fs.chmodSync(dstAbs, srcInfo.mode & 0o777);
-          }
+        const dstAbs = path.resolve(destReal, ...rel.split("/"));
+        if (!isPathInside(destReal, dstAbs)) continue;
+        const dstStat = lstatSafe(dstAbs);
+        if (dstStat && dstStat.isSymbolicLink()) {
+          fs.unlinkSync(dstAbs);
+          fs.copyFileSync(srcInfo.absPath, dstAbs);
+          fs.chmodSync(dstAbs, srcInfo.mode & 0o777);
+        } else if ((dstInfo.mode & 0o111) !== (srcInfo.mode & 0o111)) {
+          fs.chmodSync(dstAbs, srcInfo.mode & 0o777);
         }
       }
     }
 
-    for (const rel of deleted) {
-      if (!isSafeRelPosixPath(rel)) {
-        throw new Error(`Unsafe relative path for deletion: ${rel}`);
-      }
-      const dstAbs = path.resolve(destReal, ...rel.split("/"));
-      if (!isPathInside(destReal, dstAbs)) {
-        throw new Error(`Deletion path escapes target directory: ${rel}`);
-      }
-      fs.unlinkSync(dstAbs);
-    }
-
-    pruneEmptyDirs(destDir);
+    // 5. Final prune of any remaining empty directories.
+    pruneEmptyDirs(destReal);
   }
 
   return {
@@ -358,8 +503,19 @@ function mirrorDirectory(canonicalMap, destDir, dryRun) {
  */
 export function readManifest(targetSkillDir) {
   const manifestPath = path.join(targetSkillDir, MANIFEST_FILENAME);
-  if (!fs.existsSync(manifestPath)) {
+  assertContainedPath(targetSkillDir, manifestPath);
+  const st = lstatSafe(manifestPath);
+  if (!st) {
     return { present: false, valid: false, error: null, data: null, path: manifestPath };
+  }
+  if (!st.isFile()) {
+    return {
+      present: true,
+      valid: false,
+      error: `Expected regular file at ${manifestPath}`,
+      data: null,
+      path: manifestPath,
+    };
   }
   let parsed;
   try {
@@ -493,7 +649,9 @@ function inspectLocalChanges(targetSkillDir, manifestResult) {
  */
 function syncStateMdVersion(projectDir, skillVersion, dryRun) {
   const statePath = path.join(projectDir, STATE_MD_SUBPATH);
-  if (!fs.existsSync(statePath)) {
+  assertContainedPath(projectDir, statePath);
+  const st = lstatSafe(statePath);
+  if (!st) {
     return {
       present: false,
       previousVersion: null,
@@ -501,6 +659,9 @@ function syncStateMdVersion(projectDir, skillVersion, dryRun) {
       needsUpdate: false,
       updated: false,
     };
+  }
+  if (!st.isFile()) {
+    throw new Error(`Expected regular file at ${statePath}`);
   }
   const content = fs.readFileSync(statePath, "utf8");
   const fmMatch = content.match(/^(---\r?\n)([\s\S]*?)(\r?\n---(?:\r?\n|$))/);
@@ -542,6 +703,7 @@ function syncStateMdVersion(projectDir, skillVersion, dryRun) {
   const newContent = `${fmMatch[1]}${newFmBody}${fmMatch[3]}${content.slice(fmMatch[0].length)}`;
 
   if (!dryRun) {
+    assertContainedPath(projectDir, statePath);
     fs.writeFileSync(statePath, newContent, "utf8");
   }
 
@@ -556,7 +718,9 @@ function syncStateMdVersion(projectDir, skillVersion, dryRun) {
 
 function readStateVersion(projectDir) {
   const statePath = path.join(projectDir, STATE_MD_SUBPATH);
-  if (!fs.existsSync(statePath)) return null;
+  assertContainedPath(projectDir, statePath);
+  const st = lstatSafe(statePath);
+  if (!st || !st.isFile()) return null;
   const content = fs.readFileSync(statePath, "utf8");
   const fmMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
   if (!fmMatch) return null;
@@ -590,6 +754,7 @@ export function discoverSiteTargets(repoRoot) {
 
 function loadCanonicalContext(repoRoot) {
   const canonicalDir = path.join(repoRoot, SKILL_REL_CANONICAL);
+  assertContainedPath(repoRoot, canonicalDir);
   if (!fs.existsSync(canonicalDir) || !fs.lstatSync(canonicalDir).isDirectory()) {
     throw new Error(`Canonical skill directory not found at ${canonicalDir}`);
   }
@@ -613,16 +778,22 @@ function loadCanonicalContext(repoRoot) {
 
 function checkAdapters(ctx) {
   const adapterSkillDir = path.join(ctx.repoRoot, ADAPTER_SKILL_REL);
+  const reviewerPath = path.join(ctx.repoRoot, ADAPTER_REVIEWER_REL);
+  assertContainedPath(ctx.repoRoot, adapterSkillDir);
+  assertContainedPath(ctx.repoRoot, reviewerPath);
+
   const adapterSkillExists = fs.existsSync(adapterSkillDir);
   const adapterSkillMap = adapterSkillExists ? walkSkillDir(adapterSkillDir) : new Map();
   const skillDiff = diffFileMaps(ctx.canonicalMap, adapterSkillMap);
 
-  const reviewerPath = path.join(ctx.repoRoot, ADAPTER_REVIEWER_REL);
   let reviewerStatus = "ok";
+  const reviewerStat = lstatSafe(reviewerPath);
   if (ctx.expectedReviewer === null) {
     reviewerStatus = "canonical-missing";
-  } else if (!fs.existsSync(reviewerPath)) {
+  } else if (!reviewerStat) {
     reviewerStatus = "missing";
+  } else if (!reviewerStat.isFile()) {
+    throw new Error(`Expected regular file at ${reviewerPath}`);
   } else {
     const actualReviewer = fs.readFileSync(reviewerPath, "utf8");
     if (actualReviewer !== ctx.expectedReviewer) {
@@ -655,18 +826,27 @@ function checkAdapters(ctx) {
 
 function syncAdapters(ctx, dryRun) {
   const adapterSkillDir = path.join(ctx.repoRoot, ADAPTER_SKILL_REL);
-  const mirrorResult = mirrorDirectory(ctx.canonicalMap, adapterSkillDir, dryRun);
-
   const reviewerPath = path.join(ctx.repoRoot, ADAPTER_REVIEWER_REL);
+  assertContainedPath(ctx.repoRoot, adapterSkillDir);
+  assertContainedPath(ctx.repoRoot, reviewerPath);
+
   if (ctx.expectedReviewer === null) {
     throw new Error(`Canonical reviewer reference missing at ${ctx.reviewerRefPath}`);
   }
-  const reviewerExisted = fs.existsSync(reviewerPath);
+  const reviewerStat = lstatSafe(reviewerPath);
+  if (reviewerStat && !reviewerStat.isFile()) {
+    throw new Error(`Expected regular file at ${reviewerPath}`);
+  }
+
+  const mirrorResult = mirrorDirectory(ctx.canonicalMap, adapterSkillDir, dryRun);
+
+  const reviewerExisted = Boolean(reviewerStat);
   const reviewerChanged =
     !reviewerExisted || fs.readFileSync(reviewerPath, "utf8") !== ctx.expectedReviewer;
 
   if (reviewerChanged && !dryRun) {
     fs.mkdirSync(path.dirname(reviewerPath), { recursive: true });
+    assertContainedPath(ctx.repoRoot, reviewerPath);
     fs.writeFileSync(reviewerPath, ctx.expectedReviewer, "utf8");
   }
 
@@ -683,6 +863,9 @@ function syncAdapters(ctx, dryRun) {
 function precheckTargetForSync(projectDir, force) {
   const resolvedProject = path.resolve(projectDir);
   const targetSkillDir = path.join(resolvedProject, TARGET_SKILL_SUBPATH);
+  const statePath = path.join(resolvedProject, STATE_MD_SUBPATH);
+  assertContainedPath(resolvedProject, targetSkillDir);
+  assertContainedPath(resolvedProject, statePath);
   const manifest = readManifest(targetSkillDir);
 
   if (manifest.present && !manifest.valid && !force) {
@@ -749,8 +932,14 @@ function syncTarget(ctx, projectDir, { dryRun, force }) {
     syncedAt,
   );
   const manifestPath = path.join(targetSkillDir, MANIFEST_FILENAME);
+  assertContainedPath(targetSkillDir, manifestPath);
   if (!dryRun) {
     fs.mkdirSync(targetSkillDir, { recursive: true });
+    assertContainedPath(targetSkillDir, manifestPath);
+    const manStat = lstatSafe(manifestPath);
+    if (manStat && manStat.isDirectory()) {
+      fs.rmSync(manifestPath, { recursive: true, force: true });
+    }
     fs.writeFileSync(manifestPath, `${JSON.stringify(manifestObj, null, 2)}\n`, "utf8");
   }
 
@@ -774,7 +963,11 @@ function syncTarget(ctx, projectDir, { dryRun, force }) {
 function checkTarget(ctx, projectDir) {
   const resolvedProject = path.resolve(projectDir);
   const targetSkillDir = path.join(resolvedProject, TARGET_SKILL_SUBPATH);
+  assertContainedPath(resolvedProject, targetSkillDir);
   const targetExists = fs.existsSync(targetSkillDir);
+  if (targetExists) {
+    assertContainedPath(targetSkillDir, path.join(targetSkillDir, MANIFEST_FILENAME));
+  }
   const targetMap = targetExists ? walkSkillDir(targetSkillDir) : new Map();
   const diff = diffFileMaps(ctx.canonicalMap, targetMap);
   const clean =
@@ -799,6 +992,7 @@ function checkTarget(ctx, projectDir) {
 function statusTarget(ctx, projectDir) {
   const resolvedProject = path.resolve(projectDir);
   const targetSkillDir = path.join(resolvedProject, TARGET_SKILL_SUBPATH);
+  assertContainedPath(resolvedProject, targetSkillDir);
   const targetExists = fs.existsSync(targetSkillDir);
   const manifest = readManifest(targetSkillDir);
   const stateVersion = readStateVersion(resolvedProject);
@@ -808,20 +1002,24 @@ function statusTarget(ctx, projectDir) {
   let localDeleted = [];
   let localClean = false;
 
+  const workingMap = targetExists ? walkSkillDir(targetSkillDir) : new Map();
+
   if (targetExists && manifest.present && manifest.valid) {
-    const local = inspectLocalChanges(targetSkillDir, manifest);
-    localModified = local.localModified;
-    localAdded = local.localAdded;
-    localDeleted = local.localDeleted;
-    localClean = local.localClean;
+    const localDiff = diffFileMaps(manifest.fileMap, workingMap);
+    localDeleted = localDiff.missing;
+    localModified = localDiff.modified;
+    localAdded = localDiff.extra;
+    localClean =
+      localModified.length === 0 && localAdded.length === 0 && localDeleted.length === 0;
   }
 
-  const workingMap = targetExists ? walkSkillDir(targetSkillDir) : new Map();
-  const upstreamDiff = diffFileMaps(ctx.canonicalMap, workingMap);
-  // Upstream perspective:
-  // - upstreamAdded: in canonical, not in target
+  const upstreamBaseline =
+    targetExists && manifest.present && manifest.valid ? manifest.fileMap : workingMap;
+  const upstreamDiff = diffFileMaps(ctx.canonicalMap, upstreamBaseline);
+  // Upstream perspective (canonical vs. recorded sync baseline, or working copy if manifest missing/invalid):
+  // - upstreamAdded: in canonical, not in baseline
   // - upstreamModified: in both, SHA-256 differs
-  // - upstreamDeleted: in target, not in canonical
+  // - upstreamDeleted: in baseline, not in canonical
   const upstreamAdded = upstreamDiff.missing;
   const upstreamModified = upstreamDiff.modified;
   const upstreamDeleted = upstreamDiff.extra;
@@ -889,10 +1087,10 @@ export function parseArgs(argv) {
 
   function requireValue(flag, inlineVal) {
     if (inlineVal !== undefined) {
-      if (!inlineVal) throw new UsageError(`Missing value for ${flag}`);
+      if (!inlineVal.trim()) throw new UsageError(`Missing value for ${flag}`);
       return inlineVal;
     }
-    if (args.length === 0 || args[0].startsWith("-")) {
+    if (args.length === 0 || !args[0].trim() || args[0].startsWith("-")) {
       throw new UsageError(`Missing value for ${flag}`);
     }
     return args.shift();
@@ -1133,6 +1331,8 @@ export function runCli(argv) {
       }
 
       // sync --all
+      assertContainedPath(ctx.repoRoot, path.join(ctx.repoRoot, ADAPTER_SKILL_REL));
+      assertContainedPath(ctx.repoRoot, path.join(ctx.repoRoot, ADAPTER_REVIEWER_REL));
       const siteDirs = discoverSiteTargets(ctx.repoRoot);
       const blockedTargets = [];
       for (const siteDir of siteDirs) {
