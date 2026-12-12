@@ -4,9 +4,8 @@
 # Pitfall entries refer to the step names below ("ci: <step name>"); keep them when editing.
 # Hardening (WC-CI-002, WC-CI-005): no default permissions, read-only per job, a timeout on
 # every job, bash with pipefail, no persisted credentials, superseded PR runs cancelled.
-# Action references use major tags as examples; pin them to full commit SHAs taken from the
-# official releases (WC-CI-004), let a dependency bot update them, and check each action's
-# current docs for inputs.
+# Actions are pinned to verified Node 24 commit SHAs with version comments (WC-CI-004);
+# keep them updated with a dependency bot and check each action's current docs for inputs.
 name: CI
 
 on:
@@ -33,7 +32,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Full history, so checks that compare against a base commit (for example an
           # append-only data check) can find it.
@@ -41,7 +40,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node from .nvmrc
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -72,9 +71,10 @@ jobs:
       - name: Project checks (wc-check)
         run: node .agents/skills/web-coding/scripts/wc-check.mjs
 
-      # Optional: validate skills committed to this repository (.claude/skills/).
-      # Uncomment once the project ships its own skills.
+      # Optional: validate skills committed to this repository (.agents/skills/).
+      # Uncomment once the project ships its own skills (requires uv on the runner, e.g. astral-sh/setup-uv).
       # - name: Validate project skills
       #   run: |
-      #     pipx install "git+https://github.com/agentskills/agentskills#subdirectory=skills-ref"
-      #     for d in .claude/skills/*/; do skills-ref validate "$d"; done
+      #     for d in .agents/skills/*/; do
+      #       uvx --from "git+https://github.com/agentskills/agentskills@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref" skills-ref validate "$d"
+      #     done

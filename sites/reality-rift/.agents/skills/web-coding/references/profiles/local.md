@@ -1,11 +1,13 @@
 # Local execution profile
 
-The agent runs on the user's own computer (Claude Code in a terminal or an IDE): a
-persistent working copy, the user's own tools and credentials, a browser the user can open.
-The machine survives between sessions, but the remote is still the only shared truth: CI,
-previews and any cloud session see only what was pushed.
+The agent runs on the user's own computer (e.g. Antigravity, Claude Code, Codex, Cursor, or
+another terminal/IDE agent): a persistent working copy, the user's own tools and
+credentials, a browser the user can open. The machine survives between sessions, but the
+remote is still the only shared truth: CI, previews and any cloud session see only what was
+pushed.
 
-Detect it with `CLAUDE_CODE_REMOTE` unset or not `true`. Record `execution: local` in
+Detect it when running on the user's local machine with browser/localhost access (e.g.
+`CLAUDE_CODE_REMOTE` unset or not `true`). Record `execution: local` in
 `.web-coding/state.md`. The sections below follow the order of [cloud.md](cloud.md) so the
 two can be compared; where a rule is the same, it says so.
 
@@ -84,20 +86,18 @@ Same as cloud. A local commit is not done.
 
 ## Plugins, skills and modules in local sessions
 
-- A committed `.claude/settings.json` that declares the marketplace and enabled plugins
-  (from `assets/templates/claude-settings.json.tmpl`) is the local install route: Claude
-  Code offers them after the user accepts the workspace trust prompt for the folder. Check
-  current docs for the exact prompts; the user may need to confirm the install.
-- While `web-coding-skill` is private, the user's own git credentials must be able to read
-  it.
-- The SessionStart hook from `assets/templates/session-start.sh.tmpl` stays committed but
-  **does nothing locally**: it exits at once when `CLAUDE_CODE_REMOTE` is not `true`. Keep
-  it for cloud sessions of the same project; do not remove it to silence nothing.
-- Skills in the user's home directory (`~/.claude/skills/`) work locally but are not in the
-  repository, so cloud sessions and other contributors do not have them. Anything the
-  project relies on goes in the repository or in a plugin.
-- Invoke modules by fully qualified `plugin:skill` name, as in cloud.
-- If `CLAUDE.md` and `AGENTS.md` both exist, `CLAUDE.md` must import `@AGENTS.md`.
+- **Agent-neutral primary route**: commit skills under `.agents/skills/` (`web-coding/`,
+  `verify/SKILL.md`) and instructions in `AGENTS.md` so Antigravity, Codex, Cursor, Claude
+  Code and CLI tools all work out of the box.
+- Personal skills in home directories (`~/.agents/skills/`, `~/.claude/skills/`,
+  `~/.codex/skills/`) work locally but are not in the repository, so cloud sessions and
+  other contributors lack them. Commit project-required skills in `.agents/skills/`.
+- **Optional Claude Code plugin notes**: `.claude/settings.json` (from
+  `assets/templates/claude-settings.json.tmpl`) enables local plugin install after workspace
+  trust; `assets/templates/session-start.sh.tmpl` exits at once when `CLAUDE_CODE_REMOTE` is
+  not `true` (keep it committed for cloud sessions); invoke Claude plugin helpers by
+  `plugin:skill`; if `CLAUDE.md` exists alongside `AGENTS.md`, `CLAUDE.md` imports
+  `@AGENTS.md`.
 
 ## Setup: `npm ci` with `.nvmrc`
 
@@ -143,8 +143,8 @@ The same repository often runs in both profiles. These differences bite at the h
 | Path case | macOS and Windows file systems are often case-insensitive; Linux CI and hosts are not, so `import "./Header"` for `header.tsx` breaks only there | Match import paths to file names exactly; rename with `git mv` in two steps when only the case changes |
 | Path separators | Backslash paths and drive letters from Windows tools break on Linux | Build paths with the platform's path functions; forward slashes in config |
 | Line endings | CRLF from Windows editors breaks shell scripts and makes diffs noisy; hash or snapshot checks fail | Commit a `.gitattributes` (`* text=auto eol=lf`), keep scripts LF |
-| File modes | The executable bit on the hook script is lost | `git update-index --chmod=+x .claude/hooks/web-coding-session-start.sh` |
-| Personal settings | `.claude/settings.local.json` and home-directory skills are absent in the cloud | Project rules go in the committed `.claude/settings.json` and the repository |
+| File modes | The executable bit on a hook script is lost | `git update-index --chmod=+x .githooks/pre-push` (and `.claude/hooks/guard-push.sh`, `.claude/hooks/web-coding-session-start.sh` if used) |
+| Personal settings | Personal tool config (`.claude/settings.local.json`, home-directory skills) is absent in the cloud | Project rules belong in `AGENTS.md`, `.agents/skills/`, `.githooks/`, and committed tool config (`.claude/settings.json`) |
 
 For moving a cloud session to the local machine and back, check current docs for the
 hand-over commands; they expect a clean working tree and a pushed branch.
@@ -156,5 +156,5 @@ Load [../pitfalls/remote-workflow.md](../pitfalls/remote-workflow.md) and
 remote-workflow entries about pushing, branches and parallel work apply locally too:
 
 ```
-node <skill-dir>/scripts/pitfalls.mjs query --category <c> --phase <P> --stack <s> .web-coding
+node .agents/skills/web-coding/scripts/pitfalls.mjs query --category <c> --phase <P> --stack <s> .web-coding
 ```

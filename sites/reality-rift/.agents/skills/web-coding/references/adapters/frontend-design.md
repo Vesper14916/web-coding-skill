@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Skill | `frontend-design:frontend-design` (Anthropic, `anthropics/claude-plugins-official`) |
+| Skill | `frontend-design` (Claude Code plugin: `frontend-design:frontend-design` from `anthropics/claude-plugins-official`, or an equivalent `frontend-design` skill installed under `.agents/skills/`) |
 | Licence | Check the skill's `LICENSE` file before use |
 | Pinned | Record the commit or tag you reviewed under `## Decisions` when you enable it |
 | Reviewed | 2026-11-29 (content read during research; re-read on upgrade) |
 
 **When to call it.** P1a visual directions and `redesign` work on showcase and content sites,
-only when it is installed and the owner said yes.
+only when it is installed (or enabled in the workspace) and the owner said yes.
 
 **What to use.** Its two-pass method: write a design plan first (palette of a few colours,
 type, a rough wireframe, principles), check the plan against common AI-generated looks, then

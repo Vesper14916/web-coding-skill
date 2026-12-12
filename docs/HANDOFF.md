@@ -1,42 +1,50 @@
 # Handoff (read this first in every resumed session)
 
-Updated: 2026-11-29T22:15Z. **All agent work is done; what remains needs the owner** (below). The heartbeat task is disabled. Owner instructions (Drive file "personal website plan md(claude look at here).md",
-2026-11-29): build "The Reality Rift" personal site as the first project of this skill; the owner
-delegates **every decision and gate** to the agent ("do not stop to ask for approval"); subagents
-only with model `haiku`, main work serial; on usage limits schedule a follow-up; near the limit
-write this file and stop.
+Updated: 2026-12-12. Branch: `overhaul/round-1-decouple-and-hardening`. Round 1 was stopped twice by quota
+and an environment restart; this file says exactly what is done and what is not. Any agent can continue.
 
-Scheduled tasks: heartbeat `trig_016xQBbPybEMsXuR5HksDJLc` (every 5 h). Disable it when all
-items below are done.
+## Done (verified: `node scripts/verify-repo.mjs` 10/11 pass; `node --test tests/*.test.mjs` 98/98)
 
-## Status
+- **M1 Agent-neutral two-layer layout**: canonical `skills/web-coding/`; root `AGENTS.md` (+ thin `CLAUDE.md`);
+  `scripts/sync-skill.mjs` (sync/check/status, 26 tests); `check --all` shows zero drift (plugin adapter and
+  `sites/reality-rift/.agents/skills/web-coding/` both synced, site app code untouched).
+- **P0 fixed**: `SKILL.md` frontmatter YAML (the cause of the red CI); all 3 skill dirs pass `skills-ref validate`.
+- **M2 Pitfall base**: 286 active entries, every `check:` has a kind prefix (31 machine-checked), 28 archived
+  losslessly in `references/pitfalls/archived/`, all 315 IDs kept; `pitfalls.mjs` and `wc-check.mjs` upgraded.
+- **M3 Hardening**: `guard-push-core.mjs` (shared, 144 tests), hardened `guard-push.sh.tmpl`, `.githooks/pre-push`
+  template, `main-guard.yml` (+ repo copy), CI templates pinned, `scripts/verify-repo.mjs`.
+- **E2E suite**: `tests/e2e/` (tiers 1-4, ~180 cases) + `TEST_INFRA.md`. It is written ahead of the work, so
+  failures list what is still missing.
 
-- [x] M4a done (c9689ba).
-- [x] M5 Reality Rift built in `sites/reality-rift/` (P0, P1b in three rounds + reviewer; 31 unit
-      and 24 browser tests). P4 waits for the owner: Vercel import and domain, privacy review,
-      then indexing (see the site README). Nothing more for the agent until then.
-- [ ] M4b:
-  - [x] Batch 1: dogfood lessons into the skill (5763c7f).
-  - [x] Batch 2: P5 operate, upgrades, adapter card, taste profile, lessons inbox (e46866f).
-  - [x] Traits: `applies` accepts traits, query `--traits`, 71 entries tagged additively (b954b4b).
-  - [-] Slimming to ~80–120: deferred. Only one entry was unsupported-stack-only (archived);
-        the query budget already caps output at 15, and D-23 showed the real gap is that the
-        query was not run, now enforced by `## Pitfalls checked` + check-state (0c4c916).
-  - [x] Evals 2–5: 12 cases; two failures fixed by the description; 12/12, no false triggers.
-  - [ ] Agent-neutral check on a second agent (needs the owner's Antigravity).
-  - [x] web-coding 0.3.0 (d87e205); re-copy into the site waits for a green site CI run.
-  - [x] Site CI green (run 14, a18a45c): SwiftShader flags were the cause (D-24).
+## NOT done (the 28 failing e2e cases, grouped)
 
-## Decisions taken for the owner
+1. **M4 docs (all missing)**: `docs/ARCHITECTURE.md`, `docs/AGENT_ONBOARDING.md` (Antigravity, Claude Code,
+   Codex, Cursor; never hand-edit mirrors; `.agents/teamwork/` exclusion; Reality Rift P2 freeze),
+   `docs/ROUND2_PLAN.md`; agent-neutral wording in `README.md`, `CONTRIBUTING.md`, `docs/PROGRESS.md`,
+   `evals/README.md`; `pitfalls/README.md` link/count/WC-REM-004 fix. (T1-F08-5, F15-*, F16-*, T2-F15/F16, T3-16)
+2. **Reality Rift lessons (M4/F14)**: extend `lessons/reality-rift.md` (EXIF GPS leak, soft-404 with Cache
+   Components, Vercel root dir / `git subtree split`), `categories/showcase.md`, `pitfalls/frontend.md` +
+   `deploy.md`; remove `networkidle` from `smoke.spec.ts.tmpl`. (T1-F14-*, T2-F14-*, T3-15)
+3. **CI/workflows (F10)**: remove `claude/**` branch bias in `.github/workflows/*`; `ci.yml` must run the sync
+   check, canonical `skills-ref`, evals syntax and `node --test`. (T1-F10-4)
+4. **Script edge cases**: `pitfalls.mjs` lint for an unknown `ci:` step name and exit code 2 on usage errors;
+   `query` with a non-matching `--category` must exit 0 with 0 entries; guard-hook waiver/flag handling;
+   `build-plugin-evals.mjs` with empty/multi-item traits; 3-layer push protection scenario (T3-11).
+   (T2-F06-5, F08-4, F09-5, F13-5)
+5. **M5**: final all-tiers pass, live GitHub `main` consolidation (see below), whole-project audit.
+6. Reviewer/Challenger gates for M2, M3 and the E2E suite were **not run**; only the author checked them.
 
-Recorded in `sites/reality-rift/.web-coding/state.md` under `## Decisions`.
+## Not touched on purpose
 
-## Waiting on the owner
+- `sites/reality-rift/` app code (deployed at https://reality-rift-six.vercel.app/): P2 freeze. Only the vendored
+  skill copy is synced. The v2 home split and the soft-404 bug are still open (see its `docs/REDESIGN-HANDOFF.md`).
+- `main` is still `e913340`; nothing was pushed to it. Merge via PR after CI is green.
+- Not verified live: guard hook inside a real Claude Code session, `main-guard.yml` against real GitHub,
+  the Antigravity run of `sites/reality-rift` (this session is Antigravity and read `AGENTS.md` fine).
 
-1. Reality Rift launch: import the repository in Vercel (root `sites/reality-rift`, or split it
-   into its own repository first), connect a domain, do the privacy review in the site README,
-   then turn on indexing. P4 items G-P4-01/02/05/06 close after that; G-P4-04/09/10 need a
-   reviewer run on the final README and retro.
-2. Re-check the items decided for the owner (list in the site's `state.md` → Open questions).
-3. Test the skill in a second agent (Antigravity): open the site folder, ask it to continue
-   the project, and see whether it follows `AGENTS.md` and `.agents/skills/web-coding/`.
+## Next steps, in order
+
+1. `node scripts/verify-repo.mjs`; run the e2e with `node --test tests/e2e/*/*.test.mjs` and work down section above.
+2. After any edit to `skills/web-coding/`: `node scripts/sync-skill.mjs sync --all`.
+3. Open a PR from this branch to `main`; get CI green; then plan Round 2 (P2/P3 dogfood on a real data-app,
+   take-over/upgrade paths, multi-run evals) in `docs/ROUND2_PLAN.md`.

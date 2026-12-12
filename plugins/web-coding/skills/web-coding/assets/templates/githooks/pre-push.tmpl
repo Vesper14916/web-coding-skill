@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# web-coding agent-neutral Git pre-push hook.
+# Works identically across Antigravity, Claude Code, Codex, Cursor, and human CLI sessions.
+#
+# Install in a project repository:
+#   mkdir -p .githooks
+#   cp .agents/skills/web-coding/assets/templates/githooks/pre-push.tmpl .githooks/pre-push
+#   chmod +x .githooks/pre-push
+#   git config core.hooksPath .githooks
+#
+# Protocol (Git pre-push hook): receives <remote> ($1), <url> ($2), and stdin lines
+#   <local_ref> <local_sha> <remote_ref> <remote_sha>
+# Exit 1 blocks the push with guidance on stderr; exit 0 allows the push.
+# Blocks pushes to protected branches (default: main master), deletion of protected branches,
+# force-pushes (non-fast-forward or unverified remote commit), and overwriting existing tags.
+
+set -euo pipefail
+
+# Space-separated branch names that must only change through a pull request.
+PROTECTED_BRANCHES="${WC_PROTECTED_BRANCHES:-main master}"
+
+REMOTE_NAME="${1:-}"
+REMOTE_URL="${2:-}"
+
+CORE_JS=""
+if [ -n "${WC_GUARD_CORE:-}" ]; then
+  if [ -f "$WC_GUARD_CORE" ]; then
+    CORE_JS="$WC_GUARD_CORE"
+  fi
+else
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || (cd "$SCRIPT_DIR/.." 2>/dev/null && pwd) || pwd)"
+  for candidate in \
+    "$SCRIPT_DIR/../../../scripts/guard-push-core.mjs" \
+    "$REPO_ROOT/.agents/skills/web-coding/scripts/guard-push-core.mjs" \
+    "$REPO_ROOT/skills/web-coding/scripts/guard-push-core.mjs"; do
+    if [ -f "$candidate" ]; then
+      CORE_JS="$candidate"
+      break
+    fi
+  done
+fi
+
+if command -v node >/dev/null 2>&1 && [ -n "$CORE_JS" ]; then
+  rc=0
+  WC_GUARD_PROTECTED="$PROTECTED_BRANCHES" node "$CORE_JS" --pre-push "$REMOTE_NAME" "$REMOTE_URL" || rc=$?
+  exit "$rc"
+fi
+
+# Pure-bash fail-closed fallback when node or guard-push-core.mjs is unavailable.
+ZERO_RE='^0{40}(0{24})?$'
+blocked=0
+reasons=()
+
+while read -r local_ref local_sha remote_ref remote_sha || [ -n "${local_ref:-}" ]; do
+  if [ -z "${local_ref:-}" ]; then
+    continue
+  fi
+  if [ -z "${local_sha:-}" ] || [ -z "${remote_ref:-}" ] || [ -z "${remote_sha:-}" ]; then
+    reasons+=("malformed pre-push ref line: $local_ref")
+    blocked=1
+    continue
+  fi
+
+  norm_remote_ref="$remote_ref"
+  while [[ "$norm_remote_ref" == *"//"* ]]; do
+    norm_remote_ref="${norm_remote_ref//\/\///}"
+  done
+
+  is_protected=0
+  for b in $PROTECTED_BRANCHES; do
+    if [ "$norm_remote_ref" = "refs/heads/$b" ]; then
+      is_protected=1
+      if [[ "$local_sha" =~ $ZERO_RE ]]; then
+        reasons+=("deleting protected branch $b ($norm_remote_ref) is not allowed")
+      else
+        reasons+=("pushing to protected branch $b ($norm_remote_ref) is not allowed; work on a branch and merge through a pull request")
+      fi
+      blocked=1
+      break
+    fi
+  done
+  if [ "$is_protected" -eq 1 ]; then
+    continue
+  fi
+
+  # Deleting a non-protected ref, creating a new ref, or a no-op push is allowed.
+  if [[ "$local_sha" =~ $ZERO_RE ]] || [[ "$remote_sha" =~ $ZERO_RE ]] || [ "$local_sha" = "$remote_sha" ]; then
+    continue
+  fi
+
+  # Overwriting an existing tag is a force update.
+  if [[ "$norm_remote_ref" == refs/tags/* ]]; then
+    reasons+=("force-updating existing tag $norm_remote_ref is not allowed")
+    blocked=1
+    continue
+  fi
+
+  # Existing branch/ref update: verify remote commit is present locally and is an ancestor of local_sha.
+  if ! git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
+    reasons+=("cannot verify fast-forward for $norm_remote_ref: remote commit ${remote_sha:0:12} is not in local history (run \"git fetch\" and rebase/merge instead of force-pushing)")
+    blocked=1
+    continue
+  fi
+  if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    reasons+=("force-push (non-fast-forward) to $norm_remote_ref is not allowed (${remote_sha:0:12} is not an ancestor of ${local_sha:0:12})")
+    blocked=1
+    continue
+  fi
+done
+
+if [ "$blocked" -ne 0 ]; then
+  echo "web-coding pre-push guard: push blocked." >&2
+  for r in "${reasons[@]}"; do
+    echo "  - $r" >&2
+  done
+  echo "Hard rule: never push to main or master and never force-push. Push to your feature branch and open a pull request." >&2
+  exit 1
+fi
+
+exit 0

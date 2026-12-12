@@ -35,13 +35,15 @@ people would otherwise make incompatibly are written down, not when every field 
    | Source (in the skill) | Destination | For |
    |---|---|---|
    | `assets/templates/main-guard.yml.tmpl` | `.github/workflows/main-guard.yml` | every agent |
+   | `assets/templates/githooks/pre-push.tmpl` | `.githooks/pre-push` (executable; `git config core.hooksPath .githooks`) | every agent |
+   | `assets/templates/verify-skill.md.tmpl` | `.agents/skills/verify/SKILL.md` | every agent |
    | `assets/templates/guard-push.sh.tmpl` | `.claude/hooks/guard-push.sh` (executable) | Claude Code only, optional |
-   | `assets/templates/verify-skill.md.tmpl` | `.claude/skills/verify/SKILL.md` | Claude Code only, optional |
 
    `wc-check` is not copied: CI and the `verify` skill run
    `node .agents/skills/web-coding/scripts/wc-check.mjs` from the skill copy. The Claude
-   settings, the session-start hook, the guard hook and the `verify` skill are Claude Code
-   extras; the `main` detection job in CI protects every agent.
+   settings, the session-start hook and the `PreToolUse` guard hook are optional Claude Code
+   extras; the git `pre-push` hook (`.githooks/pre-push`) and the `main` detection job in CI
+   protect every agent.
 
    Fill `.web-coding/state.md`: `category`, `profile`, `traits`, `persistence`, `stack`,
    `execution`, `phase: P0`, `contract-version: "0"`, and `plugin-version` (the
@@ -122,17 +124,18 @@ people would otherwise make incompatibly are written down, not when every field 
       CI check and a PR, and blocks force pushes and deletion;
     - **private repository on GitHub Free** (the owner's case today): rulesets are not
       available, so rely on the detection job (`.github/workflows/main-guard.yml`, every
-      agent) that fails when a commit on `main` did not come from a PR, the rule in
-      `AGENTS.md`, and for Claude Code the guard hook (`.claude/hooks/guard-push.sh`,
-      registered as a PreToolUse hook by the settings template).
+      agent) that fails when a commit on `main` did not come from a PR, the git `pre-push`
+      hook (`.githooks/pre-push`, activated via `git config core.hooksPath .githooks`, every
+      agent), the rule in `AGENTS.md`, and optionally for Claude Code the `PreToolUse` guard
+      hook (`.claude/hooks/guard-push.sh`, registered by the settings template).
 13. **List services and hosts.** Under `## Decisions`: every service (Vercel, Supabase, AI
     provider, error tracking), the hosts the cloud environment must allow, and the env var
     names each needs. `.env.example` gets the names, never values. Ask for host access and
     keys now, through the environment's settings, not when a request fails.
-14. **Optional helpers.** If a helper skill would help (for example
-    `frontend-design:frontend-design` for P1a), name it by its fully qualified name under
-    `## Decisions` and ask the owner. Nothing is installed without the owner's yes; without
-    the helper, use the built-in guidance.
+14. **Optional helpers.** If a helper skill would help (for example `frontend-design` —
+    `frontend-design:frontend-design` in Claude Code — for P1a), name it by its skill
+    identifier under `## Decisions` and ask the owner. Nothing is installed without the
+    owner's yes; without the helper, use the built-in guidance.
 15. **Open the P0 PR** (`P0: define`). Run
     `node .agents/skills/web-coding/scripts/check-state.mjs` and `npm run check`, write the
     diff to a file (`git diff origin/main...HEAD > /tmp/p0.diff`), and hand the gate
@@ -158,8 +161,8 @@ Reorders:
   contract tests.
 - DAL interface in `server/dal/` with the fixture implementation; layer lint rule.
 - Walking skeleton: the skill copy in `.agents/skills/web-coding/`, templates copied,
-  detection job (plus the Claude Code extras if used), `npm run check` and `wc-check` in
-  CI, CI green, preview URL on the P0 PR.
+  git `pre-push` hook, `verify` skill and detection job (plus the optional Claude Code
+  extras if used), `npm run check` and `wc-check` in CI, CI green, preview URL on the P0 PR.
 
 ## Pitfalls to load
 
@@ -216,12 +219,12 @@ Topics that matter most here:
 - [ ] **G-P0-03** (reviewer) `SPEC.md` is in the owner's language and has goal, users, pages, numbered acceptance criteria with error paths, non-goals, data and taste notes.
 - [ ] **G-P0-04** (reviewer) The data model names, for every entity, who may read it and who may write it, and lists its invariants.
 - [ ] **G-P0-05** (CI) Contract tests pass: every valid fixture parses and every invalid fixture is rejected.
-- [ ] **G-P0-06** (reviewer) Optional helper skills, if any, are named under `## Decisions` by their fully qualified `plugin:skill` names with the owner's answer; the settings file enables nothing that is not recorded there.
+- [ ] **G-P0-06** (reviewer) Optional helper skills, if any, are named under `## Decisions` by their skill identifiers (or `plugin:skill` in Claude Code) with the owner's answer; tool/agent settings enable nothing that is not recorded there.
 - [ ] **G-P0-07** (CI) `node .agents/skills/web-coding/scripts/wc-check.mjs` runs in CI on the P0 PR and passes; the skill copy is committed at `.agents/skills/web-coding/`.
 - [ ] **G-P0-08** (CI, reviewer) `npm ci && npm run check` is green on the P0 PR and on `main` after merge, and the CI workflow runs exactly the `check` script.
 - [ ] **G-P0-09** (reviewer, one-way) `.env.example` names every planned env var with no values; no value of a secret appears anywhere in the diff; required hosts and services are listed under `## Decisions`.
 - [ ] **G-P0-10** (CI, owner, preview) The Vercel deployment check on the P0 PR succeeded, and you opened the preview link on your phone.
-- [ ] **G-P0-11** (CI, reviewer) `main` is protected as recorded under `## Decisions`: a ruleset (public repository or GitHub Pro), or on private GitHub Free `main-guard.yml` green on the merge of the P0 PR and the `AGENTS.md` rule (plus, for Claude Code, the guard hook registered in `.claude/settings.json`).
+- [ ] **G-P0-11** (CI, reviewer) `main` is protected as recorded under `## Decisions`: a ruleset (public repository or GitHub Pro), or on private GitHub Free `main-guard.yml` green on the merge of the P0 PR, `.githooks/pre-push`, and the `AGENTS.md` rule (plus, optionally for Claude Code, the `PreToolUse` guard hook registered in `.claude/settings.json`).
 - [ ] **G-P0-12** (CI, reviewer, one-way) L3–L4 only: the first migration, the permission matrix and the generated types are committed; CI regenerates the types without a diff; the zod contract's types match the generated row types (type test).
 - [ ] **G-P0-13** (CI, reviewer) The DAL interface exists in `server/dal/` with a fixture implementation; the skeleton page reads through it from a Server Component; the layer lint rule fails on a sample `ui/` file that imports `server/`.
 - [ ] **G-P0-14** (owner) L3 or higher on Supabase's free plan: you heard in plain words that the free database can pause when unused and keeps no automatic backups, and you agreed to the export the site will add.

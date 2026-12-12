@@ -28,7 +28,7 @@ below). Review one commit; findings on a moving branch go stale.
    matches every phase):
 
    ```
-   node <skill-dir>/scripts/pitfalls.mjs query --category <c> --stack <s1,s2> .web-coding
+   node .agents/skills/web-coding/scripts/pitfalls.mjs query --category <c> --stack <s1,s2> .web-coding
    ```
 
    Use `--severity P0,P1 --format full`
@@ -51,7 +51,7 @@ header. One row per finding:
 | Field | Content |
 |---|---|
 | ID | `<AREA>-NN`: `FE`, `BE`, `SEC`, `DATA`, `CI`, `DEP`, `DOC`, others as needed. Unique, never reused. |
-| Severity | `P0` security, data loss or site down · `P1` wrong behaviour users will hit · `P2` quality, maintainability · `P3` polish. Same scale as pitfall entries in `CONTRIBUTING.md`. |
+| Severity | `P0` security, data loss or site down · `P1` wrong behaviour users will hit · `P2` quality, maintainability · `P3` polish. Same scale as pitfall entries. |
 | Location | `path:line`, or a path and symbol. Line numbers drift: name the function too. |
 | Finding | What is wrong, in one sentence, with the pitfall ID if one matched. |
 | Fix | The intended change, precise enough to implement: exact pattern, signature, allowed values. |
@@ -121,7 +121,7 @@ After the last batch, run the retro on the ledger:
 2. If no entry covers it and the lesson is general, write a `WCL-NNN` entry in
    `.web-coding/pitfalls.local.md` (format in the template), with `source` naming the
    ledger ID, e.g. `project audit SEC-03`.
-3. Run `node <skill-dir>/scripts/pitfalls.mjs lint .web-coding`.
+3. Run `node .agents/skills/web-coding/scripts/pitfalls.mjs lint .web-coding`.
 4. Offer the user to send general entries upstream to `web-coding-skill` by PR; the
    maintainers assign the `WC-<TOPIC>-NNN` ID.
 
@@ -133,10 +133,10 @@ For a large site, run reviewers as subagents with **disjoint areas**, then merge
    reviewer one or two areas, its slice of the checklist, and a block of IDs
    (`SEC-01…SEC-49` for one reviewer only) so IDs never collide.
 2. Reviewers only read and report; they do not edit code. Each returns rows in the ledger
-   format with evidence (file, line, failing check output). In Claude Code use the
-   read-only plugin agent `web-coding:reviewer` (`agents/reviewer.md` at the plugin root),
-   giving it its checklist slice and the path of a diff or file list; other agents run the
-   same prompt in a fresh session.
+   format with evidence (file, line, failing check output). Start a fresh read-only session
+   (or subagent) with [`references/reviewer.md`](reviewer.md), its checklist slice, and the
+   path of a diff or file list (in Claude Code, the `web-coding:reviewer` plugin agent
+   mirrors this).
 3. **Merge step** (lead agent): deduplicate findings that two reviewers reached from
    different sides (keep one row, note the other ID as an erratum), check cross-area
    issues no single reviewer owned (a client call to an unprotected route, a doc

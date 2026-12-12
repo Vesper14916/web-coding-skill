@@ -3,115 +3,67 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, "claude/**"]
+    branches: [main]
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     env:
-      SKILL_DIR: plugins/web-coding/skills/web-coding
+      SKILL_DIR: skills/web-coding
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: lts/*
-      - uses: actions/setup-python@v5
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v6
 
-      - name: Lint pitfall base
-        run: node "$SKILL_DIR/scripts/pitfalls.mjs" lint "$SKILL_DIR/references/pitfalls"
-
-      - name: Check the state template
-        run: |
-          tmp=$(mktemp -d)
-          mkdir -p "$tmp/.web-coding"
-          cp "$SKILL_DIR/assets/templates/state.md" "$tmp/.web-coding/state.md"
-          (cd "$tmp" && node "$GITHUB_WORKSPACE/$SKILL_DIR/scripts/check-state.mjs")
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
 
       - name: Validate skills against the Agent Skills spec
         run: |
-          for d in plugins/*/skills/*/; do
-            uvx --from "git+https://github.com/agentskills/agentskills#subdirectory=skills-ref" skills-ref validate "$d"
+          set -euo pipefail
+          for d in \
+            skills/web-coding \
+            plugins/web-coding/skills/web-coding \
+            sites/reality-rift/.agents/skills/web-coding; do
+            uvx --from "git+https://github.com/agentskills/agentskills@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref" skills-ref validate "$d"
           done
 
-      - name: SKILL.md size limit (500 lines)
-        run: |
-          fail=0
-          for f in plugins/*/skills/*/SKILL.md; do
-            n=$(wc -l < "$f"); echo "$f: $n lines"
-            [ "$n" -le 500 ] || { echo "::error file=$f::over 500 lines"; fail=1; }
-          done
-          exit $fail
+      - name: Verify skill sync parity
+        run: node scripts/sync-skill.mjs check --all
 
-      - name: Hook template syntax
-        run: bash -n "$SKILL_DIR/assets/templates/session-start.sh.tmpl"
-
-      - name: Script syntax (node --check)
-        run: for f in "$SKILL_DIR"/scripts/*.mjs; do node --check "$f"; done
-
-      - name: Guard hook template syntax
-        run: bash -n "$SKILL_DIR/assets/templates/guard-push.sh.tmpl"
-
-      - name: Guard hook tests
-        run: node "$SKILL_DIR/scripts/test-guard-push.mjs"
-
-      - name: wc-check lists its checks
-        run: node "$SKILL_DIR/scripts/wc-check.mjs" --list
-
-      - name: wc-check on fixtures (template project passes, planted violations fail)
+      - name: Syntax-check scripts and evals
         run: |
           set -euo pipefail
-          T="$GITHUB_WORKSPACE/$SKILL_DIR/assets/templates"
-          W="$GITHUB_WORKSPACE/$SKILL_DIR/scripts/wc-check.mjs"
-          tmp=$(mktemp -d); cd "$tmp"
-          git init -q .
-          mkdir -p .github/workflows .claude/hooks src/server
-          cp "$T/ci.yml.tmpl" .github/workflows/ci.yml
-          cp "$T/main-guard.yml.tmpl" .github/workflows/main-guard.yml
-          cp "$T/e2e/e2e-ci.yml.tmpl" .github/workflows/e2e.yml
-          cp "$T/claude-settings.json.tmpl" .claude/settings.json
-          cp "$T/guard-push.sh.tmpl" .claude/hooks/guard-push.sh
-          echo 22 > .nvmrc
-          echo '{"name":"fixture","scripts":{"check":"true"}}' > package.json
-          echo '{}' > package-lock.json
-          printf 'NEXT_PUBLIC_SUPABASE_ANON_KEY=\nSUPABASE_SECRET_KEY=\n' > .env.example
-          printf 'import "server-only";\nexport const db = 1;\n' > src/server/db.ts
-          git add -A
-          node "$W"
-          echo "export const x = 1;" > src/server/leak.ts
-          echo "NEXT_PUBLIC_API_SECRET=" >> .env.example
-          echo "      - run: npm install" >> .github/workflows/ci.yml
-          git add -A
-          if out=$(node "$W" --json); then echo "::error::wc-check passed on planted violations"; exit 1; fi
-          for id in server-only-import public-secret-names ci-npm-ci; do
-            node -e 'const r=JSON.parse(process.argv[1]); const c=r.checks.find(c=>c.id===process.argv[2]); if(!c||c.status!=="fail"){console.error("expected "+process.argv[2]+" to fail");process.exit(1)}' "$out" "$id"
+          shopt -s nullglob
+          for f in scripts/*.mjs "$SKILL_DIR"/scripts/*.mjs evals/*.mjs tests/*.test.mjs; do
+            node --check "$f"
           done
 
-      - name: Pitfall query budget
-        run: |
-          set -euo pipefail
-          P="$SKILL_DIR/scripts/pitfalls.mjs"
-          out=$(node "$P" query --phase P2 --limit 3)
-          echo "$out"
-          [ "$(printf '%s\n' "$out" | grep -c '^WC')" -eq 3 ] || { echo "::error::expected 3 entries"; exit 1; }
-          printf '%s\n' "$out" | tail -n 1 | grep -Eq '^\(\+[0-9]+ omitted; run with --all\)$' || { echo "::error::missing omitted line"; exit 1; }
-          node "$P" query --phase P2 --limit 3 --format json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(j.entries.length!==3||!(j.omitted>0)||!/omitted; run with --all/.test(j.omittedNote))process.exit(1)})'
-          if node "$P" query --phase P2 --all | grep -q 'omitted; run with --all'; then echo "::error::--all still omits"; exit 1; fi
-          node "$P" query --phase P1 --limit 1 >/dev/null
-          node "$P" query --phase P1b --limit 1 >/dev/null
-
-      - name: Reviewer prompt in sync (plugin agent vs skill copy)
-        run: |
-          agent=plugins/web-coding/agents/reviewer.md
-          copy=plugins/web-coding/skills/web-coding/references/reviewer.md
-          diff <(awk 'f; /^---$/ && ++n==2 {f=1}' "$agent" | sed '/./,$!d') <(tail -n +2 "$copy" | sed '/./,$!d')
+      - name: Run unified repository verification
+        run: node scripts/verify-repo.mjs --skip-skills-ref

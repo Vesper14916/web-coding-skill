@@ -1,12 +1,14 @@
 # Cloud execution profile
 
-The default profile. The agent runs in a cloud session (for example Claude Code on the web):
-a fresh virtual machine per session, the repository cloned from GitHub, work pushed to a
-branch, the user reviewing on GitHub and on preview URLs. Nothing on the machine survives
-for certain; only what is on the remote counts.
+The default profile. The agent runs in a cloud session (for example Antigravity cloud,
+Claude Code on the web, or Codex cloud): a fresh virtual machine per session, the
+repository cloned from GitHub, work pushed to a branch, the user reviewing on GitHub and on
+preview URLs. Nothing on the machine survives for certain; only what is on the remote counts.
 
-Detect it with `CLAUDE_CODE_REMOTE=true`. Record `execution: cloud` in `.web-coding/state.md`.
-Check current docs for the platform's resources, timeouts and preinstalled tools; they change.
+Detect it from the runtime environment (no local browser or localhost access for the owner;
+e.g. `CLAUDE_CODE_REMOTE=true` in Claude Code). Record `execution: cloud` in
+`.web-coding/state.md`. Check current docs for the platform's resources, timeouts and
+preinstalled tools; they change.
 
 ## Done means pushed, verified, green
 
@@ -35,9 +37,9 @@ Check current docs for the platform's resources, timeouts and preinstalled tools
 - The proxy may refuse deleting branches and pushing tags. Do not plan on tags (record
   versions in files instead).
 - The proxy does not stop pushes to `main`. On a public repository (or GitHub Pro) a ruleset
-  is the hard stop; on a private repository with GitHub Free, the guard hook (Claude Code),
-  the `AGENTS.md` rule and the `main-guard` CI job take its place. Record which in P0
-  (G-P0-11).
+  is the hard stop; on a private repository with GitHub Free, the git `pre-push` hook
+  (`.githooks/pre-push`), the `AGENTS.md` rule, the `main-guard` CI job, and (optionally for
+  Claude Code) the `PreToolUse` guard hook take its place. Record which in P0 (G-P0-11).
 - Editing workflow files can need extra permission on the GitHub connection. If a push of
   `.github/workflows/` is refused, tell the user which permission is missing.
 - A push that fails with 403 mid-session usually means the GitHub App is not installed for
@@ -88,35 +90,30 @@ Check current docs for the platform's resources, timeouts and preinstalled tools
 
 ## Plugins, skills and modules in cloud sessions
 
-Verified for this repository (see `docs/m0-findings.md` in `web-coding-skill`):
-
-- A committed `.claude/settings.json` that declares the marketplace and enabled plugins
-  does **not** install them in a fresh cloud session. Keep the declarations for local use.
-- A **SessionStart hook** committed to the project works: in cloud sessions only
-  (`CLAUDE_CODE_REMOTE=true`), it adds this marketplace and installs the `web-coding`
-  plugin. The template is
-  `assets/templates/session-start.sh.tmpl`.
-- While `web-coding-skill` is private, the hook can clone it only if the session also has
-  that repository attached. Tell the user once, at init, to add it as a second repository
-  of the session.
-- Other routes: plugin sync from the user's claude.ai settings, or a vendored copy of the
-  skill under the project's `.claude/skills/` (always works, goes stale).
-- Skills in the user's home directory on their own computer are not available in the cloud.
-- Invoke modules by fully qualified `plugin:skill` name; bare names collide once several
-  plugins are installed.
-- If `CLAUDE.md` and `AGENTS.md` both exist, `CLAUDE.md` must import `@AGENTS.md`, or
-  `AGENTS.md` may be skipped.
+- **Agent-neutral primary route**: commit the vendored skills under `.agents/skills/`
+  (`.agents/skills/web-coding/` and `.agents/skills/verify/SKILL.md`), discovered via root
+  `AGENTS.md`. This works across Antigravity, Codex, Cursor, Claude Code and CLI agents with
+  no network or marketplace dependency; keep it synced with `scripts/sync-skill.mjs`.
+- Skills in the user's home directory on their laptop are not available in cloud sandboxes.
+- **Optional Claude Code plugin notes** (verified in `docs/m0-findings.md` of
+  `web-coding-skill`): `.claude/settings.json` declarations alone do not auto-install in
+  fresh Claude Code cloud sessions (keep them for local use). Instead,
+  `assets/templates/session-start.sh.tmpl` runs on `CLAUDE_CODE_REMOTE=true` (requires
+  `web-coding-skill` to be public or attached as a second repo), or `claude.ai` plugin sync
+  can provide `web-coding@synced`; invoke Claude plugin skills as `plugin:skill`; if
+  `CLAUDE.md` exists alongside `AGENTS.md`, `CLAUDE.md` must import `@AGENTS.md`.
 - Instruction files are not a security boundary. Hard rules (never read `.env`, never run
   destructive database commands) belong in permission deny rules and hooks.
 
-## Setup script and SessionStart hook
+## Setup script and session startup
 
 - The environment's setup script installs system tools. Keep it short and idempotent; long
   scripts may not be cached and a failing script stops the session from starting. Check
   current docs for the time limit.
-- Project dependencies and anything that must run on every start or resume go in the
-  SessionStart hook (`npm ci`, skipped when the lockfile hash is unchanged). Background
-  services also start there, not in the setup script.
+- Project dependencies and anything that must run on every start or resume go in the session
+  startup hook (e.g. `.claude/hooks/web-coding-session-start.sh` in Claude Code) or setup
+  step (`npm ci`, skipped when the lockfile hash is unchanged). Background services also
+  start there, not in the setup script.
 - `npm ci` with the Node version from `.nvmrc`; the VM's default Node may differ from CI.
 
 ## Headless browser checks
@@ -144,5 +141,5 @@ Load [../pitfalls/remote-workflow.md](../pitfalls/remote-workflow.md) and
 [../pitfalls/deploy.md](../pitfalls/deploy.md) at every phase in this profile:
 
 ```
-node <skill-dir>/scripts/pitfalls.mjs query --category <c> --phase <P> --stack <s> .web-coding
+node .agents/skills/web-coding/scripts/pitfalls.mjs query --category <c> --phase <P> --stack <s> .web-coding
 ```

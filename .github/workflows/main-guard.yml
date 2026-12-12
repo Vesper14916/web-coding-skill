@@ -1,0 +1,146 @@
+# Installed on web-coding-skill from skills/web-coding/assets/templates/main-guard.yml.tmpl.
+# Protects main for every agent and every person, on any GitHub plan: on each push to main it
+# asks the REST API which pull requests contain the pushed commit and fails when none was merged
+# into the target branch. A red run on main means someone pushed directly: look at the commit,
+# then revert it or open a PR for it after the fact.
+#
+# Keep the workflow structure and script: | body byte-for-byte identical to
+# skills/web-coding/assets/templates/main-guard.yml.tmpl (enforced by tests/main-guard.test.mjs).
+name: Main guard
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  merged-through-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Pushed commit came from a merged pull request
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ALLOW_DATA_PUSH: ${{ vars.ALLOW_DATA_PUSH }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const sha = context.sha;
+            const ref = context.ref || "";
+            const targetBranch = ref.replace(/^refs\/heads\//, "");
+            const before = context.payload?.before || "";
+            const missingBefore = !before || /^0+$/.test(before);
+            const short = sha.slice(0, 7);
+
+            if (!targetBranch) {
+              core.setFailed(`Cannot determine target branch from ref "${ref}" for ${short}.`);
+              return;
+            }
+
+            const how = `Work on a branch and merge through a pull request; never push to ${targetBranch} directly.`;
+
+            if (context.payload?.forced === true) {
+              core.setFailed(`Force push to ${targetBranch} (${short}). ${how} Restore ${targetBranch} from the last good commit through a PR.`);
+              return;
+            }
+
+            const { data: commit } = await github.rest.repos.getCommit({ owner, repo, ref: sha });
+            const parents = Array.isArray(commit?.parents) ? commit.parents : [];
+            if (parents.length === 0) {
+              core.notice(`${short} is the repository's first commit; exempt.`);
+              return;
+            }
+
+            const isMergedToTarget = (p) => p?.merged_at != null && p?.base?.ref === targetBranch;
+
+            async function fetchAllAssociatedPulls() {
+              const all = [];
+              for (let page = 1; ; page++) {
+                const res = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                  owner,
+                  repo,
+                  commit_sha: sha,
+                  per_page: 100,
+                  page,
+                });
+                const batch = Array.isArray(res?.data) ? res.data : [];
+                all.push(...batch);
+                if (batch.length < 100) break;
+              }
+              return all;
+            }
+
+            // GitHub's commit-to-PR association can lag right after a merge, and API requests can blip.
+            // Retry up to 3 times with progressive backoff (5s, then 10s).
+            let pulls = [];
+            const maxAttempts = 3;
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+              try {
+                pulls = await fetchAllAssociatedPulls();
+                if (pulls.some(isMergedToTarget)) break;
+              } catch (err) {
+                const status = err?.status;
+                const transient = status === undefined || status === 429 || status >= 500;
+                if (!transient || attempt === maxAttempts) throw err;
+                core.warning(`Attempt ${attempt}/${maxAttempts} failed (${status ?? err.message}); retrying...`);
+              }
+              if (attempt < maxAttempts) {
+                await new Promise((r) => setTimeout(r, 5000 * attempt));
+              }
+            }
+
+            const merged = pulls.filter(isMergedToTarget);
+            if (merged.length > 0) {
+              core.info(`${short} came from ${merged.map((p) => `#${p.number}`).join(", ")} targeting ${targetBranch}.`);
+              return;
+            }
+
+            if (process.env.ALLOW_DATA_PUSH === "1") {
+              if (missingBefore) {
+                core.setFailed(`${short}: no previous commit to compare with, so a data-only push cannot be confirmed. ${how}`);
+                return;
+              }
+              const { data: cmp } = await github.rest.repos.compareCommitsWithBasehead({
+                owner,
+                repo,
+                basehead: `${before}...${sha}`,
+                per_page: 300,
+              });
+              const files = Array.isArray(cmp?.files) ? cmp.files : [];
+              const paths = files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
+              const isSafeDataPath = (p) => p.startsWith("data/") && !p.split("/").includes("..");
+              if (files.length === 0) {
+                core.setFailed(`${short} was pushed to ${targetBranch} without a pull request and compare returned no changed files; cannot confirm a data-only push. ${how}`);
+                return;
+              }
+              // GitHub Compare API caps cmp.files at 300 entries regardless of pagination; fail closed.
+              if (files.length >= 300) {
+                core.setFailed(`${short} was pushed to ${targetBranch} without a pull request and touches 300 or more files (GitHub compare API cap); cannot confirm all files are under data/. ${how}`);
+                return;
+              }
+              if (paths.every(isSafeDataPath)) {
+                core.notice(`${short}: data-only push (${files.length} file(s) under data/); allowed by ALLOW_DATA_PUSH.`);
+                return;
+              }
+              const others = paths.filter((p) => !isSafeDataPath(p)).slice(0, 10);
+              core.setFailed(`${short} was pushed to ${targetBranch} without a pull request and changes files outside data/ (${others.join(", ")}). ${how}`);
+              return;
+            }
+
+            const mergedOther = pulls
+              .filter((p) => p?.merged_at != null && p?.base?.ref !== targetBranch)
+              .map((p) => `#${p.number} (base: ${p?.base?.ref ?? "unknown"})`);
+            const open = pulls.filter((p) => p?.merged_at == null).map((p) => `#${p.number}`);
+            const details = [];
+            if (mergedOther.length) details.push(`merged into other branch: ${mergedOther.join(", ")}`);
+            if (open.length) details.push(`unmerged: ${open.join(", ")}`);
+            const suffix = details.length ? ` (${details.join("; ")})` : "";
+            core.setFailed(`${short} was pushed to ${targetBranch} without a merged pull request targeting ${targetBranch}${suffix}. ${how} Revert it, or open a PR with the change so it gets reviewed.`);

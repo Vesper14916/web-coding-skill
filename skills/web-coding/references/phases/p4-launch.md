@@ -6,7 +6,7 @@ Put the site on its production address and make it operable by someone who did n
 it: domain, production environment, error tracking, README, data export, a rollback plan
 that covers the database, a production smoke test, and a retro that feeds the pitfall
 base. P4 is short but not optional: every category ends here. After it the site is in P5
-(operate), see the last section.
+(operate), see [p5-operate.md](p5-operate.md).
 
 ## Inputs
 
@@ -142,9 +142,10 @@ pushes verified on the remote). Before launch, also run the pre-launch checklist
 
 ## After launch: P5 operate
 
-P5 has no file and no one-time gate. It is a recurring checklist, run on a schedule the
-owner chooses (monthly is a good start) and after any incident: dependency and security
-updates (Next.js and Supabase advisories; check current ones), the error tracker and
-uptime alerts, costs against the plans, the backup ran and one restore still works, and
-migrations on real data follow expand and contract. New work does not reopen P0–P4: it
-uses the `feature`, `redesign` and `bugfix` modes in `SKILL.md` section 2.
+P5 has no one-time exit gate; its full recurring checklist lives in
+[p5-operate.md](p5-operate.md). Run it on a schedule the owner chooses (monthly is a good
+start) and after any incident: dependency and security updates (Next.js and Supabase
+advisories; check current ones), the error tracker and uptime alerts, costs against the
+plans, the backup ran and one restore still works, and migrations on real data follow expand
+and contract. New work does not reopen P0–P4: it uses the `feature`, `redesign`, `bugfix`
+and `upgrade` modes in `SKILL.md` section 2.

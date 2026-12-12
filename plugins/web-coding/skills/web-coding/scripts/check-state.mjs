@@ -3,7 +3,9 @@
 // Node >= 20, standard library only. Non-interactive. Prints one JSON object on stdout.
 
 import { readFileSync, existsSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
+import process from "node:process";
+import { pathToFileURL } from "node:url";
 
 const HELP = `Usage: check-state.mjs [path] [--help]
 
@@ -38,7 +40,7 @@ Checks:
 Output: {"ok", "stateFile", "pluginVersion", "category", "profile", "traits", "modifiers",
   "persistence", "phase",
   "execution", "stack", "contractVersion", "updated", "openGates", "doneGates", "waivedGates",
-  "problems", "warnings"}.
+  "pitfallsChecked", "problems", "warnings"}.
 
 Exit status: 0 valid (warnings allowed), 1 invalid or missing, 2 bad usage.`;
 
@@ -94,6 +96,16 @@ function unquote(v) {
     return { value: t.slice(1, -1), quoted: true };
   }
   return { value: t, quoted: false };
+}
+
+function isValidIsoDate(u) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(u)) return false;
+  const d = new Date(`${u}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === u;
+}
+
+function escapeRegExp(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function parseFrontmatter(text, problems) {
@@ -200,7 +212,7 @@ function checkFrontmatter(fmAll, problems, warnings) {
   }
   if ("updated" in fm) {
     const u = fm.updated;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(u) || Number.isNaN(Date.parse(`${u}T00:00:00Z`))) {
+    if (!isValidIsoDate(u)) {
       if (u === "YYYY-MM-DD") warnings.push('updated is still the template placeholder "YYYY-MM-DD"');
       else problems.push(`updated "${u}" is not a YYYY-MM-DD date`);
     }
@@ -245,30 +257,22 @@ function gateItems(lines, warnings) {
   return { open, done, waived };
 }
 
-function main() {
-  const opts = parseArgs(process.argv.slice(2));
-  if (opts.help) {
-    process.stdout.write(`${HELP}\n`);
-    return 0;
-  }
-  if (opts.error) {
-    process.stderr.write(`check-state: ${opts.error}\n\n${HELP}\n`);
-    return 2;
-  }
-
-  const stateFile = resolveStatePath(opts.path);
+export function checkState(targetPath = null) {
+  const stateFile = resolveStatePath(targetPath);
   const problems = [];
   const warnings = [];
   const summary = {
     ok: false, stateFile, pluginVersion: null, category: null, profile: null, traits: [], modifiers: [], persistence: null,
     phase: null, execution: null, stack: [], contractVersion: null, updated: null,
-    openGates: [], doneGates: [], waivedGates: [], problems, warnings,
+    openGates: [], doneGates: [], waivedGates: [], pitfallsChecked: false, problems, warnings,
   };
 
   if (!existsSync(stateFile)) {
     problems.push(`state file not found: ${stateFile}`);
+  } else if (!statSync(stateFile).isFile()) {
+    problems.push(`state path is not a file: ${stateFile}`);
   } else {
-    const text = readFileSync(stateFile, "utf8");
+    const text = readFileSync(stateFile, "utf8").replace(/^\uFEFF/, "");
     const { data: fm, bodyStart } = parseFrontmatter(text, problems);
     checkFrontmatter(fm, problems, warnings);
     summary.category = fm.category ?? null;
@@ -292,23 +296,41 @@ function main() {
       summary.openGates = g.open;
       summary.doneGates = g.done;
       summary.waivedGates = g.waived;
-      if (g.open.length === 0 && g.done.length === 0) {
+      if (g.open.length === 0 && g.done.length === 0 && g.waived.length === 0) {
         warnings.push("no gate items in Gate progress; copy them from the current phase file");
       }
     }
     // The pitfall query must be visibly run for the current phase (dogfood D-23).
     const phase = summary.phase;
+    const validPhase = Boolean(phase && (PHASES.includes(phase) || phase in OLD_PHASES));
     const checked = secs.has("Pitfalls checked") ? secs.get("Pitfalls checked").join("\n") : "";
-    const phaseRe = phase ? new RegExp(`^\\s*[-*]\\s+${phase.replace("-", "\\-")}\\b.*\\b(WC|WCM|WCL)-`, "m") : null;
+    const phaseRe = validPhase ? new RegExp(`^\\s*[-*]\\s+${escapeRegExp(phase)}\\b.*\\b(WC|WCM|WCL)-`, "m") : null;
     summary.pitfallsChecked = Boolean(phaseRe && phaseRe.test(checked));
-    if (phase && phase !== "P5" && !summary.pitfallsChecked) {
+    if (validPhase && phase !== "P5" && !summary.pitfallsChecked) {
       warnings.push(`no "## Pitfalls checked" line for ${phase}: run the pitfall query for this phase and record "- ${phase} <date>: <IDs checked>"`);
     }
   }
 
   summary.ok = problems.length === 0;
+  return summary;
+}
+
+function main(argv = process.argv.slice(2)) {
+  const opts = parseArgs(argv);
+  if (opts.help) {
+    process.stdout.write(`${HELP}\n`);
+    return 0;
+  }
+  if (opts.error) {
+    process.stderr.write(`check-state: ${opts.error}\n\n${HELP}\n`);
+    return 2;
+  }
+
+  const summary = checkState(opts.path);
   process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
   return summary.ok ? 0 : 1;
 }
 
-process.exitCode = main();
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  process.exitCode = main();
+}

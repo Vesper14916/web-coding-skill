@@ -41,9 +41,10 @@ personal data.
      can be lifted into P1b;
    - no UI kit unless the direction is about one; templates carry no visual opinion;
    - phone and desktop layouts both, since the owner judges on both.
-5. **Use the optional helper if installed.** With the owner's yes, invoke
-   `frontend-design:frontend-design` for each direction. Without it, say so in one line and
-   use the same two-pass method inline:
+5. **Use the optional helper if installed.** With the owner's yes, invoke the optional
+   `frontend-design` helper skill (e.g. `frontend-design:frontend-design` in Claude Code;
+   see [../adapters/frontend-design.md](../adapters/frontend-design.md)) for each direction.
+   Without it, say so in one line and use the same two-pass method inline:
    - *Pass 1, plan:* before any code, write a short design plan: theme, audience, main
      task, four to six colours with contrast checked, at most two type families, the
      spacing scale, an ASCII wireframe per page, three design principles in the owner's

@@ -43,9 +43,10 @@ These hold in every mode, phase and category. Re-read them after every compactio
 Every session and after every compaction:
 
 1. **Profile.** Read `execution:` in `.web-coding/state.md` (`cloud` or `local`). Without a
-   state file: `CLAUDE_CODE_REMOTE=true`, or no browser and no localhost access for the
-   owner, means `cloud`. Read [`references/profiles/cloud.md`](references/profiles/cloud.md)
-   or [`references/profiles/local.md`](references/profiles/local.md).
+   state file: a remote/cloud sandbox (no local browser or localhost access for the owner,
+   e.g. `CLAUDE_CODE_REMOTE=true` in Claude Code) means `cloud`; otherwise `local`. Read
+   [`references/profiles/cloud.md`](references/profiles/cloud.md) or
+   [`references/profiles/local.md`](references/profiles/local.md).
 2. **State.** If `.web-coding/state.md` exists, run `node <this-skill>/scripts/check-state.mjs`
    from the repository root and fix what it reports.
 3. **Mode**, from the repository and the request:
@@ -111,14 +112,17 @@ Then copy from `assets/templates/` and fill in the decision:
 | `state.md` | `.web-coding/state.md` |
 | `pitfalls.local.md` | `.web-coding/pitfalls.local.md` |
 | `SPEC.md` | `SPEC.md` (in the owner's language) |
-| `AGENTS.md`, `CLAUDE.md` | repository root |
+| `AGENTS.md` | repository root |
+| `CLAUDE.md` | repository root (optional Claude Code shim) |
 | `ci.yml.tmpl` | `.github/workflows/ci.yml` |
 | `pull_request_template.md` | `.github/pull_request_template.md` |
 | `.nvmrc`, `.env.example` | repository root |
-| `claude-settings.json.tmpl` | `.claude/settings.json` (Claude Code only; merge if it exists) |
-| `session-start.sh.tmpl` | `.claude/hooks/web-coding-session-start.sh` (optional, Claude Code only; executable) |
+| `claude-settings.json.tmpl` | `.claude/settings.json` (optional, Claude Code adapter; merge if it exists) |
+| `session-start.sh.tmpl` | `.claude/hooks/web-coding-session-start.sh` (optional, Claude Code adapter; executable) |
 
-Further templates (guard hook, `main` detection job, `verify` skill, `wc-check`) are listed in
+Further templates (agent-neutral git `pre-push` hook at `.githooks/pre-push`, `main`
+detection job, `verify` skill at `.agents/skills/verify/SKILL.md`, optional Claude Code
+`PreToolUse` guard hook, `wc-check`) are listed in
 [`references/phases/p0-define.md`](references/phases/p0-define.md). **Merge, never
 overwrite**: a scaffold may already have written `AGENTS.md` (Next.js 16 writes a block that
 `next dev` re-adds), `.gitignore` or a CI file; keep their content and add ours. Replace
@@ -135,20 +139,21 @@ routing decision in `state.md`, set `phase: P0` and `plugin-version` (the
 `web-coding-version` value in this file's frontmatter).
 
 The owner's GitHub plan decides how `main` is protected: a public repository (or GitHub Pro)
-gets a ruleset; a private repository on GitHub Free relies on the guard hook, the rule in
-`AGENTS.md` and the detection job. Say which applies, once.
+gets a ruleset; a private repository on GitHub Free relies on the git `pre-push` hook
+(`.githooks/pre-push`), the rule in `AGENTS.md`, the CI detection job (`main-guard.yml`), and
+(for Claude Code) the optional `PreToolUse` guard hook. Say which applies, once.
 
 ## 4. Gates and who verifies
 
 - Each gate item has an ID (`G-P1B-03`), a verifier and, for one-way doors, the mark
   `one-way`: `- [ ] **G-P1B-03** (owner, preview) …`.
 - **CI** verifies automatic items: they pass on the PR or they are not done.
-- **Reviewer** verifies `reviewer` items: the plugin agent `web-coding:reviewer` in Claude
-  Code (give it the checklist and the path of a diff file you wrote with
-  `git diff origin/main...HEAD`), or, in other agents, a fresh session given
-  [`references/reviewer.md`](references/reviewer.md) as its instructions. Required at
-  every gate sign-off and on PRs that touch strict-zone paths (auth, `proxy.ts` or
-  `middleware.ts`, migrations, the contract, `.github/workflows/`). Other PRs need CI only.
+- **Reviewer** verifies `reviewer` items: a fresh-context read-only session (or subagent)
+  given [`references/reviewer.md`](references/reviewer.md) as its instructions, the
+  checklist, and the path of a diff file written with `git diff origin/main...HEAD` (in
+  Claude Code, the `web-coding:reviewer` plugin agent mirrors this). Required at every gate
+  sign-off and on PRs that touch strict-zone paths (auth, `proxy.ts` or `middleware.ts`,
+  migrations, the contract, `.github/workflows/`). Other PRs need CI only.
 - **Owner** verifies product items only: does it do what I want, does it look and feel right
   on a phone and a desktop, on the preview URL. Ask in plain words, in the owner's language.
 - **Owner-delegated mode.** If the owner says in writing that you decide and verify
@@ -216,7 +221,7 @@ At the end of every phase, and after any fix that took more than one attempt:
 ## 7. Optional helpers
 
 Helper skills are optional. Use one only if it is installed and the owner agreed; name it by
-its fully qualified `plugin:skill` name. Without it, follow the built-in guidance and say so
+its skill identifier (or `plugin:skill` in Claude Code). Without it, follow the built-in guidance and say so
 in one line. Each helper has an adapter card in `references/adapters/` (when to call it, what to
 ignore, the fallback, the pinned version): [`frontend-design`](references/adapters/frontend-design.md)
 for P1a visual directions.

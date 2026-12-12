@@ -24,7 +24,9 @@ Do not develop against anything under `docs/archive/`.
 
 1. **Never push to `main` or `master`, never force-push.** Work on a branch and merge
    through a pull request. If a push is rejected, fetch, rebase or replay your change on the
-   latest remote state, run the checks again, then push. CI flags any commit on `main` that
+   latest remote state, run the checks again, then push. Enable the repository hook with
+   `git config core.hooksPath .githooks` so `.githooks/pre-push` blocks direct pushes to
+   `main`/`master` and force pushes for every agent. CI flags any commit on `main` that
    did not come from a merged pull request.
 2. **Done means pushed and CI green.** Push after every task and verify:
    `git ls-remote origin <branch>` must show the SHA of `git rev-parse HEAD`. Work that is
@@ -97,6 +99,8 @@ Skip this section if the project has no data files in git.
 | What | Where |
 |---|---|
 | Process, phases, pitfalls, scripts | `.agents/skills/web-coding/` |
+| Pre-commit verify skill | `.agents/skills/verify/SKILL.md` |
+| Local git pre-push guard | `.githooks/pre-push` |
 | Project state and decisions | `.web-coding/state.md` |
 | Project-local pitfalls | `.web-coding/pitfalls.local.md` |
 | Goal and acceptance criteria | `SPEC.md` |
